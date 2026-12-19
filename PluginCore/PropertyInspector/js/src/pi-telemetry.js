@@ -60,17 +60,19 @@
   const initInstrumentStyle = initVisibilitySetting('instrumentStyle');
   const initCompact = initVisibilitySetting('compactDisplay', false);
   const initActions = initVisibilitySetting('allowActions', false);
-  function renderField() {
+  function renderField({updateInputs = true} = {}) {
     const root = document.getElementById('fieldSettings');
     if (!root) return;
     const item = items.find(item => item.value === selected);
     root.style.display = item?.field ? '' : 'none';
     const data = fieldDisplay.field === selected ? fieldDisplay : {};
-    for (const [key, id] of Object.entries(controls)) {
-      const input = document.getElementById(id);
-      if (!input) continue;
-      if (key === 'warningColors') input.checked = data[key] !== false;
-      else input.value = data[key] ?? (key === 'direction' ? 'low' : '');
+    if (updateInputs) {
+      for (const [key, id] of Object.entries(controls)) {
+        const input = document.getElementById(id);
+        if (!input) continue;
+        if (key === 'warningColors') input.checked = data[key] !== false;
+        else input.value = data[key] ?? (key === 'direction' ? 'low' : '');
+      }
     }
     const defaults = document.getElementById('fieldDefaults');
     if (defaults) defaults.textContent = item?.field
@@ -150,7 +152,7 @@
     dropdown?.setLoading?.(false);
     dropdown?.setSelectedValue?.(selected, {rerender: true});
     items = payload.options;
-    renderField();
+    renderField({updateInputs: false});
     renderPages();
   });
   SCPI?.util?.onDocumentReady?.(async () => {

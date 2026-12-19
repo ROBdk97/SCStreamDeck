@@ -462,6 +462,62 @@ test(`${generated ? 'generated' : 'source'} dial pages persist in order and fiel
   assert.equal(writes.some(([key]) => key === 'allowActions'), false);
 });
 
+test(`${generated ? 'generated' : 'source'} metadata refreshes preserve unfinished field edits without delaying settings updates`, async () => {
+  const elements = new Map(
+    ['fieldSettings', 'fieldDefaults', 'fieldWarning'].map(id => [id, new Element()])
+  );
+  const warning = elements.get('fieldWarning');
+  const settings = {selection: 'field:health', fieldDisplay: {field: 'field:health', warning: 30}};
+  const callbacks = new Map();
+  const writes = [];
+  let ready;
+  let receive;
+  let picker;
+  const script = path.join(__dirname, '..', '..', 'PluginCore', 'PropertyInspector', 'js',
+    ...(generated ? ['pi-telemetry.js'] : ['src', 'pi-telemetry.js']));
+  vm.runInNewContext(fs.readFileSync(script, 'utf8'), {
+    SCPI: {
+      util: {onDocumentReady: callback => {ready = callback;}},
+      bus: {on: callback => {receive = callback;}},
+      ui: {dropdown: {initDropdown: options => {
+        picker = options;
+        return {setSelectedValue() {}, setItems() {}, setLoading() {}};
+      }}}
+    },
+    document: {activeElement: warning, getElementById: id => elements.get(id)},
+    SDPIComponents: {useSettings: (key, callback) => {
+      callbacks.set(key, callback);
+      return [
+        () => Promise.resolve(settings[key]),
+        value => {settings[key] = value; writes.push([key, value]);}
+      ];
+    }}
+  });
+  await ready();
+  const options = [
+    {value: 'field:health', field: {kind: 'Ratio', unit: '%', multiplier: 100, precision: 0}},
+    {value: 'field:speed', field: {kind: 'Number', unit: 'm/s', multiplier: 1, precision: 1}}
+  ];
+  receive({options});
+  assert.equal(warning.value, 30);
+  for (const draft of ['', '20']) {
+    warning.value = draft;
+    receive({options});
+    assert.equal(warning.value, draft);
+  }
+  receive({options: [{...options[0], field: {...options[0].field, precision: 2}}, options[1]]});
+  assert.equal(warning.value, '20');
+  assert.equal(elements.get('fieldDefaults').textContent, 'Ratio | % | x100 | 2');
+  assert.deepEqual(writes, []);
+  warning.dispatch('change');
+  assert.equal(settings.fieldDisplay.warning, 20);
+  callbacks.get('fieldDisplay')({field: 'field:health', warning: 15});
+  assert.equal(warning.value, 15);
+  picker.onSelect({value: 'field:speed'});
+  assert.equal(warning.value, '');
+  assert.equal(elements.get('fieldDefaults').textContent, 'Number | m/s | x1 | 1');
+});
+
 test(`${generated ? 'generated' : 'source'} telemetry edits survive late initial settings`, async () => {
   const elements = new Map(
     ['fieldSettings', 'fieldWarning', 'telemetryPages', 'addTelemetryPage', 'instrumentStyle']
