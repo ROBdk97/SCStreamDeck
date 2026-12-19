@@ -45,7 +45,7 @@
     <InternalsVisibleTo Include="Tests" />
     <PackageReference Include="NAudio" Version="3.4.0" />
     <ProjectReference Include="..\InputSimulatorPlus\WindowsInput\WindowsInput.csproj" />
-    <PackageReference Include="ROBdk97.ScLocalTelemetry" Version="1.0.0" />
+    <PackageReference Include="ROBdk97.ScLocalTelemetry" Version="1.0.1" />
     <PackageReference Include="CommandLineParser" Version="2.9.1" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
     <PackageReference Include="Microsoft.Win32.SystemEvents" Version="11.0.1" />
