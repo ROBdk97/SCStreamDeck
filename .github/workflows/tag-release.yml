@@ -16,6 +16,8 @@ jobs:
     build-stream-deck-plugin-simple:
         name: Build Stream Deck Plugin (Simple)
         runs-on: windows-latest
+        outputs:
+            prerelease: ${{ steps.version.outputs.prerelease }}
 
         steps:
             -   name: Checkout
@@ -74,7 +76,9 @@ jobs:
                 id: version
                 shell: pwsh
                 run: |
-                    "version=$($env:GITHUB_REF_NAME.Substring(1))" >> $env:GITHUB_OUTPUT
+                    $release = & .github\scripts\release-version.ps1 -Tag $env:GITHUB_REF_NAME
+                    "version=$($release.Version)" >> $env:GITHUB_OUTPUT
+                    "prerelease=$($release.Prerelease.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
 
             -   name: Publish plugin output
                 shell: pwsh
@@ -180,7 +184,8 @@ jobs:
                 id: version
                 shell: pwsh
                 run: |
-                    "version=$($env:GITHUB_REF_NAME.Substring(1))" >> $env:GITHUB_OUTPUT
+                    $release = & .github\scripts\release-version.ps1 -Tag $env:GITHUB_REF_NAME
+                    "version=$($release.Version)" >> $env:GITHUB_OUTPUT
 
             -   name: Publish plugin output
                 shell: pwsh
@@ -247,3 +252,4 @@ jobs:
                     files: release-assets/*
                     fail_on_unmatched_files: true
                     generate_release_notes: true
+                    prerelease: ${{ needs.build-stream-deck-plugin-simple.outputs.prerelease == 'true' }}
