@@ -34,7 +34,7 @@ public static class SCConstants
     public static class Keybindings
     {
         // Bump when the shape/meaning of cached *-keybindings.json changes.
-        public const int JsonSchemaVersion = 2;
+        public const int JsonSchemaVersion = 3;
     }
 
     #endregion

@@ -44,6 +44,8 @@ internal static class Program
             Log.Err($"[Program] Pre-initialization exception: {ex.Message}", ex);
         }
 
+        await using RunningGameChannelService runningGame = ServiceLocator.GetService<RunningGameChannelService>();
+        runningGame.Start();
         SDWrapper.Run(args);
     }
 }

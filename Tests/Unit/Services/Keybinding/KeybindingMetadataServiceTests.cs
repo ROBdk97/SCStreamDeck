@@ -186,8 +186,11 @@ public sealed class KeybindingMetadataServiceTests
         }
     }
 
-    [Fact]
-    public void NeedsRegeneration_ReturnsFalse_WhenActionMapsUnchangedAndMetadataMatches()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NeedsRegeneration_RefreshesOutdatedToggleMetadata_WhenSourceFilesAreUnchanged(
+        bool outdatedToggleMetadata)
     {
         string tempDir = Directory.CreateTempSubdirectory().FullName;
 
@@ -214,7 +217,7 @@ public sealed class KeybindingMetadataServiceTests
             {
                 Metadata = new KeybindingMetadata
                 {
-                    SchemaVersion = SCConstants.Keybindings.JsonSchemaVersion,
+                    SchemaVersion = outdatedToggleMetadata ? 2 : SCConstants.Keybindings.JsonSchemaVersion,
                     ExtractedAt = DateTime.UtcNow,
                     Language = "english",
                     DataP4KPath = dataP4K,
@@ -232,7 +235,7 @@ public sealed class KeybindingMetadataServiceTests
 
             bool result = service.NeedsRegeneration(jsonPath, install);
 
-            result.Should().BeFalse();
+            result.Should().Be(outdatedToggleMetadata);
         }
         finally
         {

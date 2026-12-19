@@ -128,6 +128,27 @@ public sealed class KeybindingXmlParserServiceTests
         actions[0].IsToggleCandidate.Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData("v_master_mode_cycle", "@label", "@desc", true)]
+    [InlineData("v_mode", "Cycle Master Mode", "@desc", true)]
+    [InlineData("v_mode", "@label", "CYCLE through available modes", true)]
+    [InlineData("v_mode", "Set Master Mode", "Select navigation mode", false)]
+    public void ParseXmlToActions_IncludesCycleActionsAsToggleCandidates(
+        string name, string label, string description, bool expected)
+    {
+        string xml = $"""
+                      <root>
+                        <actionmap name="spaceship_movement">
+                          <action name="{name}" UILabel="{label}" UIDescription="{description}" activationMode="press" keyboard="b" />
+                        </actionmap>
+                      </root>
+                      """;
+
+        List<KeybindingActionData> actions = _service.ParseXmlToActions(xml);
+
+        actions.Should().ContainSingle().Which.IsToggleCandidate.Should().Be(expected);
+    }
+
     [Fact]
     public void ParseXmlToActions_AppliesCategoryFallback_WhenActionMapHasNoCategory()
     {
