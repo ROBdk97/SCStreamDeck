@@ -1,0 +1,97 @@
+name: Bug report
+description: Report a problem with controls, telemetry, displays, or installation.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the [troubleshooting guide](https://robdk97.github.io/SCStreamDeck/troubleshooting/) and [existing issues](https://github.com/ROBdk97/SCStreamDeck/issues) first.
+
+        Do not include passphrases, credentials, or full game profiles. Redact personal information from logs and screenshots.
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Plugin version
+      description: Include the full version shown in Stream Deck, or the commit if building from source.
+    validations:
+      required: true
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Installation package
+      options:
+        - Runtime included
+        - Runtime required (advanced)
+        - Built from source
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: stream-deck-version
+    attributes:
+      label: Stream Deck app version
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include your Windows version, Stream Deck device, and Star Citizen version and channel, if relevant.
+      placeholder: |
+        Windows version:
+        Stream Deck device:
+        Star Citizen version:
+        Game channel (LIVE, HOTFIX, PTU, EPTU, or TECH-PREVIEW):
+    validations:
+      required: true
+  - type: dropdown
+    id: affected-control
+    attributes:
+      label: Affected control or area
+      multiple: true
+      options:
+        - Adaptive Key
+        - Adaptive Dial
+        - Toggle Key
+        - Telemetry Action
+        - Telemetry Toggle
+        - Telemetry Stat
+        - Telemetry Dial
+        - Control Panel
+        - Installation or startup
+        - Other
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the actual behavior and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include the exact selected function or reading and relevant game context, such as being on foot, in a pilot seat, or in a menu.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Relevant settings and diagnostics
+      description: |
+        For telemetry issues, include Control Panel connection status, action availability, and Last action.
+        For Adaptive Keys, include the Execution route shown in the Property Inspector.
+        For runtime-required installations, include your installed .NET runtime version.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and screenshots
+      description: |
+        Attach relevant log excerpts or screenshots if available. The plugin log is at
+        `%APPDATA%\Elgato\StreamDeck\Plugins\com.robdk97.scstreamdeck.sdPlugin\pluginlog.log`.
+        Redact passphrases and personal information before uploading.
