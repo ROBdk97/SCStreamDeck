@@ -35,13 +35,39 @@ Thank you for your interest in contributing to the Star Citizen Stream Deck plug
 ### Coding Guidelines
 - Follow C# best practices.
 - Use meaningful variable and method names.
-- Ensure code is well-commented.
+- Explain non-obvious decisions; avoid comments that restate the code.
+- Edit Property Inspector sources under `PluginCore\PropertyInspector\js\src` and `css\src`, not the generated assets.
 - Run unit tests before submitting.
 
 ### Testing
-- Run the existing unit tests to ensure no regressions.
-- Add new tests for new features or bug fixes, if applicable.
-- Ensure tests pass before submitting your PR.
+
+Use Windows, the .NET 11 SDK, and Node.js. These commands build against the published
+telemetry SDK without requiring the `star-citizen-local-telemetry` repository:
+
+```powershell
+dotnet build SCStreamDeck.slnx -c Release '-p:LocalTelemetryProject='
+dotnet test Tests\Tests.csproj -c Release --no-build '-p:LocalTelemetryProject='
+node --test Tests\PropertyInspector\*.test.js
+.\Tests\Release\release-version.test.ps1
+```
+
+Telemetry integration tests use a loopback server and synthetic frames; no game session
+or real passphrase is needed. Add focused regression tests for changed behavior.
+
+After editing inspector assets, regenerate and commit their outputs:
+
+```powershell
+dotnet run --project Tools\PiAssetsBuilder\PiAssetsBuilder.csproj -- PluginCore\PropertyInspector
+```
+
+Check formatting and documentation before opening a PR:
+
+```powershell
+dotnet format SCStreamDeck.slnx --no-restore --verify-no-changes
+python -m mkdocs build --strict
+```
+
+For docs-only changes, the strict documentation build is sufficient.
 
 ## Questions?
 If you have any questions, feel free to open an issue or contact me on Discord: chris_nw85

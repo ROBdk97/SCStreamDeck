@@ -1,5 +1,6 @@
 ![Star Citizen Stream Deck Plugin](./docs/assets/images/scsd-banner.png)
 
+Control Star Citizen with adaptive keybindings, telemetry-backed actions, and live displays on Stream Deck and Stream Deck+.
 
 User Guide: https://robdk97.github.io/SCStreamDeck/  
 Download latest Release: [Here](https://github.com/ROBdk97/SCStreamDeck/releases/latest)  
@@ -48,25 +49,66 @@ Report bugs / feature requests: https://github.com/ROBdk97/SCStreamDeck/issues
 
 ## Current Features
 
-- **Adaptive Key**: A key that executes keybindings based on the activation mode for a given binding.
-    - *Example:* Two in-game bindings (Tap vs Hold) on `Num-` executes only the Tap function when this is the assigned function.
-- **Adaptive Dial** *(Stream Deck+)*: A dial that maps separate Star Citizen functions to rotate left, rotate right, and dial push. Rotation fires the assigned function once per tick; push respects the action's activation mode.
-- **Toggle Key**: A key that toggles between two states (e.g., landing gear up/down). Can be reset to match the current in-game state on de-sync.
-- **Control Panel Key**: A dedicated key for managing global plugin settings such as themes, preferred channel selection, per-channel installation overrides, and plugin language.
-- **Auto-Detection of Star Citizen Installation Path**: Automatically detects the installation path of Star Citizen.
-- **Multiple Channels Support**: Supports LIVE, HOTFIX, PTU, EPTU, and TECH-PREVIEW installations.
-- **Plugin UI Localization**: Built-in plugin and Property Inspector localization for English, German, French, and Spanish, with auto-detect and a Control Panel override.
-- **Mouse Wheel Support**: Supports mouse wheel actions for bindings that use mouse wheel input (Mouse Wheel Up/Down).
-- **Custom Language Support**: Supports custom language files for localization when using custom global.ini from the community, e.g. [StarCitizen-Deutsch-INI by rjcncpt](https://github.com/rjcncpt/StarCitizen-Deutsch-INI).
-- **Theme Support**: Themes for customizing the appearance of the plugin. Includes a template for creating your own themes!
-- **Click Sound**: Provides audio feedback on key presses with configurable sound files (.wav and .mp3).
+### Controls
 
+- **Adaptive Key**: Uses telemetry for supported single-press actions and keybindings otherwise. The global preference is enabled by default; held and timed bindings retain their activation modes.
+- **Adaptive Dial** *(Stream Deck+)*: A dial that maps separate Star Citizen functions to rotate left, rotate right, and dial push. Rotation fires the assigned function once per tick; push respects the action's activation mode.
+- **Toggle Key**: Executes a keybinding and displays a local toggle state or, optionally, the state reported by telemetry.
+- **Telemetry Action**: Triggers a supported game action, including emotes, without a keybinding.
+- **Telemetry Toggle**: Controls selected game actions and displays their actual reported state with a status-colored instrument panel.
+- **Control Panel Key**: Manage the global telemetry preference, connection status, per-channel passphrase overrides, and other plugin settings.
+
+### Live displays
+
+- **Telemetry Stat**: Game-reported values, schema-aware units, and derived readings, with progress bars for known ratios and gauges.
+- **Telemetry Dial** *(Stream Deck+)*: Up to 16 ordered readings with context-aware labels, wrapped text, and detail views. Mapped game actions are optional and disabled by default.
+- **Field formatting**: Precision, scaling, units, compact text, and warning thresholds. Overrides stay scoped to the selected field.
+- **Appearance**: Optional instrument backgrounds and severity colors. Custom images and native Stream Deck title settings take precedence.
+- **Diagnostics**: Connection and authentication status, frozen-stream detection, action availability, rejection details, and manual retry.
+
+### Setup and customization
+
+- Automatic installation detection for `LIVE`, `HOTFIX`, `PTU`, `EPTU`, and `TECH-PREVIEW`, with manual overrides and running-game channel detection.
+- Passphrases read from the game's profile or entered directly in the Control Panel as encrypted per-channel overrides.
+- English, German, French, and Spanish plugin UI, plus community `global.ini` support such as [StarCitizen-Deutsch-INI](https://github.com/rjcncpt/StarCitizen-Deutsch-INI).
+- Shared Property Inspector themes, including Crimson Corsair, and a template for custom themes.
+- Keyboard, mouse-button, and mouse-wheel bindings, with optional `.wav` or `.mp3` click sounds.
+
+Configure **Prefer telemetry** once in the Control Panel; each Adaptive Key shows its execution route.
+Telemetry is optional for keybinding controls. An attempted telemetry request is never replayed as a keybinding.
+
+## How SCStreamDeck differs from StarDeck
+
+[StarDeck](https://github.com/cig-oss/sc-stardeck-plugin) and SCStreamDeck are separate plugins with different strengths:
+
+| | SCStreamDeck | StarDeck |
+| --- | --- | --- |
+| **Controls** | `Adaptive Key` automatically chooses telemetry or keybindings. `Adaptive Dial` uses keybindings; dedicated telemetry actions and toggles are also available. | Built-in telemetry actions such as `Trigger Action` and `State Toggle`, alongside instrument and status actions. |
+| **Displays** | Telemetry stats and toggles on keys, plus a configurable `Telemetry Dial` with up to 16 selectable pages and per-field display options. | Ready-made gauges, annunciators, flight instruments, ship and pilot status, navigation, missions, and context-aware deck profiles. |
+| **Setup** | Windows and Stream Deck app 6.4+. Runtime-included and runtime-required packages. Telemetry credentials come from the game profile or an encrypted per-channel override. | Windows and Stream Deck app 7.1+. Native Rust plugin with no separate .NET runtime; its README documents telemetry setup through `user.cfg` and passphrase entry in Global Plugin Settings. |
+
+Both use the game's local telemetry service. Choose the plugin whose controls and displays best fit your setup.
 
 ## Installation
 
 See the full installation guide: https://robdk97.github.io/SCStreamDeck/install/
 
+For telemetry setup and controls, see the [usage guide](https://robdk97.github.io/SCStreamDeck/usage/#telemetry).
+
 ## Known Limitations
+
+Telemetry requires the game service to be enabled; follow the
+[telemetry setup guide](https://github.com/ROBdk97/star-citizen-local-telemetry/blob/main/docs/setup.md).
+The plugin reads the passphrase from the active channel's game profile. To override it,
+enter a passphrase in the Control Panel and choose **Save Passphrase**. Overrides are
+encrypted for the current Windows user and saved per channel; **Clear override** restores
+profile-based credentials. The Control Panel shows connection, authentication, and action
+status. Credential setup does not require environment variables or editing `user.cfg`.
+Depending on the game version, telemetry or telemetry actions may be unavailable.
+Unavailable values appear as `--`; the game does not document all units.
+
+Source builds use the `ROBdk97.ScLocalTelemetry` **1.0.0** package. Integration tests
+use an in-repository loopback telemetry fixture.
 
 **Mouse buttons (mouse1 - mouse5) don't work while moving the mouse in Star Citizen**  
 
@@ -89,12 +131,14 @@ Star Citizen Stream Deck Plugin uses the following open-source projects and libr
 - [sdpi-components by GeekyEggo](https://github.com/GeekyEggo/sdpi-components) - for the excellent Stream Deck Property Inspector components.
 - [InputSimulatorPlus by TChatzigiannakis](https://github.com/TChatzigiannakis/InputSimulatorPlus) - (although i think this might be a modified fork of BarRaider, will verify later)
 - [NAudio by Mark Heath](https://github.com/naudio/NAudio) - for audio playback support.
+- [Star Citizen Local Telemetry](https://github.com/ROBdk97/star-citizen-local-telemetry) ([ROBdk97.ScLocalTelemetry on NuGet](https://www.nuget.org/packages/ROBdk97.ScLocalTelemetry)) - for the local telemetry and action APIs.
 
 ## Acknowledgements
 
-This project was inspired by the following repositories (code rewritten from scratch and optimized):
+The following repositories provided inspiration, technical references, or the starting point for this fork:
 
+- [Star Citizen SDK](https://github.com/cig-oss/starcitizen-sdk) and [CIG StarDeck plugin](https://github.com/cig-oss/sc-stardeck-plugin) - protocol and behavior references for telemetry integration.
 - [unp4k by dolkensp](https://github.com/dolkensp/unp4k) - for letting me browse through the P4K file and understand its structure.
 - [SCJMapper-V2 by SCToolsfactory](https://github.com/SCToolsfactory/SCJMapper-V2) - for the great work on Star Citizen keybindings extraction.
 - [streamdeck-starcitizen by mhwlng](https://github.com/mhwlng/streamdeck-starcitizen) - for the initial idea of a Stream Deck plugin for Star Citizen. :)
-- [SCStreamDeck by Jarex985](https://github.com/Jarex985/SCStreamDeck) - Forked/Optimized/Modernized because the owner was inactive
+- [SCStreamDeck by Jarex985](https://github.com/Jarex985/SCStreamDeck) - Original project; forked and further developed by ROBdk97.
