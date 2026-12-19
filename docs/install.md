@@ -1,11 +1,15 @@
 # Download & Installation
 
-!!! note "Important"
-    There are **two install methods**:
+## Choose an installation method
 
-    - **Simple:** download the runtime-included package. No extra runtime install is required.
-    - **Advanced:** download the smaller runtime-required package and install **.NET 11.0 Desktop Runtime x64** first.
+Both packages provide the same plugin features. Choose one:
 
+| Method | Best for | Trade-off |
+| --- | --- | --- |
+| **Simple** | Most users: the required .NET runtime is included. | Larger plugin download. |
+| **Advanced** | Users who already have the required runtime or prefer a smaller plugin package. | Install and maintain **.NET 11 Desktop Runtime x64** separately. |
+
+Advanced uses a shared Windows runtime, so the runtime can be updated independently of the plugin and reused by other compatible apps. It does not provide extra plugin features. Simple avoids the separate runtime installation and is the easiest choice if you are unsure.
 
 ## Download the Plugin
 
@@ -19,17 +23,27 @@ Alternatively, open the [latest GitHub release](https://github.com/ROBdk97/SCStr
 | Install method | Requirements |
 | --- | --- |
 | Simple | Windows 10+, [Stream Deck App 6.4+](https://www.elgato.com/s/stream-deck-app) |
-| Advanced | Windows 10+, [Stream Deck App 6.4+](https://www.elgato.com/s/stream-deck-app), [.NET 11.0 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/11.0) |
+| Advanced | Windows 10+, [Stream Deck App 6.4+](https://www.elgato.com/s/stream-deck-app), [.NET 11.0 Desktop Runtime x64](https://aka.ms/dotnet/11.0/windowsdesktop-runtime-win-x64.exe) |
 
+## Install the runtime for Advanced
 
+Skip this section for Simple.
+
+1. If you already installed a runtime, check Windows **Settings → Apps → Installed apps** for **Microsoft Windows Desktop Runtime - 11.0.x (x64)**.
+2. If it is not installed, download the latest [.NET 11 Desktop Runtime for Windows x64](https://aka.ms/dotnet/11.0/windowsdesktop-runtime-win-x64.exe) and run the installer.
+
+The link downloads the correct Desktop Runtime and architecture directly. Other runtime types, architectures, or .NET major versions do not replace it. Keep the .NET 11 Desktop Runtime x64 installed and updated while using the Advanced package.
 
 ## Installation
 
-1. Confirm that you meet the requirements for your chosen install method above.
-2. Double-click the downloaded `.streamDeckPlugin` file.
-3. Create or select a profile. (Optional)
-4. In the actions panel on the right, look for `Star Citizen Stream Deck`.
-5. Drag the desired key from the right panel and drop it onto a key slot on the left.
+1. Install the [Stream Deck app](https://www.elgato.com/s/stream-deck-app) and confirm that you meet the requirements above.
+2. If this plugin is already installed, see [Update & Uninstall](update.md) for update instructions.
+3. Download your chosen package above and double-click the `.streamDeckPlugin` file to install it.
+4. Open Stream Deck and select or create a profile.
+5. In the actions panel on the right, look for `Star Citizen Stream Deck`.
+6. Drag the desired action from the right panel onto a key slot on the left.
+
+If existing keys show green text and a question mark, see [Troubleshooting](troubleshooting.md#keys-show-green-text-with-a-question-mark).
 
 !!! tip "The plugin needs a moment to initialize."
     - Wait until the loading spinner on the keys disappears.  

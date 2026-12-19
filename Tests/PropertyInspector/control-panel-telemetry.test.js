@@ -4,7 +4,7 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 
-function createControlPanel(generated) {
+function createControlPanel(generated, confirm = () => true) {
     const elements = new Map();
     const dropdowns = new Map();
     const sent = [];
@@ -25,17 +25,62 @@ function createControlPanel(generated) {
         dropdowns.set(options.rootId, options);
         return {setItems() {}, setSelectedValue() {}, setLoading() {}};
       }}},
-      i18n: {t: (_, fallback) => fallback}
+      i18n: {t: (_, fallback, values = {}) => fallback.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '')}
     };
     const script = path.join(__dirname, '..', '..', 'PluginCore', 'PropertyInspector', 'js',
       ...(generated ? ['pi-control-panel.js'] : ['src', 'pi-control-panel.js']));
     vm.runInNewContext(fs.readFileSync(script, 'utf8'), {
-      SCPI, document, setInterval() {}, setTimeout, clearTimeout
+      SCPI, document, confirm, setInterval() {}, setTimeout, clearTimeout
     });
     return {elements, dropdowns, sent, receive: payload => receive(payload)};
 }
 
 for (const generated of [false, true]) {
+  test(`${generated ? 'generated' : 'source'} scans profiles and asks before launching conversion`, () => {
+    let confirmedMessage = '';
+    const {elements, receive, sent} = createControlPanel(generated, message => {
+      confirmedMessage = message;
+      return true;
+    });
+    const button = elements.get('migrateProfilesBtn');
+    button.click();
+    assert.equal(button.disabled, true);
+    assert.equal(sent.at(-1).event, 'scanLegacyProfiles');
+    receive({migrationStatus: {phase: 'scanned', count: 2, skipped: 3}});
+    assert.match(confirmedMessage, /profiles/);
+    assert.match(confirmedMessage, /right-click each profile > Export/);
+    assert.match(confirmedMessage, /Double-click an exported file/);
+    assert.match(confirmedMessage, /3 unsupported/);
+    assert.equal(sent.at(-1).event, 'migrateLegacyProfiles');
+    assert.equal(sent.at(-1).payload.locale, 'en');
+    assert.equal(button.disabled, true);
+    receive({migrationStatus: {phase: 'started'}});
+    assert.equal(button.disabled, false);
+    elements.get('openPluginFolderBtn').click();
+    assert.equal(sent.at(-1).event, 'openPluginFolder');
+  });
+
+  test(`${generated ? 'generated' : 'source'} does not convert when no profiles are found or confirmation is declined`, () => {
+    const {elements, receive, sent} = createControlPanel(generated, () => false);
+    elements.get('migrateProfilesBtn').click();
+    receive({migrationStatus: {phase: 'scanned', count: 0, skipped: 3}});
+    assert.match(elements.get('migrationMessage').textContent, /3 unsupported/);
+    elements.get('migrateProfilesBtn').click();
+    receive({migrationStatus: {phase: 'scanned', count: 2}});
+    assert.equal(sent.some(message => message.event === 'migrateLegacyProfiles'), false);
+    assert.equal(elements.get('migrateProfilesBtn').disabled, false);
+  });
+
+  test(`${generated ? 'generated' : 'source'} a folder error does not unlock a pending scan`, () => {
+    const {elements, receive} = createControlPanel(generated);
+    const button = elements.get('migrateProfilesBtn');
+    button.click();
+    receive({migrationStatus: {phase: 'folderFailed'}});
+    assert.equal(button.disabled, true);
+    receive({migrationStatus: {phase: 'scanned', count: 0}});
+    assert.equal(button.disabled, false);
+  });
+
   test(`${generated ? 'generated' : 'source'} telemetry preference is global and editable without a connected game`, () => {
     const {elements, receive, sent} = createControlPanel(generated);
     const preference = elements.get('preferTelemetry');

@@ -516,7 +516,54 @@
       send?.('forceRedetection');
     });
 
+    const migrateProfilesBtn = document.getElementById('migrateProfilesBtn');
+    migrateProfilesBtn?.addEventListener('click', () => {
+      migrateProfilesBtn.disabled = true;
+      setText('migrationMessage', t('PropertyInspector.ControlPanel.Migration.Scanning', 'Scanning profiles...'));
+      send?.('scanLegacyProfiles');
+    });
+    document.getElementById('openPluginFolderBtn')?.addEventListener('click', () => send?.('openPluginFolder'));
+
     SCPI?.bus?.on?.((payload) => {
+      if (payload?.migrationStatus) {
+        const status = payload.migrationStatus;
+        if (migrateProfilesBtn && status.phase !== 'folderFailed') migrateProfilesBtn.disabled = false;
+        if (status.phase === 'scanned' && status.count > 0) {
+          setText('migrationMessage', '');
+          let message = t(
+            'PropertyInspector.ControlPanel.Migration.Confirm',
+            'Found {count} profiles. If you want an export backup, first use Stream Deck Settings > Profiles > select the device > right-click each profile > Export. Double-click an exported file to import it later.\n\nAn automatic backup is also created. Continue?',
+            {count: status.count}
+          );
+          if (status.skipped > 0) message += '\n\n' + t(
+            'PropertyInspector.ControlPanel.Migration.Skipped',
+            '{count} unsupported, unconfigured or unavailable actions were left unchanged.',
+            {count: status.skipped}
+          );
+          const ok = globalThis.confirm?.(message);
+          if (ok) {
+            if (migrateProfilesBtn) migrateProfilesBtn.disabled = true;
+            send?.('migrateLegacyProfiles', {locale: pluginLocaleState.effective});
+          }
+        } else {
+          const messages = {
+            scanned: ['NothingFound', 'No legacy profiles were found.'],
+            started: ['Started', 'Follow the conversion window to finish.'],
+            scanFailed: ['ScanFailed', 'Could not scan profiles. Check the plugin log.'],
+            startFailed: ['StartFailed', 'Could not start conversion. Check the plugin log.'],
+            folderFailed: ['FolderFailed', 'Could not open the plugin folder. Check the plugin log.']
+          };
+          const message = messages[status.phase];
+          if (message) setText('migrationMessage', t(`PropertyInspector.ControlPanel.Migration.${message[0]}`, message[1]));
+          if (status.phase === 'scanned' && status.skipped > 0) {
+            setText('migrationMessage', t(
+              'PropertyInspector.ControlPanel.Migration.Skipped',
+              '{count} unsupported, unconfigured or unavailable actions were left unchanged.',
+              {count: status.skipped}
+            ));
+          }
+        }
+      }
       if (payload?.telemetryStatus) {
         if (latestTelemetry?.channel !== payload.telemetryStatus.channel) {
           if (telemetryPassphraseInput) telemetryPassphraseInput.value = '';

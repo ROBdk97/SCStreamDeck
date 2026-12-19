@@ -158,6 +158,26 @@
         "PushHint": "Usa el modo de activación de la acción mientras el dial se pulsa y se suelta."
       },
       "ControlPanel": {
+        "Migration": {
+          "Title": "Perfiles y registros",
+          "Help": "Convierte las acciones antiguas de jarex985 y las acciones estáticas coincidentes de mhwlng en todos los perfiles. Las demás acciones no se modifican. Cierra Stream Deck cuando se indique; se crean copias de seguridad antes de la conversión.",
+          "Button": "Convertir perfiles antiguos",
+          "OpenFolder": "Abrir carpeta del plugin",
+          "Scanning": "Buscando perfiles...",
+          "Confirm": "Se encontraron {count} perfiles. Si quieres una copia exportada, usa primero en Stream Deck Ajustes > Perfiles > selecciona el dispositivo > clic derecho en cada perfil > Exportar. Después, haz doble clic en el archivo exportado para importarlo.\n\nTambién se crea una copia automática. ¿Continuar?",
+          "NothingFound": "No se encontraron perfiles antiguos.",
+          "Skipped": "{count} acciones no compatibles, sin configurar o no disponibles no se modificaron.",
+          "Started": "Sigue las instrucciones de la ventana de conversión.",
+          "ScanFailed": "No se pudieron analizar los perfiles. Consulta el registro del plugin.",
+          "StartFailed": "No se pudo iniciar la conversión. Consulta el registro del plugin.",
+          "FolderFailed": "No se pudo abrir la carpeta del plugin. Consulta el registro del plugin.",
+          "HelperTitle": "Conversión de perfiles antiguos",
+          "AlreadyRunning": "Ya hay una conversión de perfiles en curso.",
+          "ClosePrompt": "Cierra Stream Deck por completo, incluido su icono en la bandeja del sistema, y selecciona Aceptar. No lo abras de nuevo hasta que finalice la conversión.",
+          "Completed": "Se convirtieron {count} perfiles.\n\nCopia de seguridad: {path}",
+          "Reopen": "¿Abrir Stream Deck ahora?",
+          "Failed": "La conversión falló. No se realizarán más cambios."
+        },
         "Telemetry": {
           "Title": "Telemetría",
           "RetryNow": "Reintentar ahora",

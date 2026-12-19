@@ -55,31 +55,11 @@ public sealed class KeybindingProcessorService(
                 return KeybindingProcessResult.Failure("Failed to open Data.p4k");
             }
 
-            byte[]? xmlBytes;
-            try
-            {
-                xmlBytes = await ExtractDefaultProfileAsync(cancellationToken).ConfigureAwait(false);
-            }
-            finally
-            {
-                // Keep the archive open through localization loading so the localization service can reuse it.
-            }
-
-            if (xmlBytes == null)
-            {
-                _p4KService.CloseArchive();
-                return KeybindingProcessResult.Failure("Failed to extract defaultProfile.xml from P4K");
-            }
-
-            CryXmlConversionResult xmlResult = await ParseCryXmlAsync(xmlBytes, cancellationToken).ConfigureAwait(false);
+            CryXmlConversionResult xmlResult = await ReadDefaultProfileAsync(cancellationToken).ConfigureAwait(false);
             if (!xmlResult.IsSuccess || string.IsNullOrWhiteSpace(xmlResult.Xml))
             {
                 _p4KService.CloseArchive();
-                string reason = string.IsNullOrWhiteSpace(xmlResult.ErrorMessage)
-                    ? "Failed to parse CryXml binary data"
-                    : $"Failed to parse CryXml binary data: {xmlResult.ErrorMessage}";
-
-                return KeybindingProcessResult.Failure(reason);
+                return KeybindingProcessResult.Failure(xmlResult.ErrorMessage ?? "Failed to parse CryXml binary data");
             }
 
             Dictionary<string, ActivationModeMetadata> activationModes = _xmlParser.ParseActivationModes(xmlResult.Xml);
@@ -126,6 +106,26 @@ public sealed class KeybindingProcessorService(
     }
 
     #region Pipeline Steps
+
+    internal async Task<CryXmlConversionResult> ReadDefaultProfileAsync(CancellationToken cancellationToken = default)
+    {
+        byte[]? xmlBytes = await ExtractDefaultProfileAsync(cancellationToken).ConfigureAwait(false);
+        if (xmlBytes == null)
+        {
+            return CryXmlConversionResult.Failure("Failed to extract defaultProfile.xml from P4K");
+        }
+
+        CryXmlConversionResult result = await ParseCryXmlAsync(xmlBytes, cancellationToken).ConfigureAwait(false);
+        if (!result.IsSuccess || string.IsNullOrWhiteSpace(result.Xml))
+        {
+            string reason = string.IsNullOrWhiteSpace(result.ErrorMessage)
+                ? "Failed to parse CryXml binary data"
+                : $"Failed to parse CryXml binary data: {result.ErrorMessage}";
+            return CryXmlConversionResult.Failure(reason);
+        }
+
+        return result;
+    }
 
     private async Task<byte[]?> ExtractDefaultProfileAsync(CancellationToken cancellationToken)
     {

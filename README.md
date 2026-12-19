@@ -29,7 +29,9 @@ Explore the [controls and example layout](https://robdk97.github.io/SCStreamDeck
 | Method | Package | Runtime requirement |
 | --- | --- | --- |
 | Simple | [`com.robdk97.scstreamdeck.runtime-included.streamDeckPlugin`](https://github.com/ROBdk97/SCStreamDeck/releases/latest/download/com.robdk97.scstreamdeck.runtime-included.streamDeckPlugin) | None |
-| Advanced | [`com.robdk97.scstreamdeck.runtime-required.streamDeckPlugin`](https://github.com/ROBdk97/SCStreamDeck/releases/latest/download/com.robdk97.scstreamdeck.runtime-required.streamDeckPlugin) | Install [.NET 11 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/11.0) |
+| Advanced | [`com.robdk97.scstreamdeck.runtime-required.streamDeckPlugin`](https://github.com/ROBdk97/SCStreamDeck/releases/latest/download/com.robdk97.scstreamdeck.runtime-required.streamDeckPlugin) | Install [.NET 11 Desktop Runtime x64](https://aka.ms/dotnet/11.0/windowsdesktop-runtime-win-x64.exe) |
+
+Both packages provide the same features. Advanced is smaller and shares the separately maintained runtime; Simple is easier to install. See the [installation guide](docs/install.md) for details.
 
 ## Project Info
 
