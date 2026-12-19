@@ -13,7 +13,7 @@ See also:
 2. Open the Property Inspector.
 3. Choose a theme from the **Theme** dropdown.
 
-![Theme Dropdown](assets/images/theme-dropdown.png){ style="width:45%; height:auto;" }
+![Theme dropdown with all four built-in themes](assets/images/theme-dropdown.png){ style="width:420px; max-width:100%; height:auto;" }
 
 ## Create a Custom Theme
 
@@ -44,7 +44,7 @@ You will find RGB color values defined as:
     /* Borders */
     --theme-border-rgb: 42, 42, 42;
 
-    /* Optional: theme-specific text colors (overrides base.css defaults) */
+    /* Optional text colors */
     --color-text-primary: rgba(245, 252, 255, 1);
     --color-text-secondary: rgba(var(--theme-accent-hi-rgb), 0.95);
     --color-text-tertiary: rgba(150, 185, 200, 0.75);

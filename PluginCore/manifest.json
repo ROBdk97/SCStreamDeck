@@ -131,10 +131,12 @@
       ],
       "States": [
         {
-          "Image": "PropertyInspector/svg/key",
+          "Image": "Images/controlPanel",
           "Title": "Control\nPanel",
-          "TitleAlignment": "middle",
-          "FontSize": 12
+          "TitleAlignment": "bottom",
+          "FontFamily": "Verdana",
+          "FontStyle": "Bold",
+          "FontSize": 10
         }
       ],
       "SupportedInMultiActions": false,

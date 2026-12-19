@@ -11,6 +11,14 @@ This plugin lets you control various aspects of Star Citizen from your Elgato St
 - [Troubleshooting](troubleshooting.md)
 - [FAQ](faq.md)
 
+## Example Stream Deck+ layout
+
+![Example Stream Deck+ layout with adaptive controls and live telemetry displays](assets/images/streamdeck-plus-example.png){ style="width:800px; max-width:100%; height:auto;" }
+
+Combine adaptive keys, toggles, and dials with live telemetry displays. See the [control-by-control layout and setup guide](usage.md#example-stream-deck-layout).
+
+Optional icon artwork: [SC-K3 by KVT Korp](https://ko-fi.com/s/31ad64a606).
+
 ## Quick Start
 
 1. Choose an install method on the [installation page](install.md): **Simple** (runtime included) or **Advanced** (smaller package, runtime required).

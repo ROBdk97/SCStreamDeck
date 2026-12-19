@@ -37,13 +37,13 @@ No. Adaptive Keys prefer telemetry for supported single-press actions by default
 ## Where do I change the telemetry preference?
 
 In the **Control Panel**, under **Prefer telemetry**. It is enabled by default and applies to all Adaptive Keys.
-Each key shows its execution route but has no separate preference switch. Dedicated telemetry controls are not affected.
+Each key shows its execution route in the Property Inspector. Dedicated telemetry controls are not affected.
 
 ## Why does a telemetry selection appear under both Fields and another group?
 
-**Fields** comes from the telemetry schema and includes units, display metadata, and mapped actions.
-The other groups expose typed SDK readings and the original named toggles. Some selections therefore overlap.
-Existing saved selections remain supported.
+Use **Fields** when you want automatic units and per-field display options.
+Other groups can expose the same reading or toggle, so some selections overlap.
+Your existing selections remain supported.
 
 ## Why does a telemetry toggle show an alert instead of changing state?
 
@@ -51,9 +51,9 @@ The toggle needs a known reported state, both mapped actions advertised by the g
 The game must also allow the request in its current input context. Check **Last action** in the Control Panel for a rejection.
 An accepted request can still time out if the expected state is not reported; the plugin does not retry it as keyboard input.
 
-## Do I need to set an environment variable for the passphrase?
+## Where do I enter the telemetry passphrase?
 
-No. The plugin reads the game's profile. To override that value, enter the passphrase in the Control Panel and choose **Save Passphrase**.
+The plugin reads the game's profile by default. To override that value, enter the passphrase in the Control Panel and choose **Save Passphrase**.
 Overrides are encrypted and saved per game channel. **Clear override** restores profile-based credentials.
 
 ## I found a bug. Where do I report it?

@@ -6,6 +6,10 @@ User Guide: https://robdk97.github.io/SCStreamDeck/
 Download latest Release: [Here](https://github.com/ROBdk97/SCStreamDeck/releases/latest)  
 Report bugs / feature requests: https://github.com/ROBdk97/SCStreamDeck/issues
 
+![Example Stream Deck+ layout with adaptive controls and live telemetry displays](./docs/assets/images/streamdeck-plus-example.png)
+
+Explore the [controls and example layout](https://robdk97.github.io/SCStreamDeck/usage/#example-stream-deck-layout). Optional icon artwork: [SC-K3 by KVT Korp](https://ko-fi.com/s/31ad64a606).
+
 <br>
 
 > [!WARNING]
@@ -56,10 +60,10 @@ Report bugs / feature requests: https://github.com/ROBdk97/SCStreamDeck/issues
 
 ### Live displays
 
-- **Telemetry Stat**: Game-reported values, schema-aware units, and derived readings, with progress bars for known ratios and gauges.
+- **Telemetry Stat**: Game-reported values, automatic units, and derived readings, with progress bars for known ratios and gauges.
 - **Telemetry Dial** *(Stream Deck+)*: Up to 16 ordered readings with context-aware labels, wrapped text, and detail views. Mapped game actions are optional and disabled by default.
 - **Field formatting**: Precision, scaling, units, compact text, and warning thresholds. Overrides stay scoped to the selected field.
-- **Appearance**: Optional instrument backgrounds and severity colors. Custom images and native Stream Deck title settings take precedence.
+- **Appearance**: Optional instrument backgrounds and severity colors. Custom images and Stream Deck title settings take precedence.
 - **Diagnostics**: Connection and authentication status, frozen-stream detection, action availability, rejection details, and manual retry.
 
 ### Setup and customization
@@ -75,15 +79,16 @@ Telemetry is optional for keybinding controls. An attempted telemetry request is
 
 ## How SCStreamDeck differs from StarDeck
 
-[StarDeck](https://github.com/cig-oss/sc-stardeck-plugin) and SCStreamDeck are separate plugins with different strengths:
+**Star Citizen has far more keybindable functions than telemetry actions.** SCStreamDeck builds on that wider set of functions, using your game bindings and adding telemetry where supported. [StarDeck](https://github.com/cig-oss/sc-stardeck-plugin) provides specialized telemetry controls and cockpit displays. Both plugins let you build your own layouts.
 
-| | SCStreamDeck | StarDeck |
+| Area | SCStreamDeck | StarDeck |
 | --- | --- | --- |
-| **Controls** | `Adaptive Key` automatically chooses telemetry or keybindings. `Adaptive Dial` uses keybindings; dedicated telemetry actions and toggles are also available. | Built-in telemetry actions such as `Trigger Action` and `State Toggle`, alongside instrument and status actions. |
-| **Displays** | Telemetry stats and toggles on keys, plus a configurable `Telemetry Dial` with up to 16 selectable pages and per-field display options. | Ready-made gauges, annunciators, flight instruments, ship and pilot status, navigation, missions, and context-aware deck profiles. |
-| **Setup** | Windows and Stream Deck app 6.4+. Runtime-included and runtime-required packages. Telemetry credentials come from the game profile or an encrypted per-channel override. | Windows and Stream Deck app 7.1+. Native Rust plugin with no separate .NET runtime; its README documents telemetry setup through `user.cfg` and passphrase entry in Global Plugin Settings. |
+| **Game controls** | Select game functions and use their detected keyboard or mouse bindings, including functions telemetry does not expose. Adaptive Keys prefer telemetry for supported single presses; keybindings handle the rest, including held and timed input. | Telemetry actions, state switches, and dedicated mode controls. Gauge, Annunciator, and Game keys can also send configured keyboard shortcuts. |
+| **Live displays** | Choose readings for keys, with configurable units, scaling, warning thresholds, and progress bars for known ranges. | Gauges with number, bar, ring, graph, and tape views; warning lamps; and dedicated flight, ship, pilot, navigation, and mission displays. |
+| **Stream Deck+ dials** | Assign separate game bindings to left, right, and push with Adaptive Dial, or browse up to 16 readings with Telemetry Dial and optionally enable game actions. | Specialized dials for flight instruments, ship systems, navigation, missions, and more, with tabbed views and associated game controls. |
+| **Layouts** | Build your own combination of keys and dials, choosing functions, readings, and images for each control. | Build your own layouts from keys and dials, or start with ready-made profiles for multiple deck models. Optional automatic page switching follows flight, on-foot, mining, salvage, and scanning. |
 
-Both use the game's local telemetry service. Choose the plugin whose controls and displays best fit your setup.
+Both use the game's local telemetry service for live readings and direct game actions, and both can read its passphrase from the game profile or accept manual entry. **SCStreamDeck's keybinding controls work without telemetry.**
 
 ## Installation
 
@@ -93,31 +98,13 @@ For telemetry setup and controls, see the [usage guide](https://robdk97.github.i
 
 ## Known Limitations
 
-Telemetry requires the game service to be enabled; follow the
+Telemetry availability depends on the game version and whether its telemetry service is enabled. Follow the
 [telemetry setup guide](https://github.com/ROBdk97/star-citizen-local-telemetry/blob/main/docs/setup.md).
-The plugin reads the passphrase from the active channel's game profile. To override it,
-enter a passphrase in the Control Panel and choose **Save Passphrase**. Overrides are
-encrypted for the current Windows user and saved per channel; **Clear override** restores
-profile-based credentials. The Control Panel shows connection, authentication, and action
-status. Credential setup does not require environment variables or editing `user.cfg`.
-Depending on the game version, telemetry or telemetry actions may be unavailable.
 Unavailable values appear as `--`; the game does not document all units.
 
-Source builds use the `ROBdk97.ScLocalTelemetry` **1.0.1** package. Integration tests
-use an in-repository loopback telemetry fixture.
+**Mouse-button bindings while moving**
 
-**Mouse buttons (mouse1 - mouse5) don't work while moving the mouse in Star Citizen**  
-
-Star Citizen can ignore synthetic mouse button events sent by Windows user-mode injection (the plugin uses `SendInput`) while the game is actively reading mouse movement for aiming/flying (relative mouse input).   
-This can make Stream Deck-triggered mouse clicks (mouse1–mouse5, including MMB/mouse3) unreliable unless the mouse is perfectly still.
-
-Workarounds:
-
-- Prefer binding Stream Deck actions to **keyboard keys** in Star Citizen.
-
-Why not “fix” it in the plugin?
-
-- The "reliable" approach is HID-level injection (virtual mouse / driver). This plugin intentionally avoids driver-based input injection due to potential anti-cheat / ToS risk.
+Star Citizen may ignore mouse-button bindings (`mouse1`-`mouse5`, including middle-click) while the mouse is moving. Use keyboard bindings for reliable Stream Deck actions.
 
 ## Credits
 
@@ -125,7 +112,7 @@ Star Citizen Stream Deck Plugin uses the following open-source projects and libr
 
 - [streamdeck-tools by BarRaider](https://github.com/BarRaider/streamdeck-tools) - for the excellent C# library.
 - [sdpi-components by GeekyEggo](https://github.com/GeekyEggo/sdpi-components) - for the excellent Stream Deck Property Inspector components.
-- [InputSimulatorPlus by TChatzigiannakis](https://github.com/TChatzigiannakis/InputSimulatorPlus) - (although i think this might be a modified fork of BarRaider, will verify later)
+- [InputSimulatorPlus by TChatzigiannakis](https://github.com/TChatzigiannakis/InputSimulatorPlus) - for keyboard and mouse input support.
 - [NAudio by Mark Heath](https://github.com/naudio/NAudio) - for audio playback support.
 - [Star Citizen Local Telemetry](https://github.com/ROBdk97/star-citizen-local-telemetry) ([ROBdk97.ScLocalTelemetry on NuGet](https://www.nuget.org/packages/ROBdk97.ScLocalTelemetry)) - for the local telemetry and action APIs.
 

@@ -51,40 +51,37 @@ For `Telemetry Action` or `Telemetry Toggle`, see [Telemetry is unavailable or a
     2. Use `Control Panel` and click `FORCE REDETECTION`.  
   
 
-- Mouse button binds don't work while moving (mouse1 - mouse5)
-If an in-game action is bound to `mouse1`…`mouse5`, Stream Deck-triggered input may only register when the mouse is not moving. 
-This is a Star Citizen (EAC) limitation with synthetic mouse events (`SendInput`) during relative mouse handling.
-Use a keyboard bind for Stream Deck actions for best reliability.
+- If an action uses a mouse-button binding (`mouse1`-`mouse5`), Star Citizen may only register it while the mouse is still. Use a keyboard binding for better reliability.
 
 ## Telemetry is unavailable or a toggle does nothing
 
 1. In `Control Panel`, select the channel you are using and check the telemetry connection and passphrase status. If the channel is missing, configure its installation path.
 2. The passphrase is read from the selected channel's game profile. If necessary, enter it manually and choose `Save Passphrase`; manual overrides are saved separately per channel.
 3. If authentication fails, correct the game profile and choose `Retry now`, or save a manual override. Automatic reconnection pauses after authentication rejection rather than repeatedly submitting invalid credentials.
-4. If telemetry is frozen, check the game itself. Repeated frame sequences during active play are treated as stale even when the connection remains open; menus and loading are excluded.
+4. If telemetry is frozen, check the game itself. Readings can stop updating during active play even when the connection remains open; menus and loading do not count as a frozen stream.
 5. A value of `--` means the game has not supplied a usable value, or newer tracked-contract details are still pending. Amber instrument panels indicate unavailable values, not an inactive toggle. A toggle with an unknown or transitioning state cannot send a request. Unavailable picker entries are not advertised by the connected game.
 6. Check `Last action`: an inactive input map requires a suitable game context; a filtered action is blocked by the game; rate limiting requires waiting before pressing again. The plugin does not automatically retry actions.
 7. Depending on the game version, telemetry or telemetry actions may be unavailable.
 
-Use `Retry now` to reread the game profile or skip a pending reconnection delay after a disconnect. Unchanged rejected credentials remain paused; a live or frozen connection is not restarted. The feedback box above Custom Installation Paths is hidden when there is no message.
+Use `Retry now` to reread the game profile or skip a pending reconnection delay after a disconnect. It cannot retry an unchanged rejected passphrase or restart a live or frozen connection.
 
-On `Telemetry Dial`, rotation changes display pages, not game settings. Game actions require explicit opt-in and SDK field mappings; unsupported cycle requests show an alert. `Adaptive Dial` remains available for arbitrary keybinding assignments.
+On `Telemetry Dial`, rotation normally changes display pages, not game settings. To control the game, enable **Enable mapped game actions**; only supported fields provide actions. Use `Adaptive Dial` to assign other game functions through keybindings.
 
-Custom warning thresholds use displayed units, not necessarily raw protocol values. Check the multiplier and whether low/high thresholds have the correct order. Overrides apply only to the selected schema field.
+Custom warning thresholds use displayed units, after any multiplier. Check the multiplier and low/high threshold order; see [Field display and warnings](usage.md#field-display-and-warnings). Settings apply only to the selected field.
 
-The game action catalog is refreshed on connection, not polled continuously. Without action discovery, stats can still work, but telemetry actions and toggles stay disabled; Adaptive Keys use keybindings.
+Action availability is refreshed when telemetry reconnects. If game actions are unavailable, readings can still work, but dedicated telemetry actions and toggles stay disabled; Adaptive Keys use keybindings.
 
-Custom images assigned in Stream Deck override the generated instrument background. To return to the original plain appearance, disable `Instrument style` in that key's Property Inspector. Native title visibility and font settings still apply.
+Custom images assigned in Stream Deck override the instrument background. To use a plain background, remove any custom image and disable **Instrument style** in that key's Property Inspector. Stream Deck's title visibility and font settings still apply.
 
 See [Telemetry setup and controls](usage.md#telemetry) or the [manual setup guide](https://github.com/ROBdk97/star-citizen-local-telemetry/blob/main/docs/setup.md).
 
-## I can't see Adaptive Key / Toggle Key in the Multi Action list
+## I can't see Toggle Key in the Multi Action list
 
-This has been disabled by default, if you want to enable it:
+Adaptive Key supports Multi Actions by default. Toggle Key is disabled by default. To enable Toggle Key:
 
 1. Go to `%APPDATA%\Elgato\StreamDeck\Plugins\com.robdk97.scstreamdeck.sdPlugin\`.
 2. Open `manifest.json` in a text editor.
-3. Find the line with `"SupportedInMultiActions": false,` and change it to `"SupportedInMultiActions": true,`.
+3. Find the Toggle Key entry and change `"SupportedInMultiActions": false,` to `"SupportedInMultiActions": true,`.
 
 !!! note
-    I would recommend not using Toggle Keys in Multi Actions, as their state management can lead to unexpected behavior. Adaptive Keys are generally safe to use in Multi Actions.
+    Toggle Keys can become out of sync in Multi Actions. Prefer Adaptive Keys for this use.
