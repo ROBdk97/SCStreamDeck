@@ -242,8 +242,11 @@ public sealed class KeybindingXmlParserService : IKeybindingXmlParserService
 
         bool isToggleCandidate = hasStates ||
                                  actionName.Contains("toggle", StringComparison.OrdinalIgnoreCase) ||
+                                 actionName.Contains("cycle", StringComparison.OrdinalIgnoreCase) ||
                                  uiLabel.Contains("toggle", StringComparison.OrdinalIgnoreCase) ||
+                                 uiLabel.Contains("cycle", StringComparison.OrdinalIgnoreCase) ||
                                  uiDescription.Contains("toggle", StringComparison.OrdinalIgnoreCase) ||
+                                 uiDescription.Contains("cycle", StringComparison.OrdinalIgnoreCase) ||
                                  activationMode is ActivationMode.hold_toggle or ActivationMode.smart_toggle;
 
         return new KeybindingActionData
