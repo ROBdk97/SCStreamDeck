@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using BarRaider.SdTools;
 using BarRaider.SdTools.Events;
 using BarRaider.SdTools.Wrappers;
@@ -10,8 +11,8 @@ using SCStreamDeck.Models;
 using SCStreamDeck.Services.Audio;
 using SCStreamDeck.Services.Core;
 using SCStreamDeck.Services.Keybinding;
+using SCStreamDeck.Services.Telemetry;
 using SCStreamDeck.Services.UI;
-using System.Diagnostics.CodeAnalysis;
 
 namespace SCStreamDeck.ActionKeys;
 
@@ -47,6 +48,7 @@ public abstract class SCActionBase : KeypadBase
         KeybindingService = deps.KeybindingService;
         AudioPlayerService = deps.AudioPlayerService;
         PluginLocaleService = deps.PluginLocaleService;
+        TelemetryService = deps.TelemetryService;
         StateService = deps.StateService;
         ThemeService = deps.ThemeService;
 
@@ -105,9 +107,10 @@ public abstract class SCActionBase : KeypadBase
     private InitializationService InitializationService { get; }
     private AudioPlayerService AudioPlayerService { get; }
     private PluginLocaleService PluginLocaleService { get; }
-    private StateService StateService { get; }
+    private protected StateService StateService { get; }
     private ThemeService ThemeService { get; }
     protected KeybindingService KeybindingService { get; }
+    private protected TelemetryService TelemetryService { get; }
 
     protected bool CanExecuteBindings =>
         InitializationService.IsInitialized &&

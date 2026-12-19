@@ -16,6 +16,14 @@
   <div class="pi-panel">
     <div class="pi-dropdown" id="functionDropdown"></div>
 
+    <div class="pi-section">
+      <div class="pi-status-row">
+        <div class="pi-status-label" data-i18n-text="PropertyInspector.Telemetry.Execution">Execution</div>
+        <div class="pi-status-value" id="executionMode" aria-live="polite">--</div>
+      </div>
+      <div class="pi-content-box" data-i18n-text="PropertyInspector.Telemetry.ExecutionHelp">Automatic. Change the preference in Control Panel.</div>
+    </div>
+
     <div class="pi-section pi-details">
       <div class="pi-details__title pi-content-box"></div>
       <div class="pi-details__binding">
@@ -37,7 +45,7 @@
     </div>
 
     <div class="pi-section">
-      <div class="pi-description__content pi-content-box"></div>
+      <div class="pi-description__content pi-content-box" id="functionDescription"></div>
     </div>
 
     <div class="pi-section audio-file-section">

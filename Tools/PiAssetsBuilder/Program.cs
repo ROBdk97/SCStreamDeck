@@ -50,6 +50,7 @@ internal static class Program
         BuildPageScript(jsSrc, jsOut, "pi-control-panel.js");
         BuildPageScript(jsSrc, jsOut, "pi-function-key.js");
         BuildPageScript(jsSrc, jsOut, "pi-dial-action.js");
+        BuildPageScript(jsSrc, jsOut, "pi-telemetry.js");
         BuildCss(cssSrc, cssOut);
     }
 

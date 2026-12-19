@@ -1,0 +1,9 @@
+{
+  "id": "scsd-telemetry-dial",
+  "items": [
+    { "key": "background", "type": "pixmap", "rect": [0, 0, 200, 100], "zOrder": 0, "value": "" },
+    { "key": "label", "type": "text", "rect": [10, 4, 180, 22], "zOrder": 1, "alignment": "center", "text-overflow": "ellipsis", "font": { "size": 14, "weight": 600 }, "color": "#c4d2de", "value": "" },
+    { "key": "value", "type": "text", "rect": [6, 27, 188, 44], "zOrder": 1, "alignment": "center", "text-overflow": "ellipsis", "font": { "size": 30, "weight": 700 }, "color": "#58c9ed", "value": "--" },
+    { "key": "caption", "type": "text", "rect": [8, 74, 184, 15], "zOrder": 1, "alignment": "center", "text-overflow": "ellipsis", "font": { "size": 10 }, "color": "#819bad", "value": "" }
+  ]
+}

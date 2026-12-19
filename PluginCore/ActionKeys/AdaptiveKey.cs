@@ -1,9 +1,13 @@
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using BarRaider.SdTools;
+using BarRaider.SdTools.Events;
+using BarRaider.SdTools.Wrappers;
+using Newtonsoft.Json.Linq;
 using SCStreamDeck.Common;
 using SCStreamDeck.Logging;
 using SCStreamDeck.Models;
-using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
+using SCStreamDeck.Services.Telemetry;
 
 namespace SCStreamDeck.ActionKeys;
 
@@ -13,17 +17,35 @@ namespace SCStreamDeck.ActionKeys;
 /// </summary>
 [SuppressMessage("ReSharper", "UnusedType.Global", Justification = "Stream Deck action instantiated via SDK reflection")]
 [PluginActionId("com.robdk97.scstreamdeck.adaptivekey")]
-public sealed class AdaptiveKey(SDConnection connection, InitialPayload payload) : SCActionBase(connection, payload)
+public sealed class AdaptiveKey : SCActionBase
 {
+    private readonly TelemetryOneShotExecutor _telemetryExecutor = new();
+    private readonly TelemetryPressRouter _pressRouter = new();
+    private readonly CancellationTokenSource _telemetryStop = new();
+    private readonly CancellationToken _telemetryToken;
+    private int _disposed;
+
+    public AdaptiveKey(SDConnection connection, InitialPayload payload) : base(connection, payload)
+    {
+        _telemetryToken = _telemetryStop.Token;
+        TelemetryService.StatusChanged += SendTelemetryAvailability;
+        StateService.TelemetryPreferenceChanged += SendTelemetryAvailability;
+        Connection.OnPropertyInspectorDidAppear += OnTelemetryInspector;
+        Connection.OnSendToPlugin += OnTelemetryMessage;
+        SendTelemetryAvailability();
+    }
+
     #region Public Methods
 
     public override async void KeyPressed(KeyPayload payload)
     {
+        if (Volatile.Read(ref _disposed) != 0) return;
         try
         {
             PlayClickSoundIfConfigured();
             await ProcessKeyEventAsync(true).ConfigureAwait(false);
         }
+        catch (OperationCanceledException) when (_telemetryToken.IsCancellationRequested) { }
         catch (Exception ex)
         {
             Log.Err($"{GetType().Name}: {ex.Message}", ex);
@@ -33,14 +55,28 @@ public sealed class AdaptiveKey(SDConnection connection, InitialPayload payload)
 
     public override async void KeyReleased(KeyPayload payload)
     {
+        if (Volatile.Read(ref _disposed) != 0) return;
         try
         {
             await ProcessKeyEventAsync(false).ConfigureAwait(false);
         }
+        catch (OperationCanceledException) when (_telemetryToken.IsCancellationRequested) { }
         catch (Exception ex)
         {
             Log.Err($"{GetType().Name}: {ex.Message}", ex);
         }
+    }
+
+    public override void Dispose()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+        _telemetryStop.Cancel();
+        TelemetryService.StatusChanged -= SendTelemetryAvailability;
+        StateService.TelemetryPreferenceChanged -= SendTelemetryAvailability;
+        Connection.OnPropertyInspectorDidAppear -= OnTelemetryInspector;
+        Connection.OnSendToPlugin -= OnTelemetryMessage;
+        _telemetryStop.Dispose();
+        base.Dispose();
     }
 
     #endregion
@@ -49,10 +85,53 @@ public sealed class AdaptiveKey(SDConnection connection, InitialPayload payload)
 
     private async Task ProcessKeyEventAsync(bool isKeyDown)
     {
+        string? name = KeybindingService.TryGetAction(Settings.Function, out KeybindingAction? selected)
+            ? selected?.ActionName : null;
+        bool preferTelemetry = await StateService.GetPreferTelemetryAsync(_telemetryToken).ConfigureAwait(false);
+        bool success = await _pressRouter.ExecuteAsync(isKeyDown, preferTelemetry,
+            () => TelemetryPressRouter.SupportsOneShot(selected) ? TelemetryService.IsActionAvailable(name) : false,
+            () => _telemetryExecutor.ExecuteAsync(true, name, TelemetryService.TriggerActionAsync, _telemetryToken),
+            ExecuteBindingEventAsync).ConfigureAwait(false);
+        if (!success && preferTelemetry && !_telemetryToken.IsCancellationRequested)
+            await Connection.ShowAlert().ConfigureAwait(false);
+    }
+
+    private void OnTelemetryInspector(object? sender, SDEventReceivedEventArgs<PropertyInspectorDidAppear> args) =>
+        SendTelemetryAvailability();
+
+    private void OnTelemetryMessage(object? sender, SDEventReceivedEventArgs<SendToPlugin> args) =>
+        SendTelemetryAvailability();
+
+    private void SendTelemetryAvailability() => _ = SendTelemetryAvailabilityAsync();
+
+    private async Task SendTelemetryAvailabilityAsync()
+    {
+        if (_telemetryToken.IsCancellationRequested) return;
+        try
+        {
+            bool preferTelemetry = await StateService.GetPreferTelemetryAsync(_telemetryToken).ConfigureAwait(false);
+            if (_telemetryToken.IsCancellationRequested) return;
+            JArray actions = new(TelemetryService.GetAvailableActionNames());
+            await Connection.SendToPropertyInspectorAsync(new JObject
+            {
+                ["telemetryActions"] = actions,
+                ["preferTelemetry"] = preferTelemetry
+            })
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            if (!_telemetryToken.IsCancellationRequested)
+                Log.Warn($"[Telemetry] Adaptive key availability update failed: {ex.Message}");
+        }
+    }
+
+    private Task<bool> ExecuteBindingEventAsync(bool isKeyDown)
+    {
         (KeybindingAction, string)? validationResult = ValidateAndResolve();
         if (validationResult == null)
         {
-            return;
+            return Task.FromResult(false);
         }
 
         (KeybindingAction action, string executableBinding) = validationResult.Value;
@@ -65,7 +144,7 @@ public sealed class AdaptiveKey(SDConnection connection, InitialPayload payload)
             IsKeyDown = isKeyDown
         };
 
-        await ExecuteKeybindingAsync(context).ConfigureAwait(false);
+        return ExecuteKeybindingAsync(context);
     }
 
     /// <summary>
@@ -124,7 +203,7 @@ public sealed class AdaptiveKey(SDConnection connection, InitialPayload payload)
         return bindingType is InputType.MouseButton or InputType.MouseWheel ? action.MouseBinding : null;
     }
 
-    private async Task ExecuteKeybindingAsync(KeybindingExecutionContext context)
+    private async Task<bool> ExecuteKeybindingAsync(KeybindingExecutionContext context)
     {
         try
         {
@@ -133,10 +212,12 @@ public sealed class AdaptiveKey(SDConnection connection, InitialPayload payload)
             {
                 LogExec(context);
             }
+            return success;
         }
         catch (Exception ex)
         {
             Log.Err($"{GetType().Name}: '{context.ActionName}': {ex.Message}", ex);
+            return false;
         }
     }
 

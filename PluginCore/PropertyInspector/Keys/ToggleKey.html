@@ -66,11 +66,19 @@
 
     <div class="pi-section pi-toggle-options">
       <div class="pi-picker-grid">
+        <div class="pi-picker-row pi-picker-row--stacked">
+          <div class="pi-picker-label"
+               data-i18n-text="PropertyInspector.ToggleAction.TelemetryLabel"
+               data-i18n-title="PropertyInspector.ToggleAction.TelemetryTooltip"
+               title="Synchronize this key's state from the selected game toggle.">Telemetry state</div>
+          <div class="pi-dropdown" id="telemetryToggleDropdown"></div>
+        </div>
+
         <div class="pi-picker-row">
           <div class="pi-picker-label"
                data-i18n-text="PropertyInspector.ToggleAction.ResetLabel"
                data-i18n-title="PropertyInspector.ToggleAction.ResetTooltip"
-               title="Hold duration (seconds) to flip state without executing the binding.">Reset (s)</div>
+               title="Hold duration (seconds) to flip the local state without executing the binding. With telemetry selected, holding does nothing.">Reset (s)</div>
           <div class="pi-dropdown">
             <div class="pi-dropdown__input-row">
               <div class="pi-dropdown__input-wrapper">

@@ -44,12 +44,7 @@
    * @type {string}
    */
   let currentFunctionValue = '';
-
-  /**
-   * Flag to avoid feedback loops when writing settings
-   * @type {boolean}
-   */
-  let isSelectingOption = false;
+  let functionRevision = 0;
 
   // #endregion
 
@@ -61,12 +56,67 @@
   const [getFunctionSetting, setFunctionSetting] = globalThis.SDPIComponents.useSettings(
     'function',
     (value) => {
-      if (!isSelectingOption) {
-        currentFunctionValue = value;
-        selectFunctionByValue(value);
-      }
+      functionRevision++;
+      currentFunctionValue = String(value || '');
+      selectFunctionByValue(currentFunctionValue);
     }
   );
+
+  let telemetrySelection = '';
+  let telemetrySelectionRevision = 0;
+  const telemetryDropdown = SCPI?.ui?.dropdown?.initDropdown?.({
+    rootId: 'telemetryToggleDropdown',
+    placeholder: {
+      key: 'PropertyInspector.ToggleAction.TelemetryPlaceholder',
+      fallback: 'None (use local state)'
+    },
+    searchEnabled: true,
+    displaySelectedInInput: true,
+    searchGroups: true,
+    minLoadingMs: 0,
+    maxResults: 50,
+    getText: item => String(item?.text ?? ''),
+    getValue: item => String(item?.value ?? ''),
+    getGroup: item => String(item?.group ?? ''),
+    onSelect: item => {
+      telemetrySelectionRevision++;
+      telemetrySelection = String(item?.value || '');
+      telemetryDropdown?.setSelectedValue?.(telemetrySelection, {rerender: true});
+      setTelemetrySelection(telemetrySelection);
+    }
+  });
+  const [getTelemetrySelection, setTelemetrySelection] = globalThis.SDPIComponents.useSettings(
+    'telemetrySelection',
+    value => {
+      telemetrySelectionRevision++;
+      telemetrySelection = String(value || '');
+      telemetryDropdown?.setSelectedValue?.(telemetrySelection, {rerender: true});
+    }
+  );
+  telemetryDropdown?.setLoading?.(true);
+
+  const executionMode = document.getElementById('executionMode');
+  let preferTelemetry = false;
+  let telemetryActions = new Set();
+  function updateExecutionMode() {
+    if (!executionMode) return;
+    const selected = getSelectedOption();
+    let text = '--';
+    if (selected) {
+      const mode = String(selected.details?.activationMode || 'press');
+      const compatible = ['press', 'tap', 'tap_quicker'].includes(mode);
+      const available = compatible && telemetryActions.has(selected.details?.actionName);
+      const key = preferTelemetry && !compatible ? 'ExecutionTimedBinding'
+        : preferTelemetry && available ? 'ExecutionTelemetry'
+        : preferTelemetry ? 'ExecutionFallback' : 'ExecutionKeybinding';
+      const fallback = preferTelemetry && !compatible ? 'Keybinding (activation mode)'
+        : preferTelemetry && available ? 'Telemetry'
+        : preferTelemetry ? 'Keybinding (telemetry unavailable)' : 'Keybinding';
+      text = SCPI?.i18n?.t?.(`PropertyInspector.Telemetry.${key}`, fallback) || fallback;
+    }
+    executionMode.textContent = text;
+  }
+  updateExecutionMode();
 
   SCPI?.ui?.filePicker?.createFilePicker?.({
     rootId: 'audioFilePicker',
@@ -82,6 +132,7 @@
     const defaultSeconds = 1.0;
     const minSeconds = 0.2;
     const maxSeconds = 10.0;
+    let resetHoldSecondsRevision = 0;
 
     const resetHoldSecondsClearBtn = document.getElementById('resetHoldSecondsClear');
 
@@ -103,9 +154,13 @@
       resetHoldSecondsClearBtn.disabled = Math.abs(normalized - defaultSeconds) < 0.0001;
     }
 
+    resetHoldSecondsInput.value = defaultSeconds.toFixed(1);
+    updateResetHoldClearButton();
+
     const [getResetHoldSecondsSetting, setResetHoldSecondsSetting] = globalThis.SDPIComponents.useSettings(
       'resetHoldSeconds',
       (value) => {
+        resetHoldSecondsRevision++;
         const normalized = clampResetHoldSeconds(value);
         resetHoldSecondsInput.value = normalized.toFixed(1);
         updateResetHoldClearButton();
@@ -114,6 +169,7 @@
 
     if (resetHoldSecondsClearBtn) {
       resetHoldSecondsClearBtn.addEventListener('click', () => {
+        resetHoldSecondsRevision++;
         resetHoldSecondsInput.value = defaultSeconds.toFixed(1);
         setResetHoldSecondsSetting(defaultSeconds);
         updateResetHoldClearButton();
@@ -121,19 +177,24 @@
     }
 
     resetHoldSecondsInput.addEventListener('input', () => {
+      resetHoldSecondsRevision++;
       updateResetHoldClearButton();
     });
 
     resetHoldSecondsInput.addEventListener('change', () => {
+      resetHoldSecondsRevision++;
       const normalized = clampResetHoldSeconds(resetHoldSecondsInput.value);
       resetHoldSecondsInput.value = normalized.toFixed(1);
       setResetHoldSecondsSetting(normalized);
       updateResetHoldClearButton();
     });
 
-    // Ensure the initial UI reflects current settings (or defaults).
-    resetHoldSecondsInput.value = clampResetHoldSeconds(getResetHoldSecondsSetting()).toFixed(1);
-    updateResetHoldClearButton();
+    const initialRevision = resetHoldSecondsRevision;
+    getResetHoldSecondsSetting().then(value => {
+      if (resetHoldSecondsRevision !== initialRevision) return;
+      resetHoldSecondsInput.value = clampResetHoldSeconds(value).toFixed(1);
+      updateResetHoldClearButton();
+    });
   }
 
   // #endregion
@@ -172,6 +233,7 @@
     if (currentFunctionValue) {
       selectFunctionByValue(currentFunctionValue);
     }
+    updateExecutionMode();
   }
 
   // #endregion
@@ -185,19 +247,15 @@
   function selectOption(opt, opts = {}) {
     const persist = opts.persist !== false;
 
-    isSelectingOption = true;
+    functionRevision++;
     currentFunctionValue = opt.value;
+    updateExecutionMode();
     functionDropdown?.setSelectedValue?.(opt.value, {rerender: true});
     updateFunctionDetails(opt);
 
     if (persist) {
       setFunctionSetting(opt.value);
     }
-
-    // Reset flag after a longer delay to allow loadConfiguration to complete
-    setTimeout(() => {
-      isSelectingOption = false;
-    }, 200);
   }
 
   /**
@@ -207,6 +265,9 @@
   function selectFunctionByValue(value) {
     const opt = allOptions.find(o => o.value === value || o.legacyValue === value);
     if (!opt) {
+      functionDropdown?.setSelectedValue?.(value, {rerender: false});
+      updateFunctionDetails(null);
+      updateExecutionMode();
       return;
     }
 
@@ -243,7 +304,7 @@
     updateDetails({
       containerEl: detailsEl,
       titleEl: detailsEl.querySelector('.pi-details__title'),
-      descriptionEl: document.querySelector('.pi-description__content'),
+      descriptionEl: document.getElementById('functionDescription') || document.querySelector('.pi-description__content'),
       bindingElements: {
         keyboard: document.getElementById('pi-details__binding-keyboard'),
         mouse: document.getElementById('pi-details__binding-mouse'),
@@ -261,6 +322,27 @@
   // #region WebSocket Communication
 
   SCPI?.bus?.on?.((payload) => {
+    if (typeof payload?.preferTelemetry === 'boolean') {
+      preferTelemetry = payload.preferTelemetry;
+      updateExecutionMode();
+    }
+    if (Array.isArray(payload?.telemetryActions)) {
+      telemetryActions = new Set(payload.telemetryActions);
+      updateExecutionMode();
+    }
+    if (Array.isArray(payload?.telemetryToggles)) {
+      const noneText = SCPI?.i18n?.t?.(
+        'PropertyInspector.ToggleAction.TelemetryNone',
+        'None (use local state)'
+      ) || 'None (use local state)';
+      telemetryDropdown?.setItems?.([
+        {value: '', text: noneText},
+        ...payload.telemetryToggles
+      ]);
+      telemetryDropdown?.setLoading?.(false);
+      telemetryDropdown?.setSelectedValue?.(telemetrySelection, {rerender: true});
+    }
+
     const loaded = payload?.functionsLoaded;
 
     if (loaded === true) {
@@ -270,6 +352,8 @@
     }
 
     if (loaded === false) {
+      allOptions = [];
+      updateExecutionMode();
       document.getElementById('functionDropdown')?.classList.add('pi-dropdown--error');
       functionDropdown?.setLoading?.(true, {
         key: 'PropertyInspector.Common.Status.NoInstallationDetected',
@@ -282,22 +366,28 @@
 
   SCPI?.i18n?.onChange?.(() => {
     updateFunctionDetails(getSelectedOption());
+    updateExecutionMode();
   });
 
   // #endregion
 
   // #region Event Listeners
 
-  SCPI?.util?.onDocumentReady?.(() => {
-    const savedFunctionValue = getFunctionSetting();
-
-    if (savedFunctionValue) {
-      currentFunctionValue = savedFunctionValue;
-    } else {
-      updateFunctionDetails(null);
-    }
-
-    functionDropdown?.setSelectedValue?.(currentFunctionValue, {rerender: false});
+  SCPI?.util?.onDocumentReady?.(async () => {
+    const initialFunctionRevision = functionRevision;
+    const initialTelemetryRevision = telemetrySelectionRevision;
+    await Promise.all([
+      getFunctionSetting().then(value => {
+        if (functionRevision !== initialFunctionRevision) return;
+        currentFunctionValue = String(value || '');
+        selectFunctionByValue(currentFunctionValue);
+      }),
+      getTelemetrySelection().then(value => {
+        if (telemetrySelectionRevision !== initialTelemetryRevision) return;
+        telemetrySelection = String(value || '');
+        telemetryDropdown?.setSelectedValue?.(telemetrySelection, {rerender: false});
+      })
+    ]);
     SCPI?.bus?.sendOnce?.('pi.connected', 'propertyInspectorConnected');
   });
 

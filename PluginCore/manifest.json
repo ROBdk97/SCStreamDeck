@@ -2,6 +2,62 @@
   "Actions": [
     {
       "Icon": "Images/icon",
+      "Name": "Telemetry Action",
+      "Controllers": ["Keypad"],
+      "States": [
+        { "Image": "PropertyInspector/svg/key", "TitleAlignment": "middle", "FontSize": 12 }
+      ],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Trigger a game action directly through telemetry",
+      "UUID": "com.robdk97.scstreamdeck.telemetryaction",
+      "PropertyInspectorPath": "PropertyInspector/Keys/TelemetryAction.html"
+    },
+    {
+      "Icon": "Images/icon",
+      "Name": "Telemetry Dial",
+      "Controllers": ["Encoder"],
+      "Encoder": {
+        "layout": "Layouts/telemetryDial.json",
+        "TriggerDescription": {
+          "Rotate": "Browse telemetry display pages",
+          "Push": "Switch display view; optional mapped action",
+          "Touch": "Switch display view"
+        }
+      },
+      "States": [{ "Image": "PropertyInspector/svg/key" }],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Navigate live telemetry on the touch display",
+      "UUID": "com.robdk97.scstreamdeck.telemetrydial",
+      "PropertyInspectorPath": "PropertyInspector/Dials/TelemetryDial.html"
+    },
+    {
+      "Icon": "Images/icon",
+      "Name": "Telemetry Toggle",
+      "Controllers": ["Keypad"],
+      "States": [
+        { "Image": "PropertyInspector/svg/key", "TitleAlignment": "middle", "FontSize": 12 },
+        { "Image": "PropertyInspector/svg/key", "TitleAlignment": "middle", "FontSize": 12 }
+      ],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": false,
+      "Tooltip": "Control and monitor a telemetry action",
+      "UUID": "com.robdk97.scstreamdeck.telemetrytoggle",
+      "PropertyInspectorPath": "PropertyInspector/Keys/TelemetryToggle.html"
+    },
+    {
+      "Icon": "Images/icon",
+      "Name": "Telemetry Stat",
+      "Controllers": ["Keypad"],
+      "States": [
+        { "Image": "PropertyInspector/svg/key", "TitleAlignment": "middle", "FontSize": 12 }
+      ],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Display a telemetry statistic",
+      "UUID": "com.robdk97.scstreamdeck.telemetrystat",
+      "PropertyInspectorPath": "PropertyInspector/Keys/TelemetryStat.html"
+    },
+    {
+      "Icon": "Images/icon",
       "Name": "Adaptive Key",
       "Controllers": [
         "Keypad"
@@ -93,7 +149,7 @@
   "Description": "Plugin that provides bindable actions for Star Citizen via Stream Deck.\nThis Plugin is not endorsed by or affiliated with the Cloud Imperium or Roberts Space Industries group of companies. All game content and materials are copyright Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd.. Star Citizen®,Squadron 42®, Roberts Space Industries®, and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC. All rights reserved.",
   "Icon": "Images/pluginIcon",
   "URL": "https://github.com/ROBdk97/SCStreamDeck",
-  "Version": "1.2.0.0",
+  "Version": "2.0.0.0",
   "CodePath": "com.robdk97.scstreamdeck.exe",
   "Category": "Star Citizen Stream Deck",
   "CategoryIcon": "Images/categoryIcon",

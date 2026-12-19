@@ -6,6 +6,48 @@ namespace Tests.Unit.ActionKeys;
 public sealed class ToggleKeyCoreTests
 {
     [Fact]
+    public void ExternalState_KeyUp_BeforeThreshold_RequestsExecution()
+    {
+        ToggleKeyCore core = new(TimeSpan.FromSeconds(1));
+        DateTime t0 = new(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        int pressId = core.OnKeyDown(t0);
+
+        ToggleKeyDecision decision = core.OnKeyUpExternalState(t0.AddMilliseconds(200), pressId);
+
+        decision.ExecuteId.Should().NotBeNull();
+        decision.ImmediateEffects.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ExternalState_SuccessfulExecutionPlaysSoundWithoutChangingVisualState()
+    {
+        ToggleKeyCore core = new(TimeSpan.FromSeconds(1));
+        DateTime now = DateTime.UtcNow;
+        int pressId = core.OnKeyDown(now);
+        ToggleKeyDecision decision = core.OnKeyUpExternalState(now.AddMilliseconds(10), pressId);
+
+        IReadOnlyList<ToggleKeyEffect> effects = core.OnExecutionCompleted(decision.ExecuteId!.Value, true, true);
+
+        effects.Should().ContainSingle(effect => effect.Kind == ToggleKeyEffectKind.PlayClickSound);
+        core.GetVisualState().Should().Be(0);
+    }
+
+    [Fact]
+    public void ExternalState_LongHold_SuppressesExecutionWithoutChangingVisualState()
+    {
+        ToggleKeyCore core = new(TimeSpan.FromSeconds(1));
+        core.SetVisualState(1);
+        DateTime t0 = new(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        int pressId = core.OnKeyDown(t0);
+
+        ToggleKeyDecision decision = core.OnKeyUpExternalState(t0.AddSeconds(2), pressId);
+
+        decision.ExecuteId.Should().BeNull();
+        decision.ImmediateEffects.Should().BeEmpty();
+        core.GetVisualState().Should().Be(1);
+    }
+
+    [Fact]
     public void OnKeyDown_DefaultsVisualStateToOff()
     {
         ToggleKeyCore core = new(TimeSpan.FromSeconds(1));

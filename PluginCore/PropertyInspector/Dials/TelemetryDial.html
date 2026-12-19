@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Star Citizen Stream Deck Plugin PI - Telemetry Dial</title>
+  <link href="../css/base.css" rel="stylesheet">
+  <link id="pi-theme-styles" rel="stylesheet">
+  <script src="../js/sc-preload.js"></script>
+  <script defer src="../js/sdpi-components.js"></script>
+  <script defer src="../js/sc-components.js"></script>
+  <script defer src="../js/pi-telemetry.js"></script>
+</head>
+<body>
+<div class="pi-container"><div class="pi-panel">
+  <div class="pi-content-box" data-i18n-text="PropertyInspector.Telemetry.DialHelp">Rotate to browse your display pages. Press or tap to switch between the large readout and details. Add up to 16 fields below.</div>
+  <div class="pi-dropdown" id="telemetryDropdown"></div>
+  <div class="pi-button-row">
+    <button class="pi-button" id="addTelemetryPage" type="button" data-i18n-text="PropertyInspector.Telemetry.AddPage">Add selected field</button>
+  </div>
+  <div class="pi-section" id="telemetryPages"></div>
+  <div class="pi-section">
+    <label class="checkable-container">
+      <input id="allowActions" type="checkbox">
+      <span class="checkable-symbol" role="checkbox"></span>
+      <span class="checkable-text" data-i18n-text="PropertyInspector.Telemetry.AllowActions">Enable mapped game actions</span>
+    </label>
+    <div class="pi-content-box" data-i18n-text="PropertyInspector.Telemetry.DialActionsHelp">Off by default. When enabled, pressing toggles a mapped field; holding and rotating cycles a supported enum, one step per event. Normal rotation always navigates the display. Tapping always switches the view.</div>
+  </div>
+  <div class="pi-section" id="fieldSettings" style="display:none">
+    <div class="pi-section__header" data-i18n-text="PropertyInspector.Telemetry.FieldDisplay">Field display</div>
+    <div id="fieldDefaults" class="pi-content-box"></div>
+    <div class="pi-picker-grid">
+      <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.Precision">Decimal places</span><input id="fieldPrecision" type="number" min="0" max="6" step="1"></label>
+      <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.Multiplier">Raw-value multiplier</span><input id="fieldMultiplier" type="number" step="any"></label>
+      <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.Unit">Unit</span><input id="fieldUnit" type="text" maxlength="24"></label>
+      <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.NumberFormat">Number format</span><select id="fieldNumberFormat">
+        <option value="" data-i18n-text="PropertyInspector.Telemetry.SdkDefault">SDK default</option>
+        <option value="Fixed" data-i18n-text="PropertyInspector.Telemetry.Fixed">Fixed decimals</option>
+        <option value="Compact" data-i18n-text="PropertyInspector.Telemetry.Compact">Compact (k/M/B)</option>
+        <option value="Duration" data-i18n-text="PropertyInspector.Telemetry.Duration">Duration</option>
+        <option value="Distance" data-i18n-text="PropertyInspector.Telemetry.Distance">Distance</option>
+      </select></label>
+      <label class="checkable-container"><input id="fieldWarningColors" type="checkbox" checked><span class="checkable-symbol" role="checkbox"></span><span class="checkable-text" data-i18n-text="PropertyInspector.Telemetry.WarningColors">Warning colors</span></label>
+      <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.ThresholdDirection">Warn when</span><select id="fieldDirection"><option value="low" data-i18n-text="PropertyInspector.Telemetry.Low">Below threshold</option><option value="high" data-i18n-text="PropertyInspector.Telemetry.High">Above threshold</option></select></label>
+      <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.Warning">Warning</span><input id="fieldWarning" type="number" step="any"></label>
+      <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.Danger">Danger</span><input id="fieldDanger" type="number" step="any"></label>
+      <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.Critical">Critical</span><input id="fieldCritical" type="number" step="any"></label>
+    </div>
+    <div class="pi-content-box" data-i18n-text="PropertyInspector.Telemetry.FieldHelp">Empty entries use SDK defaults. Thresholds use displayed units before compact notation. Overrides belong only to the selected field; other dial pages use SDK defaults.</div>
+    <div class="pi-content-box" id="fieldValidation" role="status" style="display:none"></div>
+  </div>
+</div></div>
+</body>
+</html>

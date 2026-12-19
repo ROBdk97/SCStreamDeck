@@ -2,6 +2,7 @@ using SCStreamDeck.Services.Audio;
 using SCStreamDeck.Services.Core;
 using SCStreamDeck.Services.Keybinding;
 using SCStreamDeck.Services.UI;
+using SCStreamDeck.Services.Telemetry;
 
 namespace SCStreamDeck.Infrastructure;
 
@@ -17,6 +18,7 @@ internal static class ActionDependencies
         ServiceLocator.GetService<KeybindingService>(),
         ServiceLocator.GetService<AudioPlayerService>(),
         ServiceLocator.GetService<PluginLocaleService>(),
+        ServiceLocator.GetService<TelemetryService>(),
         ServiceLocator.GetService<StateService>(),
         ServiceLocator.GetService<ThemeService>());
 
@@ -25,7 +27,8 @@ internal static class ActionDependencies
         ServiceLocator.GetService<StateService>(),
         ServiceLocator.GetService<ThemeService>(),
         ServiceLocator.GetService<PluginLocaleService>(),
-        ServiceLocator.GetService<IKeybindingsJsonCache>());
+        ServiceLocator.GetService<IKeybindingsJsonCache>(),
+        ServiceLocator.GetService<TelemetryService>());
 }
 
 internal sealed record SCActionBaseDependencies(
@@ -33,6 +36,7 @@ internal sealed record SCActionBaseDependencies(
     KeybindingService KeybindingService,
     AudioPlayerService AudioPlayerService,
     PluginLocaleService PluginLocaleService,
+    TelemetryService TelemetryService,
     StateService StateService,
     ThemeService ThemeService);
 
@@ -43,19 +47,22 @@ internal sealed class ControlPanelKeyDependencies
         StateService stateService,
         ThemeService themeService,
         PluginLocaleService pluginLocaleService,
-        IKeybindingsJsonCache keybindingsJsonCache)
+        IKeybindingsJsonCache keybindingsJsonCache,
+        TelemetryService telemetryService)
     {
         ArgumentNullException.ThrowIfNull(initializationService);
         ArgumentNullException.ThrowIfNull(stateService);
         ArgumentNullException.ThrowIfNull(themeService);
         ArgumentNullException.ThrowIfNull(pluginLocaleService);
         ArgumentNullException.ThrowIfNull(keybindingsJsonCache);
+        ArgumentNullException.ThrowIfNull(telemetryService);
 
         InitializationService = initializationService;
         StateService = stateService;
         ThemeService = themeService;
         PluginLocaleService = pluginLocaleService;
         KeybindingsJsonCache = keybindingsJsonCache;
+        TelemetryService = telemetryService;
     }
 
     public InitializationService InitializationService { get; }
@@ -63,4 +70,5 @@ internal sealed class ControlPanelKeyDependencies
     public ThemeService ThemeService { get; }
     public PluginLocaleService PluginLocaleService { get; }
     public IKeybindingsJsonCache KeybindingsJsonCache { get; }
+    public TelemetryService TelemetryService { get; }
 }

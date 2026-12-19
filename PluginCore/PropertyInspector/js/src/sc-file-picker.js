@@ -104,14 +104,14 @@
     rootEl.replaceChildren(container);
   }
 
-  function createFilePicker(options = {}) {
+  function createFilePicker(options = {}, elements = null) {
     const rootId = options.rootId;
     const rootEl = rootId ? document.getElementById(rootId) : null;
-    if (!rootEl) {
+    if (!rootEl && !elements) {
       return null;
     }
 
-    ensureFilePickerMarkup(rootEl, options);
+    if (rootEl) ensureFilePickerMarkup(rootEl, options);
 
     const filenameSelector = options.filenameSelector || '.filename-text';
     const placeholderSpec = options.placeholderText !== undefined
@@ -131,11 +131,11 @@
     const onValueChanged = typeof options.onValueChanged === 'function' ? options.onValueChanged : null;
     const initialValue = typeof options.initialValue === 'string' ? options.initialValue : '';
 
-    const inputEl = rootEl.querySelector('input[type="file"]');
-    const buttonEl = rootEl.querySelector('.file-picker-button');
-    const clearEl = rootEl.querySelector('.file-picker-clear');
-    const displayEl = rootEl.querySelector('.file-picker-display');
-    const filenameEl = displayEl ? displayEl.querySelector(filenameSelector) : null;
+    const inputEl = elements?.inputEl ?? rootEl?.querySelector('input[type="file"]');
+    const buttonEl = elements?.buttonEl ?? rootEl?.querySelector('.file-picker-button');
+    const clearEl = elements?.clearEl ?? rootEl?.querySelector('.file-picker-clear');
+    const displayEl = elements?.displayEl ?? rootEl?.querySelector('.file-picker-display');
+    const filenameEl = displayEl?.querySelector(filenameSelector);
 
     if (!inputEl || !buttonEl || !clearEl || !displayEl || !filenameEl) {
       return null;
@@ -166,9 +166,8 @@
     }
 
     let currentValue = '';
-    let isWritingSetting = false;
+    let revision = 0;
     let setSetting = null;
-    let getSetting = null;
 
     function render(value) {
       const hasValue = typeof value === 'string' && value.length > 0;
@@ -186,6 +185,7 @@
       const silent = !!opts.silent;
 
       const next = typeof value === 'string' ? value : '';
+      revision++;
       currentValue = next;
       render(currentValue);
 
@@ -201,14 +201,7 @@
         return;
       }
 
-      isWritingSetting = true;
-      try {
-        setSetting(next.length > 0 ? next : null);
-      } finally {
-        setTimeout(() => {
-          isWritingSetting = false;
-        }, 50);
-      }
+      setSetting(next.length > 0 ? next : null);
     }
 
     function clear() {
@@ -241,34 +234,37 @@
       clear();
     });
 
-    // Hook into SDPI settings if requested.
-    if (typeof settingsKey === 'string' && settingsKey.length > 0 && root.SDPIComponents?.useSettings) {
-      [getSetting, setSetting] = root.SDPIComponents.useSettings(settingsKey, (value) => {
-        if (isWritingSetting) {
-          return;
-        }
-        setValue(typeof value === 'string' ? value : '', {persist: false});
-      });
+    render('');
+    if (rootEl) {
+      refreshTexts();
+      root.SCPI?.i18n?.onChange?.(refreshTexts);
+    }
 
+    if (initialValue) {
+      setValue(initialValue, {persist: false, silent: true});
+    }
+
+    if (typeof settingsKey === 'string' && settingsKey.length > 0 && root.SDPIComponents?.useSettings) {
+      const [getSetting, saveSetting] = root.SDPIComponents.useSettings(settingsKey, (value) => {
+        revision++;
+        const next = typeof value === 'string' ? value : '';
+        if (next !== currentValue) {
+          setValue(next, {persist: false});
+        }
+      });
+      setSetting = saveSetting;
+
+      const initialRevision = revision;
       Promise
         .resolve(getSetting())
         .then((value) => {
-          setValue(typeof value === 'string' ? value : '', {persist: false});
+          if (revision === initialRevision) {
+            setValue(typeof value === 'string' ? value : '', {persist: false});
+          }
         })
         .catch(() => {
           // Ignore.
         });
-    }
-
-    // Initial UI
-    render('');
-    refreshTexts();
-    root.SCPI?.i18n?.onChange?.(() => {
-      refreshTexts();
-    });
-
-    if (initialValue) {
-      setValue(initialValue, {persist: false, silent: true});
     }
 
     return {
@@ -279,147 +275,15 @@
   }
 
   function initFilePicker(options = {}) {
-    // New (preferred): single root container that owns all internal nodes.
     if (typeof options.rootId === 'string' && options.rootId.length > 0) {
       return createFilePicker(options);
     }
-
-    // Legacy: explicit element ids.
-    const inputId = options.inputId;
-    const buttonId = options.buttonId;
-    const clearId = options.clearId;
-    const displayId = options.displayId;
-    const filenameSelector = options.filenameSelector || '.filename-text';
-    const placeholderSpec = options.placeholderText !== undefined
-      ? options.placeholderText
-      : {key: 'PropertyInspector.Common.FilePicker.NoFileSelected', fallback: 'No file selected'};
-    const settingsKey = options.settingsKey;
-    const displayMode = options.displayMode || 'basename'; // 'basename' | 'full'
-    const onValueChanged = typeof options.onValueChanged === 'function' ? options.onValueChanged : null;
-    const initialValue = typeof options.initialValue === 'string' ? options.initialValue : '';
-
-    const inputEl = document.getElementById(inputId);
-    const buttonEl = document.getElementById(buttonId);
-    const clearEl = document.getElementById(clearId);
-    const displayEl = document.getElementById(displayId);
-    const filenameEl = displayEl ? displayEl.querySelector(filenameSelector) : null;
-
-    if (!inputEl || !buttonEl || !clearEl || !displayEl || !filenameEl) {
-      return null;
-    }
-
-    // Minimal wrapper: synthesize a fake root so we can reuse the same wiring.
-    const tempRoot = document.createElement('div');
-    const container = displayEl.closest('.file-picker-container');
-    if (container) {
-      tempRoot.appendChild(container.cloneNode(true));
-    }
-
-    // Wire using the existing elements (legacy paths keep behavior).
-    let currentValue = '';
-    let isWritingSetting = false;
-    let setSetting = null;
-    let getSetting = null;
-
-    function render(value) {
-      const hasValue = typeof value === 'string' && value.length > 0;
-      const text = hasValue
-        ? (displayMode === 'full' ? value : getFileName(value))
-        : resolveText(placeholderSpec, 'No file selected');
-
-      filenameEl.textContent = text;
-      filenameEl.title = hasValue ? value : '';
-      clearEl.disabled = !hasValue;
-    }
-
-    function setValue(value, opts = {}) {
-      const persist = opts.persist !== false;
-      const silent = !!opts.silent;
-
-      const next = typeof value === 'string' ? value : '';
-      currentValue = next;
-      render(currentValue);
-
-      if (!silent && onValueChanged) {
-        try {
-          onValueChanged(currentValue);
-        } catch (_) {
-          // Ignore.
-        }
-      }
-
-      if (!persist || !setSetting) {
-        return;
-      }
-
-      isWritingSetting = true;
-      try {
-        setSetting(next.length > 0 ? next : null);
-      } finally {
-        setTimeout(() => {
-          isWritingSetting = false;
-        }, 50);
-      }
-    }
-
-    function clear() {
-      inputEl.value = '';
-      setValue('', {persist: true});
-    }
-
-    buttonEl.addEventListener('click', () => {
-      inputEl.click();
+    return createFilePicker(options, {
+      inputEl: document.getElementById(options.inputId),
+      buttonEl: document.getElementById(options.buttonId),
+      clearEl: document.getElementById(options.clearId),
+      displayEl: document.getElementById(options.displayId)
     });
-
-    inputEl.addEventListener('change', (event) => {
-      const file = event?.target?.files?.[0];
-      const rawValue = event?.target?.value || '';
-      const sanitizedValue = sanitizeFilePath(rawValue);
-      const selectedPath = file?.path || sanitizedValue;
-
-      if (selectedPath) {
-        setValue(selectedPath, {persist: true});
-        return;
-      }
-
-      // Fallback: show the file name even if the sandbox hides the path.
-      if (file?.name) {
-        render(file.name);
-      }
-    });
-
-    clearEl.addEventListener('click', () => {
-      clear();
-    });
-
-    if (typeof settingsKey === 'string' && settingsKey.length > 0 && root.SDPIComponents?.useSettings) {
-      [getSetting, setSetting] = root.SDPIComponents.useSettings(settingsKey, (value) => {
-        if (isWritingSetting) {
-          return;
-        }
-        setValue(typeof value === 'string' ? value : '', {persist: false});
-      });
-
-      Promise
-        .resolve(getSetting())
-        .then((value) => {
-          setValue(typeof value === 'string' ? value : '', {persist: false});
-        })
-        .catch(() => {
-          // Ignore.
-        });
-    }
-
-    render('');
-    if (initialValue) {
-      setValue(initialValue, {persist: false, silent: true});
-    }
-
-    return {
-      setValue,
-      clear,
-      getValue: () => currentValue
-    };
   }
 
   const SCPI = root.SCPI = root.SCPI || {};

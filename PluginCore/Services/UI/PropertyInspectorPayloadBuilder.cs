@@ -1,5 +1,6 @@
 using Newtonsoft.Json.Linq;
 using SCStreamDeck.Models;
+using SCStreamDeck.Services.Telemetry;
 
 namespace SCStreamDeck.Services.UI;
 
@@ -18,11 +19,18 @@ internal static class PropertyInspectorPayloadBuilder
             ["functionsLoaded"] = functionsLoaded,
             ["functions"] = functions,
             ["selectedTheme"] = selectedTheme,
+            ["telemetryToggles"] = new JArray(TelemetryCatalog.Toggles.Select(toggle =>
+                new JObject
+                {
+                    ["value"] = toggle.Value,
+                    ["text"] = toggle.Text,
+                    ["group"] = toggle.Group
+                })),
             ["pluginLocale"] = BuildPluginLocalePayload(pluginLocale ?? PluginLocaleResolution.Default)
         };
     }
 
-    private static JObject BuildPluginLocalePayload(PluginLocaleResolution pluginLocale) =>
+    internal static JObject BuildPluginLocalePayload(PluginLocaleResolution pluginLocale) =>
         new()
         {
             ["mode"] = pluginLocale.Mode,

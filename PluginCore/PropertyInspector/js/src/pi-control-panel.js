@@ -319,6 +319,9 @@
     const pickers = initPickers();
     let pluginLocaleState = createDefaultPluginLocaleState();
     let latestControlPanel = null;
+    let latestTelemetry = null;
+    let telemetryOperation = null;
+    let pendingChannel = null;
 
     const send = SCPI?.bus?.send || SCPI?.util?.sendToPlugin || globalThis.sendToPlugin;
 
@@ -337,6 +340,12 @@
         if (!value) {
           return;
         }
+        pendingChannel = value;
+        latestTelemetry = null;
+        telemetryOperation = null;
+        const input = document.getElementById('telemetryPassphraseInput');
+        if (input) input.value = '';
+        renderTelemetry();
         send?.('setChannel', {channel: value});
       }
     });
@@ -394,6 +403,101 @@
 
     const factoryResetBtn = document.getElementById('factoryResetBtn');
     const redetectBtn = document.getElementById('forceRedetectBtn');
+    const telemetryPassphraseInput = document.getElementById('telemetryPassphraseInput');
+    const telemetrySavePassphraseBtn = document.getElementById('telemetrySavePassphraseBtn');
+    const telemetryClearPassphraseBtn = document.getElementById('telemetryClearPassphraseBtn');
+    const telemetryRetryBtn = document.getElementById('telemetryRetryBtn');
+    const preferTelemetry = document.getElementById('preferTelemetry');
+    preferTelemetry?.addEventListener('change', () => {
+      if (!preferTelemetry.disabled)
+        send?.('setPreferTelemetry', {enabled: preferTelemetry.checked});
+    });
+
+    function renderTelemetry() {
+      const state = latestTelemetry;
+      if (preferTelemetry) {
+        preferTelemetry.disabled = typeof state?.preferTelemetry !== 'boolean';
+        preferTelemetry.checked = state?.preferTelemetry !== false;
+      }
+      const expectedChannel = latestControlPanel?.currentChannel;
+      const canEdit = !pendingChannel && CHANNELS.includes(state?.channel)
+        && (!expectedChannel || expectedChannel === state.channel);
+      if (telemetryPassphraseInput) telemetryPassphraseInput.disabled = !canEdit;
+      if (telemetrySavePassphraseBtn) telemetrySavePassphraseBtn.disabled = !canEdit;
+      if (telemetryClearPassphraseBtn) telemetryClearPassphraseBtn.disabled = !canEdit;
+      const connection = String(state?.connection || 'Unknown');
+      if (telemetryRetryBtn) telemetryRetryBtn.disabled = !canEdit
+        || !['Connecting', 'Disconnected', 'Error', 'AuthenticationFailed'].includes(connection);
+      setText('telemetryChannel', state?.channel ? getChannelLabel(state.channel) : '--');
+      setText('telemetryConnection', t(`PropertyInspector.ControlPanel.Telemetry.Connection${connection}`, {
+        Connecting: 'Connecting',
+        Connected: 'Connected',
+        Disconnected: 'Disconnected',
+        Error: 'Connection error',
+        AuthenticationFailed: 'Authentication failed - check the passphrase',
+        Stale: 'Telemetry frozen'
+      }[connection] || 'Unknown'));
+      setText('telemetryActions', state?.actionsAvailable === true
+        ? t('PropertyInspector.ControlPanel.Telemetry.ActionsAvailable', 'Available')
+        : state?.actionsAvailable === false
+          ? t('PropertyInspector.ControlPanel.Telemetry.ActionsUnavailable', 'Unavailable')
+          : t('PropertyInspector.ControlPanel.Telemetry.Unknown', 'Unknown'));
+      setText('telemetryPassphrase', state?.passphraseConfigured === true
+        ? state.passphraseSource === 'GameProfile'
+          ? t('PropertyInspector.ControlPanel.Telemetry.PassphraseGameProfile', 'Game profile')
+          : state.passphraseSource === 'Manual'
+            ? t('PropertyInspector.ControlPanel.Telemetry.PassphraseManual', 'Manual override')
+            : t('PropertyInspector.ControlPanel.Telemetry.PassphraseConfigured', 'Configured')
+        : state?.passphraseConfigured === false
+          ? t('PropertyInspector.ControlPanel.Telemetry.PassphraseNotConfigured', 'Not configured')
+          : t('PropertyInspector.ControlPanel.Telemetry.Unknown', 'Unknown'));
+      const actionStatus = String(state?.lastActionStatus || '');
+      const actionFallback = {
+        Ok: 'Accepted',
+        Unknown: 'Unavailable or outcome unknown',
+        UnknownAction: 'Not supported by the connected game',
+        MapInactive: 'Unavailable in the current game context',
+        RateLimited: 'Rate limited - wait before pressing again',
+        Failed: 'The game could not perform the action',
+        HoldNotAllowed: 'This action cannot be held',
+        Filtered: 'Blocked by the game'
+      };
+      setText('telemetryLastAction', actionStatus
+        ? t(`PropertyInspector.ControlPanel.Telemetry.ActionStatus${actionStatus}`, actionFallback[actionStatus] || actionStatus)
+        : '--');
+      let message = '';
+      if (telemetryOperation?.success === false) {
+        message = telemetryOperation.error === 'InvalidPassphrase'
+          ? t('PropertyInspector.ControlPanel.Telemetry.InvalidPassphrase', 'Use at most 128 printable ASCII characters. Surrounding whitespace is removed.')
+          : t('PropertyInspector.ControlPanel.Telemetry.PassphraseFailed', 'The passphrase could not be applied.');
+      } else if (telemetryOperation?.success) {
+        message = telemetryOperation.passphraseConfigured
+          ? t('PropertyInspector.ControlPanel.Telemetry.PassphraseApplied', 'Passphrase saved securely. Reconnecting to telemetry.')
+          : t('PropertyInspector.ControlPanel.Telemetry.PassphraseCleared', 'Manual override cleared; the game profile will be used if available.');
+      }
+      if (state?.connection === 'AuthenticationFailed' && telemetryOperation?.success !== false) {
+        message = t('PropertyInspector.ControlPanel.Telemetry.AuthenticationHelp', 'Check the game passphrase and retry. A saved manual override takes precedence over the game profile.');
+      }
+      setText('telemetryMessage', message);
+      const messageSection = document.getElementById('telemetryMessageSection');
+      if (messageSection) messageSection.style.display = message ? '' : 'none';
+    }
+
+    renderTelemetry();
+    telemetryRetryBtn?.addEventListener('click', () => {
+      if (!telemetryRetryBtn.disabled) send?.('retryTelemetry', {channel: latestTelemetry.channel});
+    });
+
+    telemetrySavePassphraseBtn?.addEventListener('click', () => {
+      if (telemetrySavePassphraseBtn.disabled) return;
+      const passphrase = String(telemetryPassphraseInput?.value || '');
+      send?.('setTelemetryPassphrase', {channel: latestTelemetry.channel, passphrase});
+    });
+    telemetryClearPassphraseBtn?.addEventListener('click', () => {
+      if (telemetryClearPassphraseBtn.disabled) return;
+      if (telemetryPassphraseInput) telemetryPassphraseInput.value = '';
+      send?.('setTelemetryPassphrase', {channel: latestTelemetry.channel, passphrase: ''});
+    });
 
     factoryResetBtn?.addEventListener('click', () => {
       const ok = globalThis.confirm?.(
@@ -413,12 +517,27 @@
     });
 
     SCPI?.bus?.on?.((payload) => {
+      if (payload?.telemetryStatus) {
+        if (latestTelemetry?.channel !== payload.telemetryStatus.channel) {
+          if (telemetryPassphraseInput) telemetryPassphraseInput.value = '';
+          telemetryOperation = null;
+        }
+        latestTelemetry = payload.telemetryStatus;
+        if (payload.telemetryOperation && (!payload.telemetryOperation.channel
+          || payload.telemetryOperation.channel === latestTelemetry.channel)) {
+          telemetryOperation = payload.telemetryOperation;
+        }
+        renderTelemetry();
+      }
       if (!payload?.controlPanelLoaded) {
         return;
       }
 
       const cp = payload.controlPanel || {};
       latestControlPanel = cp;
+      pendingChannel = null;
+      renderTelemetry();
+      send?.('getTelemetryStatus');
       pluginLocaleState = normalizePluginLocaleState(cp?.pluginLocale);
       pluginLocaleDropdown?.setItems?.(buildPluginLocaleItems(pluginLocaleState));
       pluginLocaleDropdown?.setSelectedValue?.(getPluginLocaleSelectionValue(pluginLocaleState), {rerender: true});
@@ -448,6 +567,7 @@
     });
 
     SCPI?.i18n?.onChange?.(() => {
+      renderTelemetry();
       pluginLocaleDropdown?.setItems?.(buildPluginLocaleItems(pluginLocaleState));
       pluginLocaleDropdown?.setSelectedValue?.(getPluginLocaleSelectionValue(pluginLocaleState), {rerender: true});
       updatePluginLocaleStatus(pluginLocaleState);
@@ -477,5 +597,7 @@
 
     // Ask plugin for Control Panel status (themes + channel state).
     SCPI?.bus?.sendOnce?.('pi.connected', 'propertyInspectorConnected');
+    send?.('getTelemetryStatus');
+    setInterval(() => send?.('getTelemetryStatus'), 4000);
   });
 })();

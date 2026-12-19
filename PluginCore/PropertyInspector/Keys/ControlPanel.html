@@ -19,12 +19,12 @@
 
     <div class="pi-section">
       <div class="pi-picker-grid pi-picker-grid--top">
-        <div class="pi-picker-row">
+        <div class="pi-picker-row pi-picker-row--stacked">
           <div class="pi-picker-label" data-i18n-text="PropertyInspector.ControlPanel.ThemeLabel">Theme:</div>
           <div class="pi-dropdown" id="themeDropdown"></div>
         </div>
 
-        <div class="pi-picker-row">
+        <div class="pi-picker-row pi-picker-row--stacked">
           <div class="pi-picker-label" data-i18n-text="PropertyInspector.ControlPanel.ChannelLabel">Channel:</div>
           <div class="pi-dropdown" id="channelDropdown"></div>
         </div>
@@ -43,7 +43,7 @@
       </div>
 
       <div class="pi-picker-grid">
-        <div class="pi-picker-row">
+        <div class="pi-picker-row pi-picker-row--stacked">
           <div class="pi-picker-label" data-i18n-text="PropertyInspector.ControlPanel.PluginLocale.Label">Language:</div>
           <div class="pi-dropdown" id="pluginLocaleDropdown"></div>
         </div>
@@ -69,6 +69,58 @@
             <div class="pi-status-label" data-i18n-text="PropertyInspector.ControlPanel.PluginLocale.StatusEffective">Effective</div>
           <div class="pi-status-value" id="pluginLocaleEffective">English (en)</div>
         </div>
+      </div>
+    </div>
+
+    <div class="pi-section">
+      <div class="pi-section__header" data-i18n-text="PropertyInspector.ControlPanel.Telemetry.Title">Telemetry</div>
+      <label class="checkable-container">
+        <input id="preferTelemetry" type="checkbox" checked disabled>
+        <span class="checkable-symbol" role="checkbox"></span>
+        <span class="checkable-text" data-i18n-text="PropertyInspector.Telemetry.UseTelemetry">Prefer telemetry</span>
+      </label>
+      <div class="pi-content-box" data-i18n-text="PropertyInspector.Telemetry.TelemetryExecutionHelp">
+        All Adaptive Keys prefer telemetry for supported single-press actions. Other bindings run normally. Attempted telemetry requests never fall back to keybindings.
+      </div>
+      <div class="pi-content-box" data-i18n-text="PropertyInspector.ControlPanel.Telemetry.Help">
+        The passphrase is read from the selected channel's game profile. A manually saved passphrase overrides it. Clear the override to use the game profile again.
+      </div>
+      <div class="pi-status-list">
+        <div class="pi-status-row">
+          <div class="pi-status-label" data-i18n-text="PropertyInspector.ControlPanel.Telemetry.Channel">Channel</div>
+          <div class="pi-status-value" id="telemetryChannel">--</div>
+        </div>
+        <div class="pi-status-row">
+          <div class="pi-status-label" data-i18n-text="PropertyInspector.ControlPanel.Telemetry.Connection">Connection</div>
+          <div class="pi-status-value" id="telemetryConnection">--</div>
+        </div>
+        <div class="pi-status-row">
+          <div class="pi-status-label" data-i18n-text="PropertyInspector.ControlPanel.Telemetry.Actions">Actions</div>
+          <div class="pi-status-value" id="telemetryActions">--</div>
+        </div>
+        <div class="pi-status-row">
+          <div class="pi-status-label" data-i18n-text="PropertyInspector.ControlPanel.Telemetry.LastAction">Last action</div>
+          <div class="pi-status-value" id="telemetryLastAction">--</div>
+        </div>
+        <div class="pi-status-row">
+          <div class="pi-status-label" data-i18n-text="PropertyInspector.ControlPanel.Telemetry.Passphrase">Passphrase</div>
+          <div class="pi-status-value" id="telemetryPassphrase">--</div>
+        </div>
+      </div>
+      <div class="pi-field-row">
+        <label for="telemetryPassphraseInput" data-i18n-text="PropertyInspector.ControlPanel.Telemetry.Passphrase">Passphrase</label>
+        <input id="telemetryPassphraseInput" type="password" maxlength="128" autocomplete="off" />
+      </div>
+      <div class="pi-button-row">
+        <button class="pi-button" data-i18n-text="PropertyInspector.ControlPanel.Telemetry.SavePassphrase" id="telemetrySavePassphraseBtn" type="button">Save Passphrase</button>
+        <button class="pi-button" data-i18n-text="PropertyInspector.ControlPanel.Telemetry.ClearPassphrase" id="telemetryClearPassphraseBtn" type="button">Clear override</button>
+        <button class="pi-button" data-i18n-text="PropertyInspector.ControlPanel.Telemetry.RetryNow" id="telemetryRetryBtn" type="button" disabled>Retry now</button>
+      </div>
+      <div class="pi-content-box" data-i18n-text="PropertyInspector.ControlPanel.Telemetry.ActionsHelp">
+        Available means the game advertises actions. Execution depends on the game build and current context.
+      </div>
+      <div class="pi-section" id="telemetryMessageSection" style="display:none">
+        <div class="pi-content-box" id="telemetryMessage" aria-live="polite"></div>
       </div>
     </div>
 
