@@ -103,7 +103,7 @@ status. Credential setup does not require environment variables or editing `user
 Depending on the game version, telemetry or telemetry actions may be unavailable.
 Unavailable values appear as `--`; the game does not document all units.
 
-Source builds use the `ROBdk97.ScLocalTelemetry` **1.0.0** package. Integration tests
+Source builds use the `ROBdk97.ScLocalTelemetry` **1.0.1** package. Integration tests
 use an in-repository loopback telemetry fixture.
 
 **Mouse buttons (mouse1 - mouse5) don't work while moving the mouse in Star Citizen**  

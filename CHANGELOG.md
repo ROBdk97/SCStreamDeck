@@ -52,7 +52,7 @@ Notes:
 ### Release and Development
 
 - Added validated four-part release tags with optional prerelease suffixes. GitHub prereleases retain numeric .NET and Stream Deck versions.
-- Integrated the published `ROBdk97.ScLocalTelemetry` SDK and documented builds that do not require a sibling checkout.
+- Integrated the published `ROBdk97.ScLocalTelemetry` 1.0.1 SDK with its refreshed telemetry schema and action catalog; source builds do not require a sibling checkout.
 - Updated setup, credential, control-selection, troubleshooting, and contributor guidance.
 - Added loopback gRPC integration tests and capture/replay tests using synthetic telemetry frames in memory.
 - Added regressions for concurrent state changes and asynchronous Property Inspector settings loading, covering source and generated JavaScript.
