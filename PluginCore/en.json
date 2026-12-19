@@ -158,6 +158,26 @@
         "PushHint": "Uses the action activation mode while the dial is pressed and released."
       },
       "ControlPanel": {
+        "Migration": {
+          "Title": "Profiles and logs",
+          "Help": "Convert legacy jarex985 actions and matching mhwlng static actions in all profiles. Other or unrecognized actions are left unchanged. Quit Stream Deck when prompted; backups are created before conversion.",
+          "Button": "Convert legacy profiles",
+          "OpenFolder": "Open plugin folder",
+          "Scanning": "Scanning profiles...",
+          "Confirm": "Found {count} profiles. If you want an export backup, first use Stream Deck Settings > Profiles > select the device > right-click each profile > Export. Double-click an exported file to import it later.\n\nAn automatic backup is also created. Continue?",
+          "NothingFound": "No legacy profiles were found.",
+          "Skipped": "{count} unsupported, unconfigured or unavailable actions were left unchanged.",
+          "Started": "Follow the conversion window to finish.",
+          "ScanFailed": "Could not scan profiles. Check the plugin log.",
+          "StartFailed": "Could not start conversion. Check the plugin log.",
+          "FolderFailed": "Could not open the plugin folder. Check the plugin log.",
+          "HelperTitle": "Legacy profile conversion",
+          "AlreadyRunning": "A profile conversion is already running.",
+          "ClosePrompt": "Quit Stream Deck completely, including its tray icon, then select OK. Do not reopen it until conversion finishes.",
+          "Completed": "Converted {count} profiles.\n\nBackup: {path}",
+          "Reopen": "Reopen Stream Deck now?",
+          "Failed": "Profile conversion failed. No further changes will be made."
+        },
         "Telemetry": {
           "Title": "Telemetry",
           "RetryNow": "Retry now",

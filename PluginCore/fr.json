@@ -158,6 +158,26 @@
         "PushHint": "Utilise le mode d'activation de l'action pendant l'appui et le relâchement de la molette."
       },
       "ControlPanel": {
+        "Migration": {
+          "Title": "Profils et journaux",
+          "Help": "Convertit les anciennes actions jarex985 et les actions statiques mhwlng correspondantes dans tous les profils. Les autres actions restent inchangées. Quittez Stream Deck lorsque demandé ; des sauvegardes sont créées avant la conversion.",
+          "Button": "Convertir les anciens profils",
+          "OpenFolder": "Ouvrir le dossier du plugin",
+          "Scanning": "Analyse des profils...",
+          "Confirm": "{count} profils trouvés. Pour créer une sauvegarde exportée, utilisez d'abord dans Stream Deck Paramètres > Profils > sélectionner l'appareil > clic droit sur chaque profil > Exporter. Double-cliquez plus tard sur le fichier exporté pour l'importer.\n\nUne sauvegarde automatique est également créée. Continuer ?",
+          "NothingFound": "Aucun ancien profil trouvé.",
+          "Skipped": "{count} actions non prises en charge, non configurées ou indisponibles restent inchangées.",
+          "Started": "Suivez les instructions de la fenêtre de conversion.",
+          "ScanFailed": "Impossible d'analyser les profils. Consultez le journal du plugin.",
+          "StartFailed": "Impossible de démarrer la conversion. Consultez le journal du plugin.",
+          "FolderFailed": "Impossible d'ouvrir le dossier du plugin. Consultez le journal du plugin.",
+          "HelperTitle": "Conversion des anciens profils",
+          "AlreadyRunning": "Une conversion de profils est déjà en cours.",
+          "ClosePrompt": "Quittez complètement Stream Deck, y compris son icône dans la zone de notification, puis sélectionnez OK. Ne le rouvrez pas avant la fin de la conversion.",
+          "Completed": "{count} profils convertis.\n\nSauvegarde : {path}",
+          "Reopen": "Rouvrir Stream Deck maintenant ?",
+          "Failed": "La conversion a échoué. Aucune autre modification ne sera effectuée."
+        },
         "Telemetry": {
           "Title": "Télémétrie",
           "RetryNow": "Réessayer maintenant",

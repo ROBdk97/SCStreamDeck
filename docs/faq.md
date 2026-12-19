@@ -10,12 +10,11 @@ No. You can download the plugin without an account.
 
 ## How do I update?
 
-Go to [Update & Uninstall](update.md). Current release builds require you to uninstall before installing a newer version.
+Install a package with a higher version number to update directly. See [Update & Uninstall](update.md).
 
 ## Which package should I install?
 
-Use **Simple** if you just want the plugin to work without installing anything else.  
-Use **Advanced** if you want the smaller plugin package and are happy to install the **.NET 11 Desktop Runtime x64** first.
+Use **Simple** for the easiest installation. **Advanced** is smaller and uses a shared .NET runtime that can be updated independently, but requires you to install and maintain **.NET 11 Desktop Runtime x64**. Both provide the same plugin features. See [Download & Installation](install.md#choose-an-installation-method).
 
 ## Which languages does the plugin support?
 

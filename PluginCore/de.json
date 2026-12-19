@@ -158,6 +158,26 @@
         "PushHint": "Verwendet den Aktivierungsmodus der Aktion beim Drücken und Loslassen des Reglers."
       },
       "ControlPanel": {
+        "Migration": {
+          "Title": "Profile und Protokolle",
+          "Help": "Konvertiert alte jarex985-Aktionen und passende statische mhwlng-Aktionen in allen Profilen. Andere oder nicht erkannte Aktionen bleiben unverändert. Beende Stream Deck nach Aufforderung; zuvor werden Sicherungen erstellt.",
+          "Button": "Alte Profile konvertieren",
+          "OpenFolder": "Plugin-Ordner öffnen",
+          "Scanning": "Profile werden durchsucht...",
+          "Confirm": "{count} Profile gefunden. Wenn du eine exportierte Sicherung möchtest, öffne zuerst in Stream Deck Einstellungen > Profile > Gerät auswählen > Rechtsklick auf das jeweilige Profil > Exportieren. Doppelklicke später auf die exportierte Datei, um sie zu importieren.\n\nEine automatische Sicherung wird ebenfalls erstellt. Fortfahren?",
+          "NothingFound": "Keine alten Profile gefunden.",
+          "Skipped": "{count} nicht unterstützte, nicht konfigurierte oder nicht verfügbare Aktionen bleiben unverändert.",
+          "Started": "Folge den Anweisungen im Konvertierungsfenster.",
+          "ScanFailed": "Profile konnten nicht durchsucht werden. Siehe Plugin-Protokoll.",
+          "StartFailed": "Konvertierung konnte nicht gestartet werden. Siehe Plugin-Protokoll.",
+          "FolderFailed": "Plugin-Ordner konnte nicht geöffnet werden. Siehe Plugin-Protokoll.",
+          "HelperTitle": "Alte Profile konvertieren",
+          "AlreadyRunning": "Eine Profilkonvertierung läuft bereits.",
+          "ClosePrompt": "Beende Stream Deck vollständig, einschließlich des Symbols im Infobereich, und wähle dann OK. Öffne es erst wieder, wenn die Konvertierung abgeschlossen ist.",
+          "Completed": "{count} Profile konvertiert.\n\nSicherung: {path}",
+          "Reopen": "Stream Deck jetzt öffnen?",
+          "Failed": "Die Profilkonvertierung ist fehlgeschlagen. Es werden keine weiteren Änderungen vorgenommen."
+        },
         "Telemetry": {
           "Title": "Telemetrie",
           "RetryNow": "Erneut versuchen",

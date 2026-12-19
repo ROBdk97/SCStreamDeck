@@ -18,6 +18,12 @@ Notes:
 
 ---
 
+## v2.1.0.0 - Minor Release
+
+- Added optional conversion of jarex985 and supported mhwlng Stream Deck profile actions, with backups and a report of actions left unchanged.
+- Added a Control Panel shortcut to the plugin folder and a separate profile-conversion log.
+- Clarified installation choices, startup troubleshooting, and how to find and share logs.
+
 ## v2.0.0.0 - Major Release
 
 ### Controls and Displays

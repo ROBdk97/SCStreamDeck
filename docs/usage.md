@@ -8,6 +8,8 @@ Screenshots show example settings and simulated telemetry status. Displayed keyb
 !!! tip "Recommended companion resources"
     For more Star Citizen icon packs, color variants, and Stream Deck profiles, browse [KVT Korp's shop](https://ko-fi.com/kvtkorp/shop). Prebuilt profiles can target other plugins; check the creator's compatibility instructions before importing them.
 
+Have a profile for an older plugin? See [Convert legacy profiles](update.md#convert-legacy-profiles).
+
 ## Example Stream Deck+ layout
 
 An example combining all eight control types with sample readings.
@@ -224,6 +226,7 @@ Use `Control Panel` for global plugin settings:
 - Telemetry connection, action availability, and saved passphrase controls
 - Prefer telemetry for all Adaptive Keys (enabled by default)
 - Custom installation paths (if auto-detection fails)
+- Convert supported legacy profiles and open the plugin folder
 - Force Redetection
 - Factory reset
 

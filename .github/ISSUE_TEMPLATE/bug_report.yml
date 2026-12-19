@@ -92,6 +92,8 @@ body:
     attributes:
       label: Logs and screenshots
       description: |
-        Attach relevant log excerpts or screenshots if available. The plugin log is at
-        `%APPDATA%\Elgato\StreamDeck\Plugins\com.robdk97.scstreamdeck.sdPlugin\pluginlog.log`.
-        Redact passphrases and personal information before uploading.
+        In the plugin's Control Panel, select **Open plugin folder**. Alternatively, press Win+R,
+        enter `%APPDATA%\Elgato\StreamDeck\Plugins\com.robdk97.scstreamdeck.sdPlugin\`, and press Enter.
+        Open `pluginlog.log` with Notepad and attach it or relevant excerpts. For profile conversion
+        problems, also include `migration.log` if available. A log may be missing if the plugin cannot start.
+        Review logs and screenshots and redact passphrases, credentials, and personal information before uploading.

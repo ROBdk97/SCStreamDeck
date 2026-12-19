@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using BarRaider.SdTools;
 using BarRaider.SdTools.Events;
@@ -30,6 +31,7 @@ public sealed class ControlPanelKey : KeypadBase
     private const string PiEventTelemetryStatus = "getTelemetryStatus";
     private const string PiEventTelemetryPassphrase = "setTelemetryPassphrase";
     private readonly SemaphoreSlim _telemetryUpdateGate = new(1, 1);
+    private SCChannel? _legacyScannedChannel;
 
     [ExcludeFromCodeCoverage]
     public ControlPanelKey(SDConnection connection, InitialPayload payload) : base(connection, payload)
@@ -159,6 +161,15 @@ public sealed class ControlPanelKey : KeypadBase
                 case PiEventTelemetryPassphrase:
                     HandleTelemetryPassphrase(e.Event.Payload);
                     return;
+                case "scanLegacyProfiles":
+                    _ = ScanLegacyProfilesAsync();
+                    return;
+                case "migrateLegacyProfiles":
+                    _ = StartLegacyMigrationAsync(e.Event.Payload.Value<string>("locale") ?? "en");
+                    return;
+                case "openPluginFolder":
+                    _ = OpenPluginFolderAsync();
+                    return;
                 default:
                     return;
             }
@@ -171,6 +182,93 @@ public sealed class ControlPanelKey : KeypadBase
 
     private static string? GetPiEventName(JObject payload) =>
         payload.Value<string>("event") ?? payload.Value<string>("property_inspector");
+
+    private async Task ScanLegacyProfilesAsync()
+    {
+        try
+        {
+            SCChannel channel = await GetMigrationChannelAsync().ConfigureAwait(false);
+            IReadOnlyDictionary<string, string> catalog = await LegacyActionCatalog.LoadVerifiedAsync(
+                Path.Combine(AppContext.BaseDirectory, "cache"), channel).ConfigureAwait(false);
+            LegacyProfileMigrator.ScanResult scan = await Task.Run(() =>
+                LegacyProfileMigrator.Scan(LegacyProfileMigrator.ProfilesPath, catalog)).ConfigureAwait(false);
+            _legacyScannedChannel = channel;
+            await Connection.SendToPropertyInspectorAsync(new JObject
+            {
+                ["migrationStatus"] = new JObject
+                {
+                    ["phase"] = "scanned", ["count"] = scan.Profiles,
+                    ["converted"] = scan.Converted, ["skipped"] = scan.Skipped
+                }
+            }).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Log.Err($"[{nameof(ControlPanelKey)}] Profile scan failed: {ex.Message}", ex);
+            await SendUtilityErrorAsync("scanFailed").ConfigureAwait(false);
+        }
+    }
+
+    private async Task StartLegacyMigrationAsync(string locale)
+    {
+        try
+        {
+            string executable = Environment.ProcessPath
+                ?? throw new InvalidOperationException("The plugin executable could not be located.");
+            SCChannel channel = await GetMigrationChannelAsync().ConfigureAwait(false);
+            if (_legacyScannedChannel != channel)
+            {
+                throw new InvalidOperationException("The selected game channel changed; scan the profiles again.");
+            }
+            await Task.Run(() => LegacyMigrationHelper.Start(locale, executable, channel)).ConfigureAwait(false);
+            await Connection.SendToPropertyInspectorAsync(new JObject
+            {
+                ["migrationStatus"] = new JObject { ["phase"] = "started" }
+            }).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Log.Err($"[{nameof(ControlPanelKey)}] Could not start profile conversion: {ex.Message}", ex);
+            await SendUtilityErrorAsync("startFailed").ConfigureAwait(false);
+        }
+    }
+
+    private async Task<SCChannel> GetMigrationChannelAsync()
+    {
+        SCChannel preferred = (await StateService.LoadStateAsync().ConfigureAwait(false))?.SelectedChannel ?? SCChannel.Live;
+        return SelectMigrationChannel(InitializationService.IsInitialized, InitializationService.CurrentChannel, preferred);
+    }
+
+    internal static SCChannel SelectMigrationChannel(bool initialized, SCChannel current, SCChannel preferred) =>
+        initialized ? current : preferred;
+
+    private async Task OpenPluginFolderAsync()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(AppContext.BaseDirectory) { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception ex)
+        {
+            Log.Err($"[{nameof(ControlPanelKey)}] Could not open plugin folder: {ex.Message}", ex);
+            await SendUtilityErrorAsync("folderFailed").ConfigureAwait(false);
+        }
+    }
+
+    private async Task SendUtilityErrorAsync(string phase)
+    {
+        try
+        {
+            await Connection.SendToPropertyInspectorAsync(new JObject
+            {
+                ["migrationStatus"] = new JObject { ["phase"] = phase }
+            }).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Log.Err($"[{nameof(ControlPanelKey)}] Could not send utility status: {ex.Message}", ex);
+        }
+    }
 
     private void HandleSetTheme(JObject payload)
     {
