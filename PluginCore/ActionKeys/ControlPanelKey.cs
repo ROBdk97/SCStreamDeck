@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using BarRaider.SdTools;
 using BarRaider.SdTools.Events;
 using BarRaider.SdTools.Wrappers;
@@ -6,8 +7,8 @@ using SCStreamDeck.Infrastructure;
 using SCStreamDeck.Logging;
 using SCStreamDeck.Models;
 using SCStreamDeck.Services.Core;
+using SCStreamDeck.Services.Telemetry;
 using SCStreamDeck.Services.UI;
-using System.Diagnostics.CodeAnalysis;
 
 namespace SCStreamDeck.ActionKeys;
 
@@ -26,6 +27,9 @@ public sealed class ControlPanelKey : KeypadBase
     private const string PiEventFactoryReset = "factoryReset";
     private const string PiEventSetDataP4KOverride = "setDataP4KOverride";
     private const string PiEventSetPluginLocale = "setPluginLocale";
+    private const string PiEventTelemetryStatus = "getTelemetryStatus";
+    private const string PiEventTelemetryPassphrase = "setTelemetryPassphrase";
+    private readonly SemaphoreSlim _telemetryUpdateGate = new(1, 1);
 
     [ExcludeFromCodeCoverage]
     public ControlPanelKey(SDConnection connection, InitialPayload payload) : base(connection, payload)
@@ -36,6 +40,10 @@ public sealed class ControlPanelKey : KeypadBase
         ThemeService = deps.ThemeService;
         PluginLocaleService = deps.PluginLocaleService;
         KeybindingsJsonCache = deps.KeybindingsJsonCache;
+        TelemetryService = deps.TelemetryService;
+        TelemetryService.StatusChanged += OnTelemetryStatusChanged;
+        StateService.TelemetryPreferenceChanged += OnTelemetryStatusChanged;
+        InitializationService.KeybindingsStateChanged += SendPropertyInspectorUpdate;
 
         Connection.OnPropertyInspectorDidAppear += OnPropertyInspectorDidAppear;
         Connection.OnSendToPlugin += OnSendToPlugin;
@@ -48,6 +56,7 @@ public sealed class ControlPanelKey : KeypadBase
     private ThemeService ThemeService { get; }
     private PluginLocaleService PluginLocaleService { get; }
     private IKeybindingsJsonCache KeybindingsJsonCache { get; }
+    private TelemetryService TelemetryService { get; }
 
     public override void KeyPressed(KeyPayload payload)
     {
@@ -71,6 +80,9 @@ public sealed class ControlPanelKey : KeypadBase
 
     public override void Dispose()
     {
+        TelemetryService.StatusChanged -= OnTelemetryStatusChanged;
+        StateService.TelemetryPreferenceChanged -= OnTelemetryStatusChanged;
+        InitializationService.KeybindingsStateChanged -= SendPropertyInspectorUpdate;
         Connection.OnPropertyInspectorDidAppear -= OnPropertyInspectorDidAppear;
         Connection.OnSendToPlugin -= OnSendToPlugin;
     }
@@ -120,6 +132,32 @@ public sealed class ControlPanelKey : KeypadBase
                     return;
                 case PiEventSetPluginLocale:
                     HandleSetPluginLocale(e.Event.Payload);
+                    return;
+                case PiEventTelemetryStatus:
+                    _ = SendTelemetryUpdateAsync();
+                    return;
+                case "setPreferTelemetry":
+                    if (e.Event.Payload["enabled"]?.Type == JTokenType.Boolean)
+                        RunBackground(async () =>
+                        {
+                            try
+                            {
+                                await StateService.UpdatePreferTelemetryAsync(e.Event.Payload.Value<bool>("enabled"))
+                                    .ConfigureAwait(false);
+                            }
+                            finally
+                            {
+                                await SendTelemetryUpdateAsync().ConfigureAwait(false);
+                            }
+                        });
+                    return;
+                case "retryTelemetry":
+                    if (Enum.TryParse(e.Event.Payload.Value<string>("channel"), true, out SCChannel retryChannel) &&
+                        Enum.IsDefined(retryChannel))
+                        RunBackground(async () => await TelemetryService.RefreshPassphraseAsync(retryChannel).ConfigureAwait(false));
+                    return;
+                case PiEventTelemetryPassphrase:
+                    HandleTelemetryPassphrase(e.Event.Payload);
                     return;
                 default:
                     return;
@@ -198,6 +236,101 @@ public sealed class ControlPanelKey : KeypadBase
         {
             await PluginLocaleService.UpdateSettingsAsync(mode, overrideLocale).ConfigureAwait(false);
         });
+    }
+
+    private void HandleTelemetryPassphrase(JObject payload)
+    {
+        if (!Enum.TryParse(payload.Value<string>("channel"), true, out SCChannel channel) || !Enum.IsDefined(channel))
+        {
+            _ = SendTelemetryUpdateAsync(new JObject { ["success"] = false });
+            return;
+        }
+        string? passphrase;
+        try
+        {
+            passphrase = ROBdk97.ScLocalTelemetry.Client.TelemetryPassphrase.Parse(payload.Value<string>("passphrase"))?.Value;
+        }
+        catch (ArgumentException)
+        {
+            _ = SendTelemetryUpdateAsync(new JObject
+            {
+                ["success"] = false,
+                ["channel"] = channel.ToString(),
+                ["error"] = "InvalidPassphrase"
+            });
+            return;
+        }
+
+        _ = Task.Run(async () =>
+        {
+            JObject result;
+            try
+            {
+                await TelemetryService.SetPassphraseAsync(channel, passphrase).ConfigureAwait(false);
+                result = new JObject
+                {
+                    ["success"] = true,
+                    ["channel"] = channel.ToString(),
+                    ["passphraseConfigured"] = passphrase != null
+                };
+            }
+            catch (Exception ex)
+            {
+                Log.Err($"[{nameof(ControlPanelKey)}] Telemetry passphrase update failed: {ex.Message}", ex);
+                result = new JObject { ["success"] = false, ["channel"] = channel.ToString() };
+            }
+
+            await SendTelemetryUpdateAsync(result).ConfigureAwait(false);
+        });
+    }
+
+    private void OnTelemetryStatusChanged() => _ = SendTelemetryUpdateAsync();
+
+    private async Task SendTelemetryUpdateAsync(JObject? operation = null)
+    {
+        await _telemetryUpdateGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            SCChannel channel = TelemetryService.Channel;
+            bool? actionsAvailable = TelemetryService.ActionsAvailable;
+            TelemetryConnectionState connection = TelemetryService.ConnectionState;
+            if (channel != TelemetryService.Channel)
+            {
+                channel = TelemetryService.Channel;
+                actionsAvailable = null;
+            }
+            if (connection != TelemetryConnectionState.Connected)
+            {
+                actionsAvailable = null;
+            }
+            JObject payload = new()
+            {
+                ["telemetryStatus"] = new JObject
+                {
+                    ["channel"] = channel.ToString(),
+                    ["connection"] = connection.ToString(),
+                    ["actionsAvailable"] = actionsAvailable == null ? JValue.CreateNull() : new JValue(actionsAvailable.Value),
+                    ["lastActionStatus"] = TelemetryService.LastActionStatus?.ToString(),
+                    ["passphraseConfigured"] = TelemetryService.PassphraseConfigured,
+                    ["passphraseSource"] = TelemetryService.PassphraseSource.ToString(),
+                    ["preferTelemetry"] = await StateService.GetPreferTelemetryAsync().ConfigureAwait(false)
+                }
+            };
+            if (operation != null)
+            {
+                payload["telemetryOperation"] = operation;
+            }
+
+            await Connection.SendToPropertyInspectorAsync(payload).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Log.Err($"[{nameof(ControlPanelKey)}] Telemetry status update failed: {ex.Message}", ex);
+        }
+        finally
+        {
+            _telemetryUpdateGate.Release();
+        }
     }
 
     private void RunBackground(Func<Task> work) =>

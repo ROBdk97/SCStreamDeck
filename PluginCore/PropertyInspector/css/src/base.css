@@ -456,13 +456,20 @@ body {
   flex-wrap: nowrap;
 }
 
+.pi-picker-row--stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-xs);
+}
+
 .pi-picker-label {
   min-width: 60px;
   font-size: var(--font-size-sm);
   color: var(--color-text-tertiary);
   letter-spacing: 0.6px;
   font-weight: 700;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .pi-picker-row .pi-dropdown {
@@ -650,15 +657,11 @@ body {
 
 /* === DROPDOWN MENU === */
 .pi-dropdown__menu {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
+  position: static;
   margin-top: var(--space-xs);
   max-height: 300px;
   overflow-y: auto;
   overflow-x: hidden;
-  z-index: 1000;
   display: none;
   width: 100%;
   background: linear-gradient(180deg, var(--color-bg-elevated) 0%, var(--color-bg-card) 100%);
@@ -933,6 +936,61 @@ body {
 }
 
 /* === DIAL INPUTS === */
+
+.pi-field-row {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.pi-field-row label {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.pi-field-row input,
+#fieldSettings .pi-picker-row input,
+#fieldSettings .pi-picker-row select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 34px;
+  padding: 7px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-bg-elevated);
+  color: var(--color-text-primary);
+}
+
+#fieldSettings .pi-picker-row select {
+  color-scheme: dark;
+}
+
+#fieldSettings .pi-picker-row select option {
+  background-color: var(--color-bg-elevated);
+  color: var(--color-text-primary);
+}
+
+#fieldSettings .pi-picker-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+#fieldSettings .pi-picker-row > span {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+#telemetryPages .pi-button-row {
+  flex-wrap: wrap;
+  margin-bottom: var(--space-md);
+}
+
+#telemetryPages .pi-button-row > span {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
 
 .pi-dial-inputs {
   display: grid;

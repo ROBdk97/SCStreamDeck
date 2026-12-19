@@ -18,4 +18,7 @@ public sealed class FunctionSettings
 
     [JsonProperty(PropertyName = "resetHoldSeconds")]
     public double? ResetHoldSeconds { get; set; }
+
+    [JsonProperty(PropertyName = "telemetrySelection")]
+    public string? TelemetrySelection { get; set; }
 }

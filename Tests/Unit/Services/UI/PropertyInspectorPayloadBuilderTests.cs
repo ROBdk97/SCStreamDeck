@@ -27,11 +27,12 @@ public sealed class PropertyInspectorPayloadBuilderTests
 
         payload.Properties().Select(p => p.Name)
             .Should()
-            .Equal("functionsLoaded", "functions", "selectedTheme", "pluginLocale");
+            .Equal("functionsLoaded", "functions", "selectedTheme", "telemetryToggles", "pluginLocale");
 
         payload["functionsLoaded"]!.Value<bool>().Should().BeTrue();
         payload["functions"]!.Should().BeSameAs(functions);
         payload["selectedTheme"]!.Value<string>().Should().Be("concierge-gold.css");
+        ((JArray)payload["telemetryToggles"]!).Should().NotBeEmpty();
         payload["pluginLocale"]!["mode"]!.Value<string>().Should().Be("override");
         payload["pluginLocale"]!["override"]!.Value<string>().Should().Be("fr");
         payload["pluginLocale"]!["detected"]!.Value<string>().Should().Be("de");

@@ -2,6 +2,23 @@
   "Name": "Star Citizen Stream Deck",
   "Description": "Plugin that provides bindable actions for Star Citizen via Stream Deck.\nThis Plugin is not endorsed by or affiliated with the Cloud Imperium or Roberts Space Industries group of companies. All game content and materials are copyright Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd.. Star Citizen®,Squadron 42®, Roberts Space Industries®, and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC. All rights reserved.",
   "Category": "Star Citizen Stream Deck",
+  "com.robdk97.scstreamdeck.telemetryaction": {
+    "Name": "Telemetry Action",
+    "Tooltip": "Trigger a game action directly through telemetry"
+  },
+  "com.robdk97.scstreamdeck.telemetrydial": {
+    "Name": "Telemetry Dial",
+    "Tooltip": "Navigate live telemetry on the touch display",
+    "Encoder": { "TriggerDescription": { "Rotate": "Browse display pages", "Push": "Switch view; optional mapped action", "Touch": "Switch display view" } }
+  },
+  "com.robdk97.scstreamdeck.telemetrytoggle": {
+    "Name": "Telemetry Toggle",
+    "Tooltip": "Control and monitor a telemetry action"
+  },
+  "com.robdk97.scstreamdeck.telemetrystat": {
+    "Name": "Telemetry Stat",
+    "Tooltip": "Display a telemetry statistic"
+  },
   "com.robdk97.scstreamdeck.adaptivekey": {
     "Name": "Adaptive Key",
     "Tooltip": "Star Citizen Adaptive Key"
@@ -31,6 +48,52 @@
   },
   "Localization": {
     "PropertyInspector": {
+      "Telemetry": {
+        "ActionDescription": "Runs one game action on press without a keybinding. Requires game support; no automatic retries or keybinding fallback.",
+        "UseTelemetry": "Prefer telemetry",
+        "TelemetryExecutionHelp": "All Adaptive Keys prefer telemetry for supported single-press actions. Other bindings run normally. Attempted telemetry requests never fall back to keybindings.",
+        "Execution": "Execution",
+        "ExecutionHelp": "Automatic. Change the preference in Control Panel.",
+        "ExecutionTelemetry": "Telemetry",
+        "ExecutionKeybinding": "Keybinding",
+        "ExecutionFallback": "Keybinding (telemetry unavailable)",
+        "ExecutionTimedBinding": "Keybinding (activation mode)",
+        "ToggleDescription": "Toggle state is read from the game. Actions require a game build that supports telemetry actions.",
+        "StatDescription": "Values are reported by the game. A dash means the value is unavailable.",
+        "Label": "Label",
+        "StateText": "State text",
+        "Show": "Show",
+        "Appearance": "Appearance",
+        "InstrumentStyle": "Instrument style",
+        "InstrumentHelp": "Adds a status-colored panel. Custom key images take precedence.",
+        "DialHelp": "Rotate to browse your display pages. Press or tap to switch between the large readout and details. Add up to 16 fields below.",
+        "AddPage": "Add selected field",
+        "AllowActions": "Enable mapped game actions",
+        "DialActionsHelp": "Off by default. When enabled, pressing toggles a mapped field; holding and rotating cycles a supported enum, one step per event. Normal rotation always navigates the display. Tapping always switches the view.",
+        "CompactDisplay": "Compact key text",
+        "FieldDisplay": "Field display",
+        "Precision": "Decimal places",
+        "Multiplier": "Raw-value multiplier",
+        "Unit": "Unit",
+        "NumberFormat": "Number format",
+        "SdkDefault": "SDK default",
+        "Fixed": "Fixed decimals",
+        "Compact": "Compact (k/M/B)",
+        "Duration": "Duration",
+        "Distance": "Distance",
+        "WarningColors": "Warning colors",
+        "ThresholdDirection": "Warn when",
+        "Low": "Below threshold",
+        "High": "Above threshold",
+        "Warning": "Warning",
+        "Danger": "Danger",
+        "Critical": "Critical",
+        "FieldHelp": "Empty entries use SDK defaults. Thresholds use displayed units before compact notation. Overrides belong only to the selected field; other dial pages use SDK defaults.",
+        "InvalidLimits": "Threshold order: warning, danger, critical must become progressively more severe. Invalid overrides are ignored.",
+        "Up": "Up",
+        "Down": "Down",
+        "Remove": "Remove"
+      },
       "Common": {
         "Binding": {
           "Keyboard": "KEYBOARD",
@@ -74,9 +137,13 @@
       "ToggleAction": {
         "PageTitle": "Star Citizen Stream Deck Plugin PI - Toggle Key",
         "ResetLabel": "Reset (s)",
-        "ResetTooltip": "Hold duration (seconds) to flip state without executing the binding.",
+        "ResetTooltip": "Hold duration (seconds) to flip the local state without executing the binding. With telemetry selected, holding does nothing.",
         "ResetAriaLabel": "Reset hold seconds",
-        "ResetDefaultTitle": "Reset to default"
+        "ResetDefaultTitle": "Reset to default",
+        "TelemetryLabel": "Telemetry state",
+        "TelemetryTooltip": "Synchronize this key's state from the selected game toggle.",
+        "TelemetryPlaceholder": "None (use local state)",
+        "TelemetryNone": "None (use local state)"
       },
       "DialAction": {
         "PageTitle": "Star Citizen Stream Deck Plugin PI - Adaptive Dial",
@@ -91,6 +158,45 @@
         "PushHint": "Uses the action activation mode while the dial is pressed and released."
       },
       "ControlPanel": {
+        "Telemetry": {
+          "Title": "Telemetry",
+          "RetryNow": "Retry now",
+          "Help": "The passphrase is read from the selected channel's game profile. A manually saved passphrase overrides it. Clear the override to use the game profile again.",
+          "Channel": "Channel",
+          "Connection": "Connection",
+          "Actions": "Actions",
+          "ActionsAvailable": "Available",
+          "ActionsUnavailable": "Unavailable",
+          "ActionsHelp": "Available means the game advertises actions. Execution depends on the game build and current context.",
+          "Passphrase": "Passphrase",
+          "PassphraseConfigured": "Configured",
+          "PassphraseGameProfile": "Game profile",
+          "PassphraseManual": "Manual override",
+          "PassphraseNotConfigured": "Not configured",
+          "SavePassphrase": "Save Passphrase",
+          "ClearPassphrase": "Clear override",
+          "PassphraseApplied": "Passphrase saved securely. Reconnecting to telemetry.",
+          "PassphraseCleared": "Manual override cleared; the game profile will be used if available.",
+          "PassphraseFailed": "The passphrase could not be applied.",
+          "Unknown": "Unknown",
+          "ConnectionConnecting": "Connecting",
+          "ConnectionConnected": "Connected",
+          "ConnectionDisconnected": "Disconnected",
+          "ConnectionError": "Connection error",
+          "ConnectionAuthenticationFailed": "Authentication failed - check the passphrase",
+          "ConnectionStale": "Telemetry frozen",
+          "AuthenticationHelp": "Check the game passphrase and retry. A saved manual override takes precedence over the game profile.",
+          "InvalidPassphrase": "Use at most 128 printable ASCII characters. Surrounding whitespace is removed.",
+          "LastAction": "Last action",
+          "ActionStatusOk": "Accepted",
+          "ActionStatusUnknown": "Unavailable or outcome unknown",
+          "ActionStatusUnknownAction": "Not supported by the connected game",
+          "ActionStatusMapInactive": "Unavailable in the current game context",
+          "ActionStatusRateLimited": "Rate limited - wait before pressing again",
+          "ActionStatusFailed": "The game could not perform the action",
+          "ActionStatusHoldNotAllowed": "This action cannot be held",
+          "ActionStatusFiltered": "Blocked by the game"
+        },
         "PageTitle": "Star Citizen Stream Deck Plugin PI - Control Panel",
         "Title": "Control Panel",
         "ThemeLabel": "Theme:",

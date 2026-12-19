@@ -99,6 +99,7 @@
     const getText = typeof options.getText === 'function' ? options.getText : (item) => String(item?.text ?? '');
     const getValue = typeof options.getValue === 'function' ? options.getValue : (item) => String(item?.value ?? '');
     const getGroup = typeof options.getGroup === 'function' ? options.getGroup : null;
+    const searchGroups = options.searchGroups === true;
     const isDisabled = typeof options.isDisabled === 'function' ? options.isDisabled : (item) => !!item?.disabled;
     const onSelect = typeof options.onSelect === 'function' ? options.onSelect : null;
     const placeholderSpec = options.placeholder !== undefined
@@ -265,7 +266,8 @@
 
     function filter(searchText) {
       const q = (searchText || '').toLowerCase().trim();
-      let filtered = items.filter((item) => getText(item).toLowerCase().includes(q));
+      let filtered = items.filter((item) => getText(item).toLowerCase().includes(q) ||
+        (searchGroups && getGroup && String(getGroup(item) ?? '').toLowerCase().includes(q)));
       if (filtered.length > maxResults) {
         filtered = filtered.slice(0, maxResults);
       }
@@ -280,7 +282,8 @@
       setArrowOpen(true);
 
       if (searchEnabled) {
-        const q = (inputEl.value || '').trim();
+        const selectedItem = displaySelectedInInput && items.find((item) => getValue(item) === selectedValue);
+        const q = selectedItem && inputEl.value === getText(selectedItem) ? '' : (inputEl.value || '').trim();
         render(q ? filter(q) : items);
       } else {
         render(items);
@@ -322,6 +325,11 @@
       }
     }
 
+    function restoreInput() {
+      const selectedItem = displaySelectedInInput && items.find((item) => getValue(item) === selectedValue);
+      inputEl.value = selectedItem ? getText(selectedItem) : '';
+    }
+
     function selectItem(item) {
       if (isBusy) {
         return;
@@ -332,8 +340,8 @@
         inputEl.value = getText(item);
       }
 
-      if (searchEnabled) {
-        inputEl.value = '';
+      if (searchEnabled && !displaySelectedInInput) {
+        restoreInput();
       }
 
       close();
@@ -376,7 +384,7 @@
         close();
       }
 
-      inputEl.value = '';
+      restoreInput();
     }
 
     function handleInputClick(e) {
@@ -519,7 +527,7 @@
           close();
         }
         if (searchEnabled) {
-          inputEl.value = '';
+          restoreInput();
         }
       }
     }, true);

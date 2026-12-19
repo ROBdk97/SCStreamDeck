@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Star Citizen Stream Deck Plugin PI - Telemetry Toggle</title>
+  <link href="../css/base.css" rel="stylesheet">
+  <link id="pi-theme-styles" rel="stylesheet">
+  <script src="../js/sc-preload.js"></script>
+  <script defer src="../js/sdpi-components.js"></script>
+  <script defer src="../js/sc-components.js"></script>
+  <script defer src="../js/pi-telemetry.js"></script>
+</head>
+<body>
+<div class="pi-container"><div class="pi-panel">
+  <div class="pi-dropdown" id="telemetryDropdown"></div>
+  <div class="pi-section"><div class="pi-description__content pi-content-box" data-i18n-text="PropertyInspector.Telemetry.ToggleDescription">
+    Toggle state is read from the game. Actions require a game build that supports telemetry actions.
+  </div></div>
+  <div class="pi-section pi-picker-grid">
+    <div class="pi-picker-row">
+      <div class="pi-picker-label" data-i18n-text="PropertyInspector.Telemetry.Label">Label</div>
+      <label class="checkable-container">
+        <input id="showLabel" type="checkbox" checked>
+        <span class="checkable-symbol" role="checkbox"></span>
+        <span class="checkable-text" data-i18n-text="PropertyInspector.Telemetry.Show">Show</span>
+      </label>
+    </div>
+    <div class="pi-picker-row">
+      <div class="pi-picker-label" data-i18n-text="PropertyInspector.Telemetry.StateText">State text</div>
+      <label class="checkable-container">
+        <input id="showValue" type="checkbox" checked>
+        <span class="checkable-symbol" role="checkbox"></span>
+        <span class="checkable-text" data-i18n-text="PropertyInspector.Telemetry.Show">Show</span>
+      </label>
+    </div>
+  </div>
+  <div class="pi-section pi-picker-grid">
+    <div class="pi-picker-row">
+      <div class="pi-picker-label" data-i18n-text="PropertyInspector.Telemetry.Appearance">Appearance</div>
+      <label class="checkable-container">
+        <input id="instrumentStyle" type="checkbox" checked>
+        <span class="checkable-symbol" role="checkbox"></span>
+        <span class="checkable-text" data-i18n-text="PropertyInspector.Telemetry.InstrumentStyle">Instrument style</span>
+      </label>
+    </div>
+  </div>
+  <div class="pi-section"><div class="pi-description__content pi-content-box" data-i18n-text="PropertyInspector.Telemetry.InstrumentHelp">
+    Adds a status-colored panel. Custom key images take precedence.
+  </div></div>
+</div></div>
+</body>
+</html>

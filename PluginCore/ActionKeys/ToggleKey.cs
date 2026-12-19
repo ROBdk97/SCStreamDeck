@@ -2,6 +2,7 @@ using BarRaider.SdTools;
 using SCStreamDeck.Common;
 using SCStreamDeck.Logging;
 using SCStreamDeck.Models;
+using SCStreamDeck.Services.Telemetry;
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 
@@ -19,6 +20,8 @@ public sealed class ToggleKey : SCActionBase
     private const double MaxResetHoldSeconds = 10.0;
 
     private readonly ToggleKeyCore _core;
+    private readonly TelemetryToggleWatcher _telemetryWatcher;
+    private readonly Task _initialRender;
 
     // Persist visual state across action recreation (e.g., Stream Deck page switches).
     // Reset on plugin/app restart by design.
@@ -49,11 +52,13 @@ public sealed class ToggleKey : SCActionBase
         uint restoredState = RestoreVisualState();
         _core.SetVisualState(restoredState);
 
-        _ = RunSafeAsync(async () =>
+        _initialRender = RunSafeAsync(async () =>
         {
             await Connection.SetStateAsync(restoredState).ConfigureAwait(false);
             await Connection.SetDefaultImageAsync().ConfigureAwait(false);
         });
+        _telemetryWatcher = new TelemetryToggleWatcher(TelemetryService.WatchToggleAsync, ApplyTelemetryStateAsync);
+        _telemetryWatcher.SetSelection(Settings.TelemetrySelection);
     }
 
     public override void KeyPressed(KeyPayload payload)
@@ -63,6 +68,14 @@ public sealed class ToggleKey : SCActionBase
             DateTime now = DateTime.UtcNow;
             int pressId = _core.OnKeyDown(now);
             _activePressId = pressId;
+
+            if (!string.IsNullOrWhiteSpace(Settings.TelemetrySelection))
+            {
+                _holdCts?.Cancel();
+                _holdCts?.Dispose();
+                _holdCts = null;
+                return;
+            }
 
             CancellationTokenSource? previous = Interlocked.Exchange(ref _holdCts, new CancellationTokenSource());
             previous?.Cancel();
@@ -116,12 +129,18 @@ public sealed class ToggleKey : SCActionBase
         thresholdSeconds = Math.Clamp(thresholdSeconds, MinResetHoldSeconds, MaxResetHoldSeconds);
         Volatile.Write(ref _holdThresholdSeconds, thresholdSeconds);
         _core.SetHoldThreshold(TimeSpan.FromSeconds(thresholdSeconds));
+        if (!string.IsNullOrWhiteSpace(Settings.TelemetrySelection))
+        {
+            _ = CancelHoldAsync();
+        }
+        _telemetryWatcher.SetSelection(Settings.TelemetrySelection);
     }
 
     public override void KeyReleased(KeyPayload payload) => _ = RunSafeAsync(() => HandleKeyReleasedAsync(payload));
 
     public override void Dispose()
     {
+        _telemetryWatcher.Dispose();
         _holdCts?.Cancel();
         _holdCts?.Dispose();
         _holdCts = null;
@@ -175,7 +194,10 @@ public sealed class ToggleKey : SCActionBase
         DateTime now = DateTime.UtcNow;
         int pressId = _activePressId;
 
-        ToggleKeyDecision decision = _core.OnKeyUp(now, pressId);
+        bool telemetryMode = !string.IsNullOrWhiteSpace(Settings.TelemetrySelection);
+        ToggleKeyDecision decision = telemetryMode
+            ? _core.OnKeyUpExternalState(now, pressId)
+            : _core.OnKeyUp(now, pressId);
         await ApplyEffectsAsync(decision.ImmediateEffects).ConfigureAwait(false);
 
         if (decision.ExecuteId == null)
@@ -206,8 +228,22 @@ public sealed class ToggleKey : SCActionBase
 
         Log.Debug($"[{nameof(ToggleKey)}] Execute completed pressId={pressId} success={success}");
 
-        IReadOnlyList<ToggleKeyEffect> effects = _core.OnExecutionCompleted(decision.ExecuteId.Value, success);
+        IReadOnlyList<ToggleKeyEffect> effects = _core.OnExecutionCompleted(
+            decision.ExecuteId.Value,
+            success,
+            !string.IsNullOrWhiteSpace(Settings.TelemetrySelection));
         await ApplyEffectsAsync(effects).ConfigureAwait(false);
+    }
+
+    private async Task ApplyTelemetryStateAsync(bool state, CancellationToken token)
+    {
+        await _initialRender.WaitAsync(token).ConfigureAwait(false);
+        token.ThrowIfCancellationRequested();
+        uint visualState = state ? 1u : 0u;
+        await Connection.SetStateAsync(visualState).ConfigureAwait(false);
+        token.ThrowIfCancellationRequested();
+        _core.SetVisualState(visualState);
+        PersistVisualState(visualState);
     }
 
     private async Task CancelHoldAsync()
@@ -479,7 +515,30 @@ internal sealed class ToggleKeyCore(TimeSpan holdThreshold)
         }
     }
 
-    public IReadOnlyList<ToggleKeyEffect> OnExecutionCompleted(int executeId, bool success)
+    public ToggleKeyDecision OnKeyUpExternalState(DateTime utcNow, int pressId)
+    {
+        lock (_gate)
+        {
+            if (pressId != _pressId)
+            {
+                return new ToggleKeyDecision(null, []);
+            }
+
+            _isHeld = false;
+
+            TimeSpan held = utcNow - _keyDownAt;
+            if (held >= _holdThreshold)
+            {
+                return new ToggleKeyDecision(null, []);
+            }
+
+            int executeId = ++_nextExecuteId;
+            _pendingExecuteId = executeId;
+            return new ToggleKeyDecision(executeId, []);
+        }
+    }
+
+    public IReadOnlyList<ToggleKeyEffect> OnExecutionCompleted(int executeId, bool success, bool externalState = false)
     {
         lock (_gate)
         {
@@ -493,6 +552,11 @@ internal sealed class ToggleKeyCore(TimeSpan holdThreshold)
             if (!success)
             {
                 return [];
+            }
+
+            if (externalState)
+            {
+                return [new ToggleKeyEffect(ToggleKeyEffectKind.PlayClickSound)];
             }
 
             uint newState = ToggleState(_visualState);

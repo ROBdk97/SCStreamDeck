@@ -36,7 +36,6 @@
   ];
 
   let allOptions = [];
-  let isSelectingOption = false;
 
   const slotStates = slotConfigs.map((config) => {
     const dropdown = SCPI?.ui?.dropdown?.initDropdown?.({
@@ -65,9 +64,7 @@
     const [getValue, setValue] = globalThis.SDPIComponents.useSettings(
       config.settingsKey,
       (value) => {
-        if (!isSelectingOption) {
-          syncSelection(config.settingsKey, value);
-        }
+        syncSelection(config.settingsKey, value);
       }
     );
 
@@ -76,7 +73,8 @@
       dropdown,
       getValue,
       setValue,
-      currentValue: ''
+      currentValue: '',
+      revision: 0
     };
   });
 
@@ -90,6 +88,7 @@
   });
 
   const showTouchTextToggle = document.getElementById('showTouchTextToggle');
+  let showTouchTextRevision = 0;
   function toBoolean(value, defaultValue = true) {
     if (typeof value === 'boolean') {
       return value;
@@ -112,6 +111,7 @@
   const [getShowTouchText, setShowTouchText] = globalThis.SDPIComponents.useSettings(
     'showTouchText',
     (value) => {
+      showTouchTextRevision++;
       if (showTouchTextToggle) {
         showTouchTextToggle.checked = toBoolean(value, true);
       }
@@ -119,6 +119,7 @@
   );
 
   showTouchTextToggle?.addEventListener('change', () => {
+    showTouchTextRevision++;
     setShowTouchText(showTouchTextToggle.checked);
   });
 
@@ -153,13 +154,13 @@
       return;
     }
 
-    slot.currentValue = value || '';
+    slot.revision++;
+    slot.currentValue = String(value || '');
+    slot.dropdown?.setSelectedValue?.(slot.currentValue, { rerender: false });
 
-    const opt = allOptions.find((entry) => entry.value === value || entry.legacyValue === value);
+    const opt = allOptions.find((entry) => entry.value === slot.currentValue || entry.legacyValue === slot.currentValue);
     if (!opt) {
-      if (!value) {
-        updateFunctionDetails(slot, null);
-      }
+      updateFunctionDetails(slot, null);
       return;
     }
 
@@ -175,7 +176,7 @@
 
     const persist = opts.persist !== false;
 
-    isSelectingOption = true;
+    slot.revision++;
     slot.currentValue = opt.value;
     slot.dropdown?.setSelectedValue?.(opt.value, { rerender: true });
     updateFunctionDetails(slot, opt);
@@ -183,10 +184,6 @@
     if (persist) {
       slot.setValue(opt.value);
     }
-
-    setTimeout(() => {
-      isSelectingOption = false;
-    }, 200);
   }
 
   function updateFunctionDetails(slot, opt) {
@@ -250,18 +247,22 @@
     });
   });
 
-  SCPI?.util?.onDocumentReady?.(() => {
-    if (showTouchTextToggle) {
-      const current = getShowTouchText();
-      showTouchTextToggle.checked = toBoolean(current, true);
-    }
-
-    slotStates.forEach((slot) => {
-      const savedValue = slot.getValue();
-      slot.currentValue = savedValue || '';
-      slot.dropdown?.setSelectedValue?.(slot.currentValue, { rerender: false });
-      updateFunctionDetails(slot, null);
-    });
+  SCPI?.util?.onDocumentReady?.(async () => {
+    const initialTouchTextRevision = showTouchTextRevision;
+    await Promise.all([
+      getShowTouchText().then(value => {
+        if (showTouchTextToggle && showTouchTextRevision === initialTouchTextRevision) {
+          showTouchTextToggle.checked = toBoolean(value, true);
+        }
+      }),
+      ...slotStates.map(async slot => {
+        const initialRevision = slot.revision;
+        const savedValue = await slot.getValue();
+        if (slot.revision === initialRevision) {
+          syncSelection(slot.settingsKey, savedValue);
+        }
+      })
+    ]);
 
     SCPI?.bus?.sendOnce?.('pi.connected', 'propertyInspectorConnected');
   });

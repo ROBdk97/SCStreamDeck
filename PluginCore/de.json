@@ -2,6 +2,23 @@
   "Name": "Star Citizen Stream Deck",
   "Description": "Plugin, das bindbare Aktionen für Star Citizen über Stream Deck bereitstellt.\nDieses Plugin wird weder von der Cloud-Imperium- oder Roberts-Space-Industries-Unternehmensgruppe unterstützt noch mit ihr in Verbindung gebracht. Alle Spielinhalte und Materialien sind urheberrechtlich geschützt von Cloud Imperium Rights LLC und Cloud Imperium Rights Ltd. Star Citizen®, Squadron 42®, Roberts Space Industries® und Cloud Imperium® sind eingetragene Marken von Cloud Imperium Rights LLC. Alle Rechte vorbehalten.",
   "Category": "Star Citizen für Stream Deck",
+  "com.robdk97.scstreamdeck.telemetryaction": {
+    "Name": "Telemetrieaktion",
+    "Tooltip": "Eine Spielaktion direkt über Telemetrie auslösen"
+  },
+  "com.robdk97.scstreamdeck.telemetrydial": {
+    "Name": "Telemetrie-Drehregler",
+    "Tooltip": "Live-Telemetrie auf dem Touchdisplay durchblättern",
+    "Encoder": { "TriggerDescription": { "Rotate": "Anzeigeseiten durchblättern", "Push": "Ansicht wechseln; optionale Spielaktion", "Touch": "Displayansicht wechseln" } }
+  },
+  "com.robdk97.scstreamdeck.telemetrytoggle": {
+    "Name": "Telemetrie-Umschalter",
+    "Tooltip": "Telemetrieaktion steuern und überwachen"
+  },
+  "com.robdk97.scstreamdeck.telemetrystat": {
+    "Name": "Telemetriewert",
+    "Tooltip": "Einen Telemetriewert anzeigen"
+  },
   "com.robdk97.scstreamdeck.adaptivekey": {
     "Name": "Adaptive Taste",
     "Tooltip": "Adaptive Taste für Star Citizen"
@@ -31,6 +48,52 @@
   },
   "Localization": {
     "PropertyInspector": {
+      "Telemetry": {
+        "ActionDescription": "Löst beim Drücken eine Spielaktion ohne Tastenbelegung aus. Benötigt Spielunterstützung; keine automatischen Wiederholungen und kein Ersatz per Tastatur.",
+        "UseTelemetry": "Telemetrie bevorzugen",
+        "TelemetryExecutionHelp": "Alle Adaptive Keys bevorzugen Telemetrie für unterstützte Einzelaktionen. Andere Belegungen funktionieren wie gewohnt. Bereits versuchte Anfragen werden nie per Tastatur wiederholt.",
+        "Execution": "Ausführung",
+        "ExecutionHelp": "Automatisch. Die Einstellung lässt sich im Control Panel ändern.",
+        "ExecutionTelemetry": "Telemetrie",
+        "ExecutionKeybinding": "Tastenbelegung",
+        "ExecutionFallback": "Tastenbelegung (Telemetrie nicht verfügbar)",
+        "ExecutionTimedBinding": "Tastenbelegung (Aktivierungsmodus)",
+        "ToggleDescription": "Der Zustand wird aus dem Spiel gelesen. Aktionen benötigen eine Spielversion mit Unterstützung für Telemetrieaktionen.",
+        "StatDescription": "Die Werte stammen aus dem Spiel. Ein Strich bedeutet, dass der Wert nicht verfügbar ist.",
+        "Label": "Beschriftung",
+        "StateText": "Statustext",
+        "Show": "Anzeigen",
+        "Appearance": "Darstellung",
+        "InstrumentStyle": "Instrumentenstil",
+        "InstrumentHelp": "Zeigt eine statusabhängig eingefärbte Instrumententafel. Eigene Tastenbilder haben Vorrang.",
+        "DialHelp": "Drehen blättert durch die Anzeigeseiten. Drücken oder Tippen wechselt zwischen Großanzeige und Details. Unten können bis zu 16 Felder hinzugefügt werden.",
+        "AddPage": "Ausgewähltes Feld hinzufügen",
+        "AllowActions": "Zugeordnete Spielaktionen aktivieren",
+        "DialActionsHelp": "Standardmäßig aus. Aktiviert: Drücken schaltet ein zugeordnetes Feld; gedrückt drehen wechselt unterstützte Modi, ein Schritt pro Ereignis. Normales Drehen navigiert immer im Display. Tippen wechselt immer die Ansicht.",
+        "CompactDisplay": "Kompakter Tastentext",
+        "FieldDisplay": "Felddarstellung",
+        "Precision": "Nachkommastellen",
+        "Multiplier": "Rohwert-Multiplikator",
+        "Unit": "Einheit",
+        "NumberFormat": "Zahlenformat",
+        "SdkDefault": "SDK-Vorgabe",
+        "Fixed": "Feste Nachkommastellen",
+        "Compact": "Kurzform (k/M/B)",
+        "Duration": "Zeitdauer",
+        "Distance": "Entfernung",
+        "WarningColors": "Warnfarben",
+        "ThresholdDirection": "Warnung bei",
+        "Low": "Unterschreitung",
+        "High": "Überschreitung",
+        "Warning": "Warnung",
+        "Danger": "Gefahr",
+        "Critical": "Kritisch",
+        "FieldHelp": "Leere Angaben nutzen SDK-Vorgaben. Schwellen beziehen sich auf Anzeigeeinheiten vor der Kurzschreibweise. Anpassungen gelten nur für das ausgewählte Feld; andere Dial-Seiten nutzen SDK-Vorgaben.",
+        "InvalidLimits": "Warnung, Gefahr und Kritisch müssen zunehmend strengere Schwellen haben. Ungültige Anpassungen werden ignoriert.",
+        "Up": "Hoch",
+        "Down": "Runter",
+        "Remove": "Entfernen"
+      },
       "Common": {
         "Binding": {
           "Keyboard": "TASTATUR",
@@ -74,9 +137,13 @@
       "ToggleAction": {
         "PageTitle": "Star Citizen Stream Deck Plugin PI - Umschalttaste",
         "ResetLabel": "Reset (s)",
-        "ResetTooltip": "Haltezeit (Sekunden), um den Zustand umzuschalten, ohne die Belegung auszuführen.",
+        "ResetTooltip": "Haltezeit (Sekunden), um den lokalen Zustand ohne Ausführen der Belegung umzuschalten. Mit Telemetrie bewirkt Halten nichts.",
         "ResetAriaLabel": "Reset-Haltezeit",
-        "ResetDefaultTitle": "Auf Standard zurücksetzen"
+        "ResetDefaultTitle": "Auf Standard zurücksetzen",
+        "TelemetryLabel": "Telemetrie-Zustand",
+        "TelemetryTooltip": "Synchronisiert den Tastenzustand mit der ausgewählten Telemetrie-Option.",
+        "TelemetryPlaceholder": "Keine (lokalen Zustand verwenden)",
+        "TelemetryNone": "Keine (lokalen Zustand verwenden)"
       },
       "DialAction": {
         "PageTitle": "Star Citizen Stream Deck Plugin PI - Adaptiver Drehregler",
@@ -91,6 +158,45 @@
         "PushHint": "Verwendet den Aktivierungsmodus der Aktion beim Drücken und Loslassen des Reglers."
       },
       "ControlPanel": {
+        "Telemetry": {
+          "Title": "Telemetrie",
+          "RetryNow": "Erneut versuchen",
+          "Help": "Die Passphrase wird aus dem Spielprofil des gewählten Kanals gelesen. Eine manuell gespeicherte Passphrase hat Vorrang. Entfernen Sie diese, um wieder das Spielprofil zu verwenden.",
+          "Channel": "Channel",
+          "Connection": "Verbindung",
+          "Actions": "Aktionen",
+          "ActionsAvailable": "Verfügbar",
+          "ActionsUnavailable": "Nicht verfügbar",
+          "ActionsHelp": "Verfügbar bedeutet, dass das Spiel Aktionen meldet. Ob sie ausgeführt werden können, hängt von der Spielversion und der aktuellen Situation ab.",
+          "Passphrase": "Passphrase",
+          "PassphraseConfigured": "Konfiguriert",
+          "PassphraseGameProfile": "Spielprofil",
+          "PassphraseManual": "Manuelle Vorgabe",
+          "PassphraseNotConfigured": "Nicht konfiguriert",
+          "SavePassphrase": "Passphrase speichern",
+          "ClearPassphrase": "Vorgabe entfernen",
+          "PassphraseApplied": "Passphrase sicher gespeichert. Telemetrie wird erneut verbunden.",
+          "PassphraseCleared": "Passphrase-Vorgabe entfernt; das Spielprofil wird verwendet, falls verfügbar.",
+          "PassphraseFailed": "Die Passphrase konnte nicht angewendet werden.",
+          "Unknown": "Unbekannt",
+          "ConnectionConnecting": "Verbinde",
+          "ConnectionConnected": "Verbunden",
+          "ConnectionDisconnected": "Nicht verbunden",
+          "ConnectionError": "Verbindungsfehler",
+          "ConnectionAuthenticationFailed": "Authentifizierung fehlgeschlagen - Passphrase prüfen",
+          "ConnectionStale": "Telemetrie eingefroren",
+          "AuthenticationHelp": "Passphrase im Spiel prüfen und erneut versuchen. Eine manuelle Vorgabe hat Vorrang vor dem Spielprofil.",
+          "InvalidPassphrase": "Höchstens 128 druckbare ASCII-Zeichen verwenden. Leerraum am Anfang und Ende wird entfernt.",
+          "LastAction": "Letzte Aktion",
+          "ActionStatusOk": "Angenommen",
+          "ActionStatusUnknown": "Nicht verfügbar oder Ergebnis unbekannt",
+          "ActionStatusUnknownAction": "Vom verbundenen Spiel nicht unterstützt",
+          "ActionStatusMapInactive": "Im aktuellen Spielkontext nicht verfügbar",
+          "ActionStatusRateLimited": "Anfragelimit erreicht - vor erneutem Drücken warten",
+          "ActionStatusFailed": "Das Spiel konnte die Aktion nicht ausführen",
+          "ActionStatusHoldNotAllowed": "Diese Aktion kann nicht gehalten werden",
+          "ActionStatusFiltered": "Vom Spiel blockiert"
+        },
         "PageTitle": "Star Citizen Stream Deck Plugin PI - Steuerpanel",
         "Title": "Steuerpanel",
         "ThemeLabel": "Design:",
