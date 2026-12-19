@@ -4,16 +4,58 @@
 
 | Position  | Meaning                                            | Example / Usage                                                                                                                          |
 | --------- | -------------------------------------------------- |------------------------------------------------------------------------------------------------------------------------------------------|
-| **MAJOR** | Major version / breaking change in behavior        | `1.0.0.0` = First stable, feature-complete release for the planned scope.                                                                |
+| **MAJOR** | Major product milestone or breaking change in behavior | `1.0.0.0` = First stable, feature-complete release for the planned scope; a later major version may also mark a significant product milestone. |
 | **MINOR** | Big user-facing release / new feature line         | `0.1.0.0` = New features, UX overhauls, or major internal changes that affect users. Breaking changes will be called out with a warning. |
 | **PATCH** | Smaller compatible improvements + bug fixes        | `0.0.1.0` = Small UX improvements and bug fixes. Existing settings shouldn't be affected.                                                |
 | **BUILD** | Internal-only / no user-visible changes            | `0.0.0.1` = Code cleanup, refactors, tests without functional changes.                                                                   |
 
 Notes:
 - Versions below `1.0.0.0` are pre-release.
+- A tag with a prerelease suffix, such as `v2.0.0.0-rc.1`, creates a GitHub prerelease.
+  Stream Deck receives the numeric version (`2.0.0.0`), so each subsequent update,
+  including the final release, needs a higher numeric version for automatic upgrades.
 - If a release resets settings or requires manual steps, it will be explicitly highlighted.
 
 ---
+
+## v2.0.0.0 - Major Release
+
+### Controls and Displays
+
+- Added `Telemetry Action` for one-shot game actions, including emotes, without keybindings. Its searchable picker shows game support.
+- Adaptive Keys now prefer telemetry for supported single-press actions, controlled by one default-on setting in the Control Panel. Each key's Property Inspector shows the route; other bindings retain their activation modes.
+- Added `Telemetry Stat` and `Telemetry Toggle`. Existing `Toggle Key` can also display telemetry state while executing its keybinding.
+- Added `Telemetry Dial` for Stream Deck+ with up to 16 ordered pages, detail views, and optional mapped toggle and cycle actions.
+- Added schema-aware units, percentages, enum labels, derived readings, lifecycle events, revision-aware contracts, and game diagnostics.
+- Added field-scoped precision, scaling, units, number formats, compact text, and warning thresholds. Saved model-path selections retain their value formatting.
+- Generalized telemetry labels, dial captions, and long-text wrapping across readings, including jurisdiction and contract displays.
+- Added optional instrument panels with toggle states, range-based progress bars, and severity colors. Custom images and native key-title settings take precedence.
+- Expanded action mappings and cycle selections; older keybinding caches rebuild automatically.
+
+### Setup and Customization
+
+- Added Control Panel feedback for connection, authentication, action support, and request results, with manual retry.
+- Added game-profile passphrase detection and a masked Control Panel input for encrypted per-channel overrides. The active channel follows a configured running game automatically.
+- Improved Property Inspector dropdown layout, wrapped picker labels, field controls, and dial-page styling.
+- Applied the selected theme across all Property Inspectors and added Crimson Corsair.
+
+### Reliability
+
+- Fixed saved dial actions, toggle reset duration, and asynchronous Property Inspector initialization. Late settings loads no longer overwrite newer edits.
+- Serialized plugin-state updates and resets so concurrent settings changes no longer overwrite one another.
+- Consolidated file-picker behavior and removed timing-based settings suppression, preserving both root-container and legacy element-ID wiring.
+- Kept the chosen input route until release; attempted telemetry requests never fall back to keybindings.
+- Added frozen-stream detection and clearer distinction between authentication failures, disconnects, unavailable readings, and unsupported actions.
+- Cleared stale readings and action availability when telemetry expired, disconnected, or switched session; preserved telemetry watchers across channel and passphrase changes.
+- Serialized passphrase updates and coalesced duplicate action requests while respecting game rate limits. Actions are not automatically retried.
+
+### Release and Development
+
+- Added validated four-part release tags with optional prerelease suffixes. GitHub prereleases retain numeric .NET and Stream Deck versions.
+- Integrated the published `ROBdk97.ScLocalTelemetry` SDK and documented builds that do not require a sibling checkout.
+- Updated setup, credential, control-selection, troubleshooting, and contributor guidance.
+- Added loopback gRPC integration tests and capture/replay tests using synthetic telemetry frames in memory.
+- Added regressions for concurrent state changes and asynchronous Property Inspector settings loading, covering source and generated JavaScript.
 
 ## v1.2.6.0 - Patch Release
 

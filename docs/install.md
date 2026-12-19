@@ -58,6 +58,7 @@ After adding the `Control Panel` action to a key, you can:
 2. Set a custom `Data.p4k` override for `LIVE`, `HOTFIX`, `PTU`, `EPTU`, or `TECH-PREVIEW`.
 3. Select a theme.
 4. Choose the plugin language automatically or override it manually.
+5. Set the global telemetry preference, check connection status, and manage per-channel passphrase overrides. See [Telemetry setup](usage.md#telemetry).
 
 ## Supported plugin languages
 
