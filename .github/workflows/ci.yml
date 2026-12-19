@@ -27,5 +27,9 @@ jobs:
             -   name: Test
                 run: dotnet test Tests/Tests.csproj -c Release --no-build
 
+            -   name: Test release tag parsing
+                shell: pwsh
+                run: .\Tests\Release\release-version.test.ps1
+
             -   name: Ensure generated assets committed
                 run: git diff --exit-code
