@@ -29,6 +29,9 @@ public sealed record PluginState(
     PluginLocaleSettings? PluginLocale = null
 )
 {
+    [JsonProperty("preferTelemetry")]
+    public bool PreferTelemetry { get; init; } = true;
+
     private static readonly JsonSerializerSettings s_loadSettings = new() { Converters = { new StringEnumConverter() } };
 
     private static readonly JsonSerializerSettings s_saveSettings = new()

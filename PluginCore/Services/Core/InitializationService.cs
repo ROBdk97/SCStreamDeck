@@ -158,7 +158,7 @@ public sealed class InitializationService : IDisposable
         }
 
         // Full reset: delete state (including custom overrides and theme selection) and generated keybindings.
-        _stateService.DeleteStateFile();
+        await _stateService.DeleteStateFileAsync(cancellationToken).ConfigureAwait(false);
         _installLocator.InvalidateCache();
 
         bool anyDeleted = _keybindingsJsonCache.TryDeleteAll();

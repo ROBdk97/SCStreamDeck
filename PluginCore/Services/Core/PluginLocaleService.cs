@@ -1,5 +1,5 @@
-using SCStreamDeck.Models;
 using System.Globalization;
+using SCStreamDeck.Models;
 
 namespace SCStreamDeck.Services.Core;
 
@@ -24,19 +24,24 @@ public sealed class PluginLocaleService(StateService stateService)
 
     public async Task<PluginLocaleResolution> GetCurrentAsync(CancellationToken cancellationToken = default)
     {
-        PluginState? currentState = await _stateService.LoadStateAsync(cancellationToken).ConfigureAwait(false);
-        PluginLocaleSettings settings = (currentState?.PluginLocale ?? PluginLocaleSettings.Default).Normalize();
         string? detectedLocale = DetectCurrentLocale();
+        PluginState? state = await _stateService.MutateStateAsync(
+            currentState =>
+            {
+                PluginLocaleSettings settings =
+                    (currentState.PluginLocale ?? PluginLocaleSettings.Default).Normalize();
+                if (detectedLocale == null ||
+                    string.Equals(settings.LastDetected, detectedLocale, StringComparison.Ordinal))
+                {
+                    return currentState;
+                }
 
-        if (currentState != null &&
-            detectedLocale != null &&
-            !string.Equals(settings.LastDetected, detectedLocale, StringComparison.Ordinal))
-        {
-            PluginLocaleSettings updatedSettings = settings with { LastDetected = detectedLocale };
-            await _stateService.SaveStateAsync(currentState.WithPluginLocale(updatedSettings), cancellationToken)
-                .ConfigureAwait(false);
-            settings = updatedSettings;
-        }
+                return currentState.WithPluginLocale(settings with { LastDetected = detectedLocale });
+            },
+            false,
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+        PluginLocaleSettings settings =
+            (state?.PluginLocale ?? PluginLocaleSettings.Default).Normalize();
 
         return Resolve(settings, detectedLocale);
     }
@@ -46,23 +51,29 @@ public sealed class PluginLocaleService(StateService stateService)
         string? overrideLocale,
         CancellationToken cancellationToken = default)
     {
-        PluginState currentState = await LoadOrCreateStateAsync(cancellationToken).ConfigureAwait(false);
-        PluginLocaleSettings currentSettings = currentState.PluginLocale ?? PluginLocaleSettings.Default;
+        bool changed = false;
+        await _stateService.MutateStateAsync(
+            currentState =>
+            {
+                PluginLocaleSettings currentSettings =
+                    (currentState.PluginLocale ?? PluginLocaleSettings.Default).Normalize();
+                PluginLocaleSettings updatedSettings = new(
+                    mode ?? PluginLocaleSettings.AutoMode,
+                    overrideLocale,
+                    currentSettings.LastDetected);
+                updatedSettings = updatedSettings.Normalize();
+                changed = updatedSettings != currentSettings;
+                return changed ? currentState.WithPluginLocale(updatedSettings) : currentState;
+            },
+            true,
+            saveUnchangedIfMissing: false,
+            cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        PluginLocaleSettings updatedSettings = new(
-            mode ?? PluginLocaleSettings.AutoMode,
-            overrideLocale,
-            currentSettings.LastDetected);
-
-        updatedSettings = updatedSettings.Normalize();
-
-        if (updatedSettings == currentSettings)
+        if (!changed)
         {
             return;
         }
 
-        await _stateService.SaveStateAsync(currentState.WithPluginLocale(updatedSettings), cancellationToken)
-            .ConfigureAwait(false);
         LocaleChanged?.Invoke();
     }
 
@@ -84,12 +95,6 @@ public sealed class PluginLocaleService(StateService stateService)
         }
 
         return normalizedDetectedLocale ?? normalizedSettings.LastDetected ?? PluginLocaleSettings.DefaultLocale;
-    }
-
-    private async Task<PluginState> LoadOrCreateStateAsync(CancellationToken cancellationToken)
-    {
-        PluginState? currentState = await _stateService.LoadStateAsync(cancellationToken).ConfigureAwait(false);
-        return currentState ?? PluginState.CreateDefault();
     }
 
     private static string? TryNormalizeCulture(CultureInfo cultureInfo)
