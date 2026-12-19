@@ -8,8 +8,13 @@
   const SCPI = root.SCPI = root.SCPI || {};
   const THEME_STORAGE_KEY = 'scsd.selectedTheme';
 
+  function isThemeFile(themeFile) {
+    return typeof themeFile === 'string' && themeFile.toLowerCase().endsWith('.css') &&
+      !themeFile.includes('/') && !themeFile.includes('\\');
+  }
+
   function applyTheme(themeFile, linkEl) {
-    if (!themeFile || typeof themeFile !== 'string') {
+    if (!isThemeFile(themeFile)) {
       return;
     }
 
@@ -23,6 +28,12 @@
       // Ignore storage errors.
     }
   }
+
+  SCPI.bus?.on?.((payload) => {
+    if (isThemeFile(payload?.selectedTheme)) {
+      applyTheme(payload.selectedTheme, document.getElementById('pi-theme-styles'));
+    }
+  });
 
   function initThemeDropdown(options = {}) {
     const rootId = options.rootId || 'themeDropdown';

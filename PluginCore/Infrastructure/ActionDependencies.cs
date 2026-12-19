@@ -16,7 +16,9 @@ internal static class ActionDependencies
         ServiceLocator.GetService<InitializationService>(),
         ServiceLocator.GetService<KeybindingService>(),
         ServiceLocator.GetService<AudioPlayerService>(),
-        ServiceLocator.GetService<PluginLocaleService>());
+        ServiceLocator.GetService<PluginLocaleService>(),
+        ServiceLocator.GetService<StateService>(),
+        ServiceLocator.GetService<ThemeService>());
 
     public static ControlPanelKeyDependencies ForControlPanelKey() => new(
         ServiceLocator.GetService<InitializationService>(),
@@ -30,7 +32,9 @@ internal sealed record SCActionBaseDependencies(
     InitializationService InitializationService,
     KeybindingService KeybindingService,
     AudioPlayerService AudioPlayerService,
-    PluginLocaleService PluginLocaleService);
+    PluginLocaleService PluginLocaleService,
+    StateService StateService,
+    ThemeService ThemeService);
 
 internal sealed class ControlPanelKeyDependencies
 {
