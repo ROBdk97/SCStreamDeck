@@ -47,6 +47,8 @@ public abstract class SCActionBase : KeypadBase
         KeybindingService = deps.KeybindingService;
         AudioPlayerService = deps.AudioPlayerService;
         PluginLocaleService = deps.PluginLocaleService;
+        StateService = deps.StateService;
+        ThemeService = deps.ThemeService;
 
         InitializationService.KeybindingsStateChanged += OnKeybindingsStateChanged;
         PluginLocaleService.LocaleChanged += OnPluginLocaleChanged;
@@ -103,6 +105,8 @@ public abstract class SCActionBase : KeypadBase
     private InitializationService InitializationService { get; }
     private AudioPlayerService AudioPlayerService { get; }
     private PluginLocaleService PluginLocaleService { get; }
+    private StateService StateService { get; }
+    private ThemeService ThemeService { get; }
     protected KeybindingService KeybindingService { get; }
 
     protected bool CanExecuteBindings =>
@@ -124,13 +128,16 @@ public abstract class SCActionBase : KeypadBase
     private async Task SendPropertyInspectorUpdateAsync()
     {
         PluginLocaleResolution pluginLocale = await GetPluginLocaleResolutionAsync().ConfigureAwait(false);
+        string selectedTheme = "default.css";
 
         try
         {
+            selectedTheme = await ThemePayloadBuilder.GetSelectedThemeAsync(StateService, ThemeService)
+                .ConfigureAwait(false);
             if (!InitializationService.KeybindingsJsonExists() || !KeybindingService.IsLoaded)
             {
                 await Connection.SendToPropertyInspectorAsync(
-                        PropertyInspectorPayloadBuilder.BuildFunctionsPayload(false, [], pluginLocale))
+                        PropertyInspectorPayloadBuilder.BuildFunctionsPayload(false, [], pluginLocale, selectedTheme))
                     .ConfigureAwait(false);
 
                 return;
@@ -141,7 +148,7 @@ public abstract class SCActionBase : KeypadBase
             JArray groups = FunctionsPayloadBuilder.BuildGroupedFunctionsPayload(allActions, hkl);
 
             await Connection.SendToPropertyInspectorAsync(
-                    PropertyInspectorPayloadBuilder.BuildFunctionsPayload(true, groups, pluginLocale))
+                    PropertyInspectorPayloadBuilder.BuildFunctionsPayload(true, groups, pluginLocale, selectedTheme))
                 .ConfigureAwait(false);
         }
         catch (Exception ex)
@@ -151,7 +158,8 @@ public abstract class SCActionBase : KeypadBase
                     PropertyInspectorPayloadBuilder.BuildFunctionsPayload(
                         false,
                         [],
-                        PluginLocaleResolution.Default))
+                        PluginLocaleResolution.Default,
+                        selectedTheme))
                 .ConfigureAwait(false);
         }
     }

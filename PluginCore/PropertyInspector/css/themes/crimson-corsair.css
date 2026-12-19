@@ -1,0 +1,14 @@
+:root {
+  --theme-accent-rgb: 220, 38, 55;
+  --theme-accent-hi-rgb: 255, 112, 125;
+
+  --theme-surface-0-rgb: 22, 10, 13;
+  --theme-surface-1-rgb: 17, 8, 10;
+  --theme-surface-2-rgb: 39, 17, 21;
+
+  --theme-border-rgb: 86, 34, 42;
+
+  --color-text-primary: rgba(255, 244, 245, 1);
+  --color-text-secondary: rgba(245, 205, 210, 1);
+  --color-text-tertiary: rgba(190, 145, 152, 1);
+}

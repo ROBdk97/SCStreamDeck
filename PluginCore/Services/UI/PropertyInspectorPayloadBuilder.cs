@@ -8,7 +8,8 @@ internal static class PropertyInspectorPayloadBuilder
     public static JObject BuildFunctionsPayload(
         bool functionsLoaded,
         JArray functions,
-        PluginLocaleResolution? pluginLocale)
+        PluginLocaleResolution? pluginLocale,
+        string selectedTheme)
     {
         ArgumentNullException.ThrowIfNull(functions);
 
@@ -16,6 +17,7 @@ internal static class PropertyInspectorPayloadBuilder
         {
             ["functionsLoaded"] = functionsLoaded,
             ["functions"] = functions,
+            ["selectedTheme"] = selectedTheme,
             ["pluginLocale"] = BuildPluginLocalePayload(pluginLocale ?? PluginLocaleResolution.Default)
         };
     }
