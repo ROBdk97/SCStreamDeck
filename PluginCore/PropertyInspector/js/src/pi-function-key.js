@@ -40,6 +40,8 @@
    * @type {Array}
    */
   let allOptions = [];
+  let detailOptions = [];
+  let functionsLoaded = false;
 
   /**
    * Currently selected function value
@@ -63,6 +65,13 @@
       selectFunctionByValue(currentFunctionValue);
     }
   );
+  const functionClear = document.getElementById('functionClear');
+  functionClear?.addEventListener('click', () => {
+    functionRevision++;
+    currentFunctionValue = '';
+    selectFunctionByValue('');
+    setFunctionSetting(null);
+  });
 
   let telemetrySelection = '';
   let telemetrySelectionRevision = 0;
@@ -81,6 +90,13 @@
     getText: item => String(item?.text ?? ''),
     getValue: item => String(item?.value ?? ''),
     getGroup: item => String(item?.group ?? ''),
+    onClear: () => {
+      telemetrySelectionRevision++;
+      telemetrySelection = '';
+      telemetryDropdown?.setSelectedValue?.('');
+      setTelemetrySelection('');
+      updateToggleSummary();
+    },
     onSelect: item => {
       telemetrySelectionRevision++;
       telemetrySelection = String(item?.value || '');
@@ -167,6 +183,14 @@
     getText: item => String(item?.text ?? ''),
     getValue: item => String(item?.value ?? ''),
     getGroup: item => String(item?.group ?? ''),
+    onClear: () => {
+      directInputEdited = false;
+      directRevision++;
+      directSelection = '';
+      directDropdown?.setSelectedValue?.('');
+      setDirectSelection('');
+      updateExecutionMode();
+    },
     onSelect: item => {
       directInputEdited = false;
       directRevision++;
@@ -372,6 +396,9 @@
   function populateFunctionsDropdown(functionsData) {
     // Flatten data for easier searching
     allOptions = flattenFunctionsData(functionsData);
+    detailOptions = SCPI?.functionPicker?.flattenFunctionsData?.(functionsData, {
+      requireToggleCandidates: globalThis.SCPI_REQUIRE_TOGGLE_CANDIDATES === true
+    }) || [];
     functionDropdown?.setItems?.(allOptions);
     functionDropdown?.setSelectedValue?.(currentFunctionValue, {rerender: false});
 
@@ -394,6 +421,8 @@
 
     functionRevision++;
     currentFunctionValue = opt.value;
+    if (functionClear) functionClear.disabled = !currentFunctionValue;
+    updateBindingIssue();
     updateExecutionMode();
     functionDropdown?.setSelectedValue?.(opt.value, {rerender: true});
     updateFunctionDetails(opt);
@@ -408,10 +437,12 @@
    * @param {string} value - The function value to select
    */
   function selectFunctionByValue(value) {
+    if (functionClear) functionClear.disabled = !value;
+    updateBindingIssue();
     const opt = allOptions.find(o => o.value === value || o.legacyValue === value);
     if (!opt) {
       functionDropdown?.setSelectedValue?.(value, {rerender: false});
-      updateFunctionDetails(null);
+      updateFunctionDetails(detailOptions.find(o => o.value === value || o.legacyValue === value) || null);
       updateExecutionMode();
       return;
     }
@@ -427,6 +458,11 @@
     return allOptions.find((entry) => entry.value === currentFunctionValue || entry.legacyValue === currentFunctionValue) || null;
   }
 
+  function updateBindingIssue() {
+    const option = detailOptions.find(o => o.value === currentFunctionValue || o.legacyValue === currentFunctionValue);
+    SCPI?.functionPicker?.updateBindingIssue?.(
+      document.getElementById('functionBindingIssue'), currentFunctionValue, option, functionsLoaded);
+  }
   // #endregion
 
   // #region Details Rendering
@@ -501,13 +537,17 @@
     const loaded = payload?.functionsLoaded;
 
     if (loaded === true) {
+      functionsLoaded = true;
       functionDropdown?.setLoading?.(false);
       document.getElementById('functionDropdown')?.classList.remove('pi-dropdown--error');
       populateFunctionsDropdown(payload.functions || []);
     }
 
     if (loaded === false) {
+      functionsLoaded = false;
       allOptions = [];
+      detailOptions = [];
+      updateBindingIssue();
       updateExecutionMode();
       document.getElementById('functionDropdown')?.classList.add('pi-dropdown--error');
       functionDropdown?.setLoading?.(true, {
@@ -520,8 +560,10 @@
   });
 
   SCPI?.i18n?.onChange?.(() => {
+    updateBindingIssue();
     refreshDirectActions({preserveInput: true});
-    updateFunctionDetails(getSelectedOption());
+    updateFunctionDetails(getSelectedOption() ||
+      detailOptions.find(o => o.value === currentFunctionValue || o.legacyValue === currentFunctionValue));
     updateExecutionMode();
     updateToggleSummary();
   });

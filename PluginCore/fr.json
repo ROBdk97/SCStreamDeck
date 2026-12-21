@@ -193,6 +193,7 @@
           "NoDescription": "Aucune description disponible."
         },
         "Dropdown": {
+          "ClearSelection": "Effacer la sélection",
           "NoItemsFound": "Aucun élément trouvé",
           "NoMatchingFunctionsFound": "Aucune fonction correspondante trouvée",
           "NoThemesFound": "Aucun thème trouvé",
@@ -234,8 +235,35 @@
         "DirectToggle": "Utiliser l'action de télémétrie directe",
         "DirectToggleHelp": "Envoie le commutateur de télémétrie à l'appui au lieu du raccourci configuré, sans recours au clavier. La réinitialisation ne s'applique pas."
       },
+      "BindingHealth": {
+        "StatusTitle": "État des affectations",
+        "StatusHelp": "L'état du fichier correspond à la dernière extraction et ne confirme pas que ses affectations ont été appliquées.",
+        "Channel": "Canal des affectations",
+        "File": "Fichier d'affectations utilisateur",
+        "Refreshed": "Dernière extraction",
+        "FileFound": "Trouvé à l'extraction",
+        "FileNotFound": "Introuvable à l'extraction",
+        "Clear": "Effacer l'affectation",
+        "Unbound": "Aucune touche clavier ou souris affectée. Une action directe de télémétrie peut toutefois fonctionner.",
+        "AxisOnly": "Il s'agit d'un axe de souris, pas d'un bouton. Utilisez le mode axe de souris de la molette adaptative.",
+        "ControllerOnly": "Le plugin ne peut pas envoyer d'affectations de joystick ou de manette. Une action directe de télémétrie peut toutefois fonctionner.",
+        "Missing": "Cette affectation n'est plus disponible pour ce contrôle.",
+        "InactiveAxis": "Cet axe n'est pas actif dans les affectations actuelles."
+      },
       "DialAction": {
+        "DialMode": "Mode du cadran",
+        "TelemetryMode": "Cadran télémétrique",
+        "DialModeHelp": "Les fonctions et l'axe de souris peuvent aussi afficher une valeur de télémétrie. Le cadran télémétrique utilise la rotation, la pression et le toucher pour naviguer entre les pages et exécuter des actions facultatives.",
         "PageTitle": "Star Citizen Stream Deck Plugin PI - Molette adaptative",
+        "RotationMode": "Mode de rotation",
+        "ButtonMode": "Fonctions",
+        "AxisMode": "Axe de souris",
+        "AxisLabel": "Axe de souris",
+        "AxisPlaceholder": "Sélectionner un axe...",
+        "AxisUnavailable": "L'affectation sélectionnée est inactive ou non prise en charge. Choisissez une affectation disponible.",
+        "AxisHelp": "Choisissez une fonction liée à un axe de souris ou à un cran de molette, avec ou sans touches du clavier. Le cran de molette s'inverse lorsque la molette tourne dans l'autre sens. Les affectations inactives ou non prises en charge ne sont pas sélectionnables. D'autres fonctions liées à la même entrée peuvent également réagir.",
+        "AxisSensitivity": "Sensibilité",
+        "ReverseAxis": "Inverser le sens",
         "RotateLeftLabel": "Rotation à gauche",
         "RotateLeftPlaceholder": "Sélectionner la fonction de rotation à gauche...",
         "RotateLeftHint": "Exécutée une fois pour chaque cran lorsque la molette tourne à gauche.",
@@ -249,12 +277,13 @@
         "TelemetryDialMode": "Utiliser le mode de cadran télémétrique",
         "TelemetryDialModeHelp": "Affiche des pages de télémétrie et utilise rotation, pression et toucher pour naviguer et lancer les actions de télémétrie facultatives à la place des raccourcis.",
         "TouchZones": "Zones tactiles indépendantes",
-        "EnableTouchZones": "Utiliser des fonctions tactiles séparées",
-        "TouchZonesHelp": "Divise la zone tactile de cette molette en gauche, centre et droite. Chaque appui envoie une pression clavier ou souris. Les zones vides restent inactives. Désactivé, le toucher utilise la fonction d'appui habituelle.",
+        "EnableTouchZones": "Activer les zones tactiles",
+        "TouchZonesHelp": "En mode Fonctions, les zones gauche, centrale et droite utilisent les affectations de rotation gauche, pression et rotation droite. Une sélection remplace la zone correspondante ; l'effacer rétablit l'affectation. Une affectation vide ne fait rien. En mode Axe de souris, les zones vides sont inactives. Si les zones tactiles sont désactivées, le toucher utilise la pression. Chaque toucher envoie un appui clavier ou souris.",
+        "TouchOverridePlaceholder": "Remplacement tactile facultatif...",
         "TouchLeft": "Toucher à gauche",
         "TouchMiddle": "Toucher au centre",
         "TouchRight": "Toucher à droite",
-        "ClearTouch": "Effacer"
+        "ClearTouch": "Effacer le remplacement"
       },
       "ControlPanel": {
         "AgentExport": {
@@ -269,7 +298,7 @@
         },
         "Migration": {
           "Title": "Profils et journaux",
-          "Help": "Convertit les anciennes actions jarex985 et les actions statiques mhwlng correspondantes dans tous les profils. Les autres actions restent inchangées. Quittez Stream Deck lorsque demandé ; des sauvegardes sont créées avant la conversion.",
+          "Help": "Convertit les anciennes actions jarex985 et les boutons statiques et dials mhwlng pris en charge. Les dials convertis utilisent le comportement Adaptive Dial : une pression par cran, le mode d'activation du jeu pour l'appui et l'affectation tactile courte également pour un toucher long. Les dials avec appui tactile long, délai tactile personnalisé ou sans affectation tactile restent inchangés. Sauvegardez vos profils et quittez Stream Deck lorsque demandé.",
           "Button": "Convertir les anciens profils",
           "StatNothingFound": "Aucune action de profil prise en charge à mettre à jour.",
           "StatHelperTitle": "Mettre à jour les actions des profils",
@@ -282,7 +311,7 @@
           },
           "OpenFolder": "Ouvrir le dossier du plugin",
           "Scanning": "Analyse des profils...",
-          "Confirm": "{count} profils trouvés. Pour créer une sauvegarde exportée, utilisez d'abord dans Stream Deck Paramètres > Profils > sélectionner l'appareil > clic droit sur chaque profil > Exporter. Double-cliquez plus tard sur le fichier exporté pour l'importer.\n\nUne sauvegarde automatique est également créée. Continuer ?",
+          "Confirm": "{count} profils trouvés. Pour créer une sauvegarde exportée, utilisez d'abord dans Stream Deck Paramètres > Profils > sélectionner l'appareil > clic droit sur chaque profil > Exporter. Double-cliquez plus tard sur le fichier exporté pour l'importer.\n\nLes dials mhwlng convertis envoient un appui par cran au lieu de maintenir la touche, utilisent le mode d'activation du jeu pour la pression et la durée tactile d'Adaptive Dial. Un toucher long déclenche aussi l'affectation tactile courte. Les dials avec toucher long affecté, délai personnalisé ou sans affectation tactile restent inchangés.\n\nUne sauvegarde automatique est également créée. Continuer ?",
           "NothingFound": "Aucun ancien profil trouvé.",
           "Skipped": "{count} actions non prises en charge, non configurées ou indisponibles restent inchangées.",
           "Started": "Suivez les instructions de la fenêtre de conversion.",

@@ -32,6 +32,15 @@
       placeholderKey: 'PropertyInspector.DialAction.PushPlaceholder',
       placeholderFallback: 'Select push function...',
       idPrefix: 'press'
+    },
+    {
+      rootId: 'axisDropdown',
+      settingsKey: 'axisFunction',
+      slotLabelKey: 'PropertyInspector.DialAction.AxisLabel',
+      slotLabelFallback: 'Mouse axis',
+      placeholderKey: 'PropertyInspector.DialAction.AxisPlaceholder',
+      placeholderFallback: 'Select an axis...',
+      idPrefix: 'axis'
     }
   ];
 
@@ -40,12 +49,16 @@
     slotConfigs.push({
       rootId: `${name}Dropdown`, settingsKey: `${name}Function`,
       slotLabelKey: `PropertyInspector.DialAction.${name[0].toUpperCase()}${name.slice(1)}`,
-      slotLabelFallback: label, placeholderKey: 'PropertyInspector.FunctionAction.SearchPlaceholder',
-      placeholderFallback: 'Search functions...', idPrefix: name
+      slotLabelFallback: label, placeholderKey: 'PropertyInspector.DialAction.TouchOverridePlaceholder',
+      placeholderFallback: 'Optional touch override...', idPrefix: name
     });
   }
 
   let allOptions = [];
+  let detailOptions = [];
+  let axisOptions = [];
+  let functionsLoaded = false;
+  const optionsForSlot = slot => slot.settingsKey === 'axisFunction' ? axisOptions : allOptions;
 
   const slotStates = slotConfigs.map((config) => {
     const dropdown = SCPI?.ui?.dropdown?.initDropdown?.({
@@ -100,6 +113,92 @@
   });
 
   const showTouchTextToggle = document.getElementById('showTouchTextToggle');
+  const axisModeInput = document.getElementById('axisMode');
+  const sensitivityInput = document.getElementById('axisSensitivity');
+  const sensitivityValue = document.getElementById('axisSensitivityValue');
+  const reverseInput = document.getElementById('reverseAxis');
+  let axisModeEnabled = false;
+  let telemetryModeEnabled = false;
+  let onModeSelected = null;
+  function renderDialMode() {
+    if (axisModeInput) axisModeInput.value = telemetryModeEnabled ? 'telemetry' : axisModeEnabled ? 'axis' : 'buttons';
+    for (const id of ['axisInputs', 'summaryAxisRow']) {
+      const element = document.getElementById(id);
+      if (element) element.hidden = telemetryModeEnabled || !axisModeEnabled;
+    }
+    for (const id of ['rotateLeftInputs', 'rotateRightInputs', 'summaryLeftRow', 'summaryRightRow']) {
+      const element = document.getElementById(id);
+      if (element) element.hidden = telemetryModeEnabled || axisModeEnabled;
+    }
+    for (const id of ['dialBindings', 'touchZonesSection', 'touchTextSection', 'dialSoundSection', 'summaryPushRow']) {
+      const element = document.getElementById(id);
+      if (element) element.hidden = telemetryModeEnabled;
+    }
+  }
+  if (SCPI) {
+    SCPI.dialAction = {
+      setTelemetryMode(enabled) {
+        telemetryModeEnabled = enabled === true;
+        renderDialMode();
+      },
+      setModeSelectionHandler(handler) {
+        onModeSelected = handler;
+      }
+    };
+  }
+  function bindAxisSetting(key, apply, read) {
+    let revision = 0;
+    const [get, set] = globalThis.SDPIComponents.useSettings(key, value => {
+      revision++;
+      apply(value);
+    });
+    const input = document.getElementById(key);
+    input?.addEventListener('change', () => {
+      revision++;
+      const value = read(input);
+      apply(value);
+      set(value);
+    });
+    return async () => {
+      const before = revision;
+      const value = await get();
+      if (revision === before) apply(value);
+    };
+  }
+  let axisModeRevision = 0;
+  const [getAxisMode, setAxisMode] = globalThis.SDPIComponents.useSettings('axisMode', value => {
+    axisModeRevision++;
+    axisModeEnabled = value === true;
+    renderDialMode();
+  });
+  axisModeInput?.addEventListener('change', () => {
+    const mode = axisModeInput.value;
+    if (mode !== 'telemetry') {
+      axisModeRevision++;
+      axisModeEnabled = mode === 'axis';
+      if (!telemetryModeEnabled) renderDialMode();
+      setAxisMode(axisModeEnabled);
+    }
+    onModeSelected?.(mode);
+  });
+  async function loadAxisMode() {
+    const revision = axisModeRevision;
+    const value = await getAxisMode();
+    if (axisModeRevision !== revision) return;
+    axisModeEnabled = value === true;
+    renderDialMode();
+  }
+  function renderSensitivity(value) {
+    const number = Number(value);
+    const sensitivity = Number.isFinite(number) ? Math.min(5, Math.max(1, Math.round(number))) : 1;
+    if (sensitivityInput) sensitivityInput.value = String(sensitivity);
+    if (sensitivityValue) sensitivityValue.textContent = `${sensitivity}×`;
+  }
+  const loadSensitivity = bindAxisSetting('axisSensitivity', renderSensitivity, input => Number(input.value));
+  sensitivityInput?.addEventListener('input', () => renderSensitivity(sensitivityInput.value));
+  const loadReverse = bindAxisSetting('reverseAxis', value => {
+    if (reverseInput) reverseInput.checked = value === true;
+  }, input => input.checked);
   const touchFunctionsToggle = document.getElementById('touchFunctionsEnabled');
   let touchFunctionsRevision = 0;
   const [getTouchFunctions, setTouchFunctions] = touchFunctionsToggle
@@ -111,7 +210,7 @@
     touchFunctionsRevision++;
     setTouchFunctions(touchFunctionsToggle.checked);
   });
-  for (const name of ['touchLeft', 'touchMiddle', 'touchRight']) {
+  for (const name of ['rotateLeft', 'rotateRight', 'press', 'axis', 'touchLeft', 'touchMiddle', 'touchRight']) {
     document.getElementById(`${name}Clear`)?.addEventListener('click', () => {
       const slot = slotStates.find(item => item.settingsKey === `${name}Function`);
       if (!slot) return;
@@ -166,11 +265,13 @@
     });
   }
 
-  function populateFunctionsDropdowns(functionsData) {
+  function populateFunctionsDropdowns(functionsData, axes) {
     allOptions = flattenFunctionsData(functionsData);
+    detailOptions = SCPI?.functionPicker?.flattenFunctionsData?.(functionsData) || [];
+    axisOptions = flattenFunctionsData(axes);
 
     slotStates.forEach((slot) => {
-      slot.dropdown?.setItems?.(allOptions);
+      slot.dropdown?.setItems?.(optionsForSlot(slot));
       slot.dropdown?.setSelectedValue?.(slot.currentValue, { rerender: false });
 
       if (slot.currentValue) {
@@ -187,12 +288,22 @@
 
     slot.revision++;
     slot.currentValue = String(value || '');
+    const clear = document.getElementById(`${slot.idPrefix}Clear`);
+    if (clear) clear.disabled = !slot.currentValue;
+    updateBindingIssue(slot);
     slot.dropdown?.setSelectedValue?.(slot.currentValue, { rerender: false });
 
-    const opt = allOptions.find((entry) => entry.value === slot.currentValue || entry.legacyValue === slot.currentValue);
-    updateSummary(slot, opt);
+    const opt = optionsForSlot(slot).find((entry) => entry.value === slot.currentValue || entry.legacyValue === slot.currentValue);
+    if (settingsKey === 'axisFunction') {
+      const warning = document.getElementById('axisUnavailable');
+      if (warning) warning.hidden = !functionsLoaded || !slot.currentValue || (!!opt && !opt.disabled);
+    }
+    const detail = opt || (settingsKey !== 'axisFunction'
+      ? detailOptions.find(entry => entry.value === slot.currentValue || entry.legacyValue === slot.currentValue)
+      : null);
+    updateSummary(slot, detail);
     if (!opt) {
-      updateFunctionDetails(slot, null);
+      updateFunctionDetails(slot, detail);
       return;
     }
 
@@ -210,7 +321,14 @@
 
     slot.revision++;
     slot.currentValue = opt.value;
+    const clear = document.getElementById(`${slot.idPrefix}Clear`);
+    if (clear) clear.disabled = !slot.currentValue;
+    updateBindingIssue(slot);
     slot.dropdown?.setSelectedValue?.(opt.value, { rerender: true });
+    if (settingsKey === 'axisFunction') {
+      const warning = document.getElementById('axisUnavailable');
+      if (warning) warning.hidden = !opt.disabled;
+    }
     updateFunctionDetails(slot, opt);
     updateSummary(slot, opt);
 
@@ -221,8 +339,15 @@
 
   function updateSummary(slot, opt) {
     const target = document.getElementById(`summary-${slot.idPrefix}`);
-    if (target) target.textContent = opt?.details?.label || opt?.text || slot.currentValue ||
+    if (target) target.textContent = (slot.idPrefix === 'axis' ? opt?.text : opt?.details?.label) || opt?.text || slot.currentValue ||
       SCPI?.i18n?.t?.('PropertyInspector.Common.Overview.NotSelected', 'Not selected') || 'Not selected';
+  }
+
+  function updateBindingIssue(slot) {
+    if (slot.idPrefix === 'axis') return;
+    const option = detailOptions.find(o => o.value === slot.currentValue || o.legacyValue === slot.currentValue);
+    SCPI?.functionPicker?.updateBindingIssue?.(
+      document.getElementById(`${slot.idPrefix}BindingIssue`), slot.currentValue, option, functionsLoaded);
   }
 
   function updateFunctionDetails(slot, opt) {
@@ -258,16 +383,22 @@
     const loaded = payload?.functionsLoaded;
 
     if (loaded === true) {
+      functionsLoaded = true;
       slotStates.forEach((slot) => {
         slot.dropdown?.setLoading?.(false);
         document.getElementById(slot.rootId)?.classList.remove('pi-dropdown--error');
       });
 
-      populateFunctionsDropdowns(payload.functions || []);
+      populateFunctionsDropdowns(payload.functions || [], payload.axisFunctions || []);
     }
 
     if (loaded === false) {
+      functionsLoaded = false;
       allOptions = [];
+      detailOptions = [];
+      axisOptions = [];
+      const axisWarning = document.getElementById('axisUnavailable');
+      if (axisWarning) axisWarning.hidden = true;
       slotStates.forEach((slot) => {
         document.getElementById(slot.rootId)?.classList.add('pi-dropdown--error');
         slot.dropdown?.setLoading?.(true, {
@@ -276,6 +407,7 @@
         });
         slot.dropdown?.setItems?.([]);
         updateFunctionDetails(slot, null);
+        updateBindingIssue(slot);
         updateSummary(slot, null);
       });
     }
@@ -283,7 +415,9 @@
 
   SCPI?.i18n?.onChange?.(() => {
     slotStates.forEach((slot) => {
-      const opt = allOptions.find((entry) => entry.value === slot.currentValue || entry.legacyValue === slot.currentValue) || null;
+      updateBindingIssue(slot);
+      const opt = optionsForSlot(slot).find((entry) => entry.value === slot.currentValue || entry.legacyValue === slot.currentValue) ||
+        (slot.idPrefix !== 'axis' ? detailOptions.find(entry => entry.value === slot.currentValue || entry.legacyValue === slot.currentValue) : null) || null;
       updateFunctionDetails(slot, opt);
       updateSummary(slot, opt);
     });
@@ -293,6 +427,9 @@
     const initialTouchTextRevision = showTouchTextRevision;
     const initialTouchFunctionsRevision = touchFunctionsRevision;
     await Promise.all([
+      loadAxisMode(),
+      loadSensitivity(),
+      loadReverse(),
       getTouchFunctions().then(value => {
         if (touchFunctionsToggle && touchFunctionsRevision === initialTouchFunctionsRevision)
           touchFunctionsToggle.checked = value === true;

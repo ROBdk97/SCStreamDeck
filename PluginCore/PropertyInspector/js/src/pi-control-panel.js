@@ -145,6 +145,16 @@
     element.textContent = String(value || '');
   }
 
+  function updateBindingStatus(cp) {
+    const status = cp?.bindingStatus;
+    const date = status?.refreshedAt ? new Date(status.refreshedAt) : null;
+    setText('bindingStatusChannel', status ? getChannelLabel(cp?.currentChannel) : '--');
+    setText('bindingStatusFile', !status ? '--' : status.actionMapsFound
+      ? t('PropertyInspector.BindingHealth.FileFound', 'Found at extraction')
+      : t('PropertyInspector.BindingHealth.FileNotFound', 'Not found at extraction'));
+    setText('bindingStatusRefreshed', date && !Number.isNaN(date.getTime()) ? date.toLocaleString() : '--');
+  }
+
   function updatePluginLocaleStatus(state) {
     setText(
       'pluginLocaleMode',
@@ -563,7 +573,7 @@
             `PropertyInspector.ControlPanel.Migration.${updateProfileActions ? 'ProfileActions.Confirm' : 'Confirm'}`,
             updateProfileActions
               ? 'Update {converted} supported profile actions in {count} profiles? Other or unsupported actions are left unchanged; existing images are retained. Quit Stream Deck before continuing; an automatic backup is created before changes.'
-              : 'Found {count} profiles. If you want an export backup, first use Stream Deck Settings > Profiles > select the device > right-click each profile > Export. Double-click an exported file to import it later.\n\nAn automatic backup is also created. Continue?',
+              : 'Found {count} profiles. If you want an export backup, first use Stream Deck Settings > Profiles > select the device > right-click each profile > Export. Double-click an exported file to import it later.\n\nConverted mhwlng dials send one press per rotation tick instead of holding the key, use the game\'s activation mode on push, and use Adaptive Dial touch duration. Long touches also trigger the short-touch assignment. Dials with long-touch assignments, custom delays or no touch assignment remain unchanged.\n\nAn automatic backup is also created. Continue?',
             {count: status.count, converted: status.converted}
           );
           if (status.skipped > 0) message += '\n\n' + t(
@@ -641,6 +651,7 @@
       }
 
       updateInstallWarning(cp);
+      updateBindingStatus(cp);
       applyOverridePickerValues(cp, pickers);
     });
 
@@ -671,6 +682,7 @@
       }
 
       updateInstallWarning(latestControlPanel);
+      updateBindingStatus(latestControlPanel);
     });
 
     // Ask plugin for Control Panel status (themes + channel state).

@@ -193,6 +193,7 @@
           "NoDescription": "No hay ninguna descripción disponible."
         },
         "Dropdown": {
+          "ClearSelection": "Borrar selección",
           "NoItemsFound": "No se encontraron elementos",
           "NoMatchingFunctionsFound": "No se encontraron funciones coincidentes",
           "NoThemesFound": "No se encontraron temas",
@@ -234,8 +235,35 @@
         "DirectToggle": "Usar acción de telemetría directa",
         "DirectToggleHelp": "Envía el interruptor de telemetría al pulsar en lugar de la asignación configurada, sin recurrir al teclado. El reinicio no se aplica."
       },
+      "BindingHealth": {
+        "StatusTitle": "Estado de asignaciones",
+        "StatusHelp": "El estado del archivo corresponde a la última extracción y no confirma que se hayan aplicado sus asignaciones.",
+        "Channel": "Canal de asignaciones",
+        "File": "Archivo de asignaciones de usuario",
+        "Refreshed": "Última extracción",
+        "FileFound": "Encontrado en la extracción",
+        "FileNotFound": "No encontrado en la extracción",
+        "Clear": "Borrar asignación",
+        "Unbound": "No hay una tecla o botón de ratón asignado. Una acción directa de telemetría aún puede funcionar.",
+        "AxisOnly": "Es un eje de ratón, no un botón. Usa el modo de giro de eje de ratón del dial adaptativo.",
+        "ControllerOnly": "El plugin no puede enviar asignaciones de joystick o mando. Una acción directa de telemetría aún puede funcionar.",
+        "Missing": "Esta asignación ya no está disponible para este control.",
+        "InactiveAxis": "Este eje no está activo en las asignaciones actuales."
+      },
       "DialAction": {
+        "DialMode": "Modo del dial",
+        "TelemetryMode": "Dial de telemetría",
+        "DialModeHelp": "Las funciones y el eje del ratón también pueden mostrar un valor de telemetría. El dial de telemetría usa el giro, la pulsación y el toque para navegar entre páginas y ejecutar acciones opcionales.",
         "PageTitle": "Star Citizen Stream Deck Plugin PI - Dial adaptativo",
+        "RotationMode": "Modo de giro",
+        "ButtonMode": "Funciones",
+        "AxisMode": "Eje del ratón",
+        "AxisLabel": "Eje del ratón",
+        "AxisPlaceholder": "Seleccionar un eje...",
+        "AxisUnavailable": "La asignación seleccionada está inactiva o no es compatible. Elige una asignación disponible.",
+        "AxisHelp": "Elige una función asignada a un eje del ratón o a un paso de la rueda, con o sin teclas. El paso de la rueda se invierte al girar el dial en sentido contrario. Las asignaciones inactivas o no compatibles no se pueden seleccionar. Otras funciones vinculadas a la misma entrada también pueden responder.",
+        "AxisSensitivity": "Sensibilidad",
+        "ReverseAxis": "Invertir dirección",
         "RotateLeftLabel": "Girar a la izquierda",
         "RotateLeftPlaceholder": "Seleccionar función de giro a la izquierda...",
         "RotateLeftHint": "Se ejecuta una vez por cada paso cuando el dial gira a la izquierda.",
@@ -249,12 +277,13 @@
         "TelemetryDialMode": "Usar modo de dial de telemetría",
         "TelemetryDialModeHelp": "Muestra páginas de telemetría y usa el giro, la pulsación y el toque para navegar y ejecutar acciones de telemetría opcionales en lugar de las asignaciones del dial.",
         "TouchZones": "Áreas táctiles independientes",
-        "EnableTouchZones": "Usar funciones táctiles separadas",
-        "TouchZonesHelp": "Divide el área táctil de este dial en izquierda, centro y derecha. Cada toque envía una pulsación de teclado o ratón. Las zonas vacías permanecen inactivas. Si está desactivado, tocar usa la función de pulsar el dial como antes.",
+        "EnableTouchZones": "Activar áreas táctiles",
+        "TouchZonesHelp": "En modo Funciones, las zonas izquierda, central y derecha usan las asignaciones de giro izquierdo, pulsación y giro derecho. Una selección sustituye la zona correspondiente; al borrarla se recupera la asignación. Una asignación vacía no hace nada. En modo Eje del ratón, las zonas vacías no hacen nada. Si las zonas táctiles están desactivadas, el toque usa la función de pulsación. Cada toque envía una pulsación de teclado o ratón.",
+        "TouchOverridePlaceholder": "Sustitución táctil opcional...",
         "TouchLeft": "Toque izquierdo",
         "TouchMiddle": "Toque central",
         "TouchRight": "Toque derecho",
-        "ClearTouch": "Borrar"
+        "ClearTouch": "Borrar sustitución"
       },
       "ControlPanel": {
         "AgentExport": {
@@ -269,7 +298,7 @@
         },
         "Migration": {
           "Title": "Perfiles y registros",
-          "Help": "Convierte las acciones antiguas de jarex985 y las acciones estáticas coincidentes de mhwlng en todos los perfiles. Las demás acciones no se modifican. Cierra Stream Deck cuando se indique; se crean copias de seguridad antes de la conversión.",
+          "Help": "Convierte las acciones antiguas de jarex985 y los botones estáticos y diales de mhwlng compatibles. Los diales convertidos usan el comportamiento de Adaptive Dial: una pulsación por paso, el modo de activación del juego al presionar y la asignación del toque corto también para toques largos. Los diales con pulsación táctil larga, retardo táctil personalizado o sin asignación táctil no se modifican. Guarda copias de los perfiles y cierra Stream Deck cuando se indique.",
           "Button": "Convertir perfiles antiguos",
           "StatNothingFound": "No se encontraron acciones de perfil compatibles para actualizar.",
           "StatHelperTitle": "Actualizar acciones del perfil",
@@ -282,7 +311,7 @@
           },
           "OpenFolder": "Abrir carpeta del plugin",
           "Scanning": "Buscando perfiles...",
-          "Confirm": "Se encontraron {count} perfiles. Si quieres una copia exportada, usa primero en Stream Deck Ajustes > Perfiles > selecciona el dispositivo > clic derecho en cada perfil > Exportar. Después, haz doble clic en el archivo exportado para importarlo.\n\nTambién se crea una copia automática. ¿Continuar?",
+          "Confirm": "Se encontraron {count} perfiles. Si quieres una copia exportada, usa primero en Stream Deck Ajustes > Perfiles > selecciona el dispositivo > clic derecho en cada perfil > Exportar. Después, haz doble clic en el archivo exportado para importarlo.\n\nLos diales mhwlng convertidos envían una pulsación por paso en lugar de mantener la tecla, usan el modo de activación del juego al presionar y la duración táctil de Adaptive Dial. Los toques largos también activan la asignación del toque corto. Los diales con toque largo asignado, retardo personalizado o sin asignación táctil no se modifican.\n\nTambién se crea una copia automática. ¿Continuar?",
           "NothingFound": "No se encontraron perfiles antiguos.",
           "Skipped": "{count} acciones no compatibles, sin configurar o no disponibles no se modificaron.",
           "Started": "Sigue las instrucciones de la ventana de conversión.",

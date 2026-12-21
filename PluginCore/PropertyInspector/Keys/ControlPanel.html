@@ -160,6 +160,16 @@
     </div>
 
     <div class="pi-section">
+      <div class="pi-section__header" data-i18n-text="PropertyInspector.BindingHealth.StatusTitle">Binding status</div>
+      <div class="pi-content-box" data-i18n-text="PropertyInspector.BindingHealth.StatusHelp">The file status reflects the last extraction and does not confirm that its overrides were applied.</div>
+      <div class="pi-status-list">
+        <div class="pi-status-row"><span class="pi-status-label" data-i18n-text="PropertyInspector.BindingHealth.Channel">Binding channel</span><span class="pi-status-value" id="bindingStatusChannel">--</span></div>
+        <div class="pi-status-row"><span class="pi-status-label" data-i18n-text="PropertyInspector.BindingHealth.File">User binding file</span><span class="pi-status-value" id="bindingStatusFile">--</span></div>
+        <div class="pi-status-row"><span class="pi-status-label" data-i18n-text="PropertyInspector.BindingHealth.Refreshed">Last extraction</span><span class="pi-status-value" id="bindingStatusRefreshed">--</span></div>
+      </div>
+    </div>
+
+    <div class="pi-section">
       <div class="pi-button-row">
         <button class="pi-button" data-i18n-text="PropertyInspector.ControlPanel.ForceRedetection" id="forceRedetectBtn" type="button">Force Redetection</button>
         <button class="pi-button pi-button--danger" data-i18n-text="PropertyInspector.ControlPanel.FactoryReset" id="factoryResetBtn" type="button">Factory Reset</button>
@@ -183,7 +193,7 @@
     <div class="pi-section">
       <div class="pi-section__header" data-i18n-text="PropertyInspector.ControlPanel.Migration.Title">Profiles and logs</div>
       <div class="pi-content-box" data-i18n-text="PropertyInspector.ControlPanel.Migration.Help">
-        Convert legacy plugin actions in all Stream Deck profiles. You will be asked to quit Stream Deck; backups are created before conversion.
+        Convert supported legacy actions. Converted mhwlng dials use Adaptive Dial behavior: one press per rotation tick, the game's activation mode on push, and the short-touch assignment for long touches. Dials with long-touch assignments, custom touch delays or no touch assignment are left unchanged. Back up profiles and quit Stream Deck when prompted.
       </div>
       <div class="pi-button-row">
         <button class="pi-button" data-i18n-text="PropertyInspector.ControlPanel.Migration.Button" id="migrateProfilesBtn" type="button">Convert legacy profiles</button>

@@ -193,6 +193,7 @@
           "NoDescription": "No description available."
         },
         "Dropdown": {
+          "ClearSelection": "Clear selection",
           "NoItemsFound": "No items found",
           "NoMatchingFunctionsFound": "No matching functions found",
           "NoThemesFound": "No themes found",
@@ -234,8 +235,35 @@
         "DirectToggle": "Use direct telemetry action",
         "DirectToggleHelp": "Sends the selected telemetry toggle on press instead of the configured binding, without keyboard fallback. Reset does not apply."
       },
+      "BindingHealth": {
+        "StatusTitle": "Binding status",
+        "StatusHelp": "The file status reflects the last extraction and does not confirm that its overrides were applied.",
+        "Channel": "Binding channel",
+        "File": "User binding file",
+        "Refreshed": "Last extraction",
+        "FileFound": "Found at extraction",
+        "FileNotFound": "Not found at extraction",
+        "Clear": "Clear assignment",
+        "Unbound": "No keyboard or mouse button is bound. A direct telemetry action may still work.",
+        "AxisOnly": "This is a mouse axis, not a button. Use the Adaptive Dial's mouse-axis rotation mode.",
+        "ControllerOnly": "Joystick and gamepad bindings cannot be sent by this plugin. A direct telemetry action may still work.",
+        "Missing": "This assignment is no longer available for this control.",
+        "InactiveAxis": "This axis is not active in the current bindings."
+      },
       "DialAction": {
+        "DialMode": "Dial mode",
+        "TelemetryMode": "Telemetry dial",
+        "DialModeHelp": "Functions and mouse axis can also show a telemetry value. Telemetry dial mode uses rotation, press and touch for page navigation and optional telemetry actions.",
         "PageTitle": "Star Citizen Stream Deck Plugin PI - Adaptive Dial",
+        "RotationMode": "Rotation mode",
+        "ButtonMode": "Functions",
+        "AxisMode": "Mouse axis",
+        "AxisLabel": "Mouse axis",
+        "AxisPlaceholder": "Select an axis...",
+        "AxisUnavailable": "The selected binding is inactive or unsupported. Choose an available binding.",
+        "AxisHelp": "Choose a game function bound to a mouse axis or wheel step, with or without keyboard keys. A wheel step reverses when the dial turns the other way. Inactive or unsupported bindings cannot be selected. Other functions bound to the same input may also respond.",
+        "AxisSensitivity": "Sensitivity",
+        "ReverseAxis": "Reverse direction",
         "RotateLeftLabel": "Rotate Left",
         "RotateLeftPlaceholder": "Select rotate-left function...",
         "RotateLeftHint": "Executed once for each tick when the dial rotates left.",
@@ -249,12 +277,13 @@
         "TelemetryDialMode": "Use telemetry dial mode",
         "TelemetryDialModeHelp": "Displays telemetry pages and uses rotation, press and touch for page navigation and optional telemetry actions instead of dial bindings.",
         "TouchZones": "Independent touch areas",
-        "EnableTouchZones": "Use separate touch functions",
-        "TouchZonesHelp": "Divide this dial's touch area into left, middle and right. Each tap sends one keyboard or mouse press. Empty zones remain inactive. When disabled, tapping uses the dial push function as before.",
+        "EnableTouchZones": "Enable touch areas",
+        "TouchZonesHelp": "In Functions mode, left, middle and right use the rotate-left, push and rotate-right bindings. Select an override to replace one area; clearing it restores the binding. Unassigned bindings do nothing. In Mouse axis mode, empty areas do nothing. When touch areas are disabled, tapping uses the push function. Each tap sends one keyboard or mouse press.",
+        "TouchOverridePlaceholder": "Optional touch override...",
         "TouchLeft": "Touch left",
         "TouchMiddle": "Touch middle",
         "TouchRight": "Touch right",
-        "ClearTouch": "Clear"
+        "ClearTouch": "Clear override"
       },
       "ControlPanel": {
         "AgentExport": {
@@ -269,7 +298,7 @@
         },
         "Migration": {
           "Title": "Profiles and logs",
-          "Help": "Convert legacy jarex985 actions and matching mhwlng static actions in all profiles. Other or unrecognized actions are left unchanged. Quit Stream Deck when prompted; backups are created before conversion.",
+          "Help": "Convert legacy jarex985 actions and supported mhwlng static buttons and dials. Converted dials use Adaptive Dial behavior: rotation sends one press per tick, push uses the game's activation mode, and long touches also trigger the short-touch assignment. Dials with long-touch assignments, custom touch delays or no touch assignment are left unchanged. Back up profiles and quit Stream Deck when prompted.",
           "Button": "Convert legacy profiles",
           "StatNothingFound": "No supported profile actions to update were found.",
           "StatHelperTitle": "Update profile actions",
@@ -282,7 +311,7 @@
           },
           "OpenFolder": "Open plugin folder",
           "Scanning": "Scanning profiles...",
-          "Confirm": "Found {count} profiles. If you want an export backup, first use Stream Deck Settings > Profiles > select the device > right-click each profile > Export. Double-click an exported file to import it later.\n\nAn automatic backup is also created. Continue?",
+          "Confirm": "Found {count} profiles. If you want an export backup, first use Stream Deck Settings > Profiles > select the device > right-click each profile > Export. Double-click an exported file to import it later.\n\nConverted mhwlng dials send one press per rotation tick instead of holding the key, use the game's activation mode on push, and use Adaptive Dial touch duration. Long touches also trigger the short-touch assignment. Dials with long-touch assignments, custom delays or no touch assignment remain unchanged.\n\nAn automatic backup is also created. Continue?",
           "NothingFound": "No legacy profiles were found.",
           "Skipped": "{count} unsupported, unconfigured or unavailable actions were left unchanged.",
           "Started": "Follow the conversion window to finish.",

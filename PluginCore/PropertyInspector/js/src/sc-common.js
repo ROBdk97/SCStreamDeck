@@ -556,6 +556,28 @@
     }
   }
 
+  functionPicker.updateBindingIssue = (element, value, option, loaded) => {
+    if (!element) return;
+    let key = '';
+    let fallback = '';
+    if (loaded && value) {
+      if (!option) {
+        key = 'Missing';
+        fallback = 'This assignment is no longer available for this control.';
+      } else if (option.bindingType === 'unbound') {
+        key = 'Unbound';
+        fallback = 'No keyboard or mouse button is bound. A direct telemetry action may still work.';
+      } else if (option.bindingType === 'mouseaxis') {
+        key = 'AxisOnly';
+        fallback = "This is a mouse axis, not a button. Use the Adaptive Dial's mouse-axis rotation mode.";
+      } else if (['joystick', 'gamepad'].includes(option.bindingType)) {
+        key = 'ControllerOnly';
+        fallback = 'Joystick and gamepad bindings cannot be sent by this plugin. A direct telemetry action may still work.';
+      }
+    }
+    element.hidden = !key;
+    element.textContent = key ? (SCPI?.i18n?.t?.(`PropertyInspector.BindingHealth.${key}`, fallback) || fallback) : '';
+  };
   functionPicker.flattenFunctionsData = flattenFunctionsData;
   functionPicker.updateFunctionDetails = updateFunctionDetails;
 })();

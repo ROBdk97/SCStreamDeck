@@ -519,6 +519,20 @@ details.pi-section[open] > summary + .pi-section {
   min-width: 0;
 }
 
+.pi-assignment-row > .file-picker-clear {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  min-width: 32px;
+  height: var(--dropdown-height);
+}
+
+.pi-binding-issue {
+  margin: var(--space-xs) 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
 /* === DROPDOWN === */
 .pi-dropdown {
   position: relative;
@@ -534,6 +548,7 @@ details.pi-section[open] > summary + .pi-section {
 
 .pi-dropdown__input-wrapper {
   flex: 1;
+  min-width: 0;
   height: 100%;
   padding: 0;
   display: flex;
@@ -545,6 +560,11 @@ details.pi-section[open] > summary + .pi-section {
   border-radius: var(--radius-md);
   transition: border-color var(--transition-normal) ease, box-shadow var(--transition-normal) ease, background-color var(--transition-normal) ease;
   box-shadow: 0 0 8px var(--color-primary-glow), inset 0 0 0 1px var(--color-border);
+}
+
+.pi-dropdown__clear {
+  flex: 0 0 32px;
+  height: 100%;
 }
 
 .pi-spinner {
@@ -693,9 +713,9 @@ details.pi-section[open] > summary + .pi-section {
 
 /* === DROPDOWN MENU === */
 .pi-dropdown__menu {
-  position: relative;
-  z-index: 1;
-  margin-top: var(--space-xs);
+  position: fixed;
+  z-index: 1000;
+  margin-top: 0;
   max-height: 300px;
   overflow-y: auto;
   overflow-x: hidden;
@@ -1220,6 +1240,31 @@ details.pi-section[open] > summary + .pi-section {
 .pi-dial-input {
   display: grid;
   gap: 6px;
+}
+
+.pi-dial-input[hidden],
+.pi-status-row[hidden],
+#dialBindings[hidden],
+#touchZonesSection[hidden],
+#touchTextSection[hidden],
+#dialSoundSection[hidden] {
+  display: none;
+}
+
+#axisMode {
+  width: 100%;
+  min-width: 0;
+}
+
+#axisSensitivity {
+  min-width: 0;
+  flex: 1;
+  accent-color: var(--color-primary);
+}
+
+#axisSensitivity:focus-visible {
+  outline: 1px solid var(--color-primary-light);
+  outline-offset: 2px;
 }
 
 .pi-dial-input .pi-dropdown {

@@ -40,6 +40,22 @@ function createControlPanel(generated, confirm = () => true, translations = {}) 
 }
 
 for (const generated of [false, true]) {
+  test(`${generated ? 'generated' : 'source'} binding status reports file presence without profile information`, () => {
+    const {elements, receive} = createControlPanel(generated);
+    receive({controlPanelLoaded: true, controlPanel: {
+      currentChannel: 'Ptu',
+      bindingStatus: {refreshedAt: '2026-01-23T12:00:00Z', actionMapsFound: true}
+    }});
+    assert.equal(elements.get('bindingStatusChannel').textContent, 'PTU');
+    assert.equal(elements.get('bindingStatusFile').textContent, 'Found at extraction');
+    assert.notEqual(elements.get('bindingStatusRefreshed').textContent, '--');
+    receive({controlPanelLoaded: true, controlPanel: {
+      currentChannel: 'Live', bindingStatus: {refreshedAt: '', actionMapsFound: false}
+    }});
+    assert.equal(elements.get('bindingStatusFile').textContent, 'Not found at extraction');
+    assert.equal(elements.get('bindingStatusRefreshed').textContent, '--');
+  });
+
   test(`${generated ? 'generated' : 'source'} exports a reference and shows success or failure`, () => {
     const {elements, receive, sent} = createControlPanel(generated);
     const button = elements.get('exportAgentReferenceBtn');
@@ -73,6 +89,9 @@ for (const generated of [false, true]) {
     assert.match(confirmedMessage, /profiles/);
     assert.match(confirmedMessage, /right-click each profile > Export/);
     assert.match(confirmedMessage, /Double-click an exported file/);
+    assert.match(confirmedMessage, /one press per rotation tick instead of holding the key/);
+    assert.match(confirmedMessage, /Long touches also trigger the short-touch assignment/);
+    assert.match(confirmedMessage, /custom delays or no touch assignment remain unchanged/);
     assert.match(confirmedMessage, /3 unsupported/);
     assert.equal(sent.at(-1).event, 'migrateLegacyProfiles');
     assert.equal(sent.at(-1).payload.locale, 'en');
