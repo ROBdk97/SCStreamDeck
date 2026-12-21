@@ -1,6 +1,9 @@
 :root {
-  --theme-accent-rgb: 220, 38, 55;
+  --theme-accent-rgb: 255, 0, 0;
   --theme-accent-hi-rgb: 255, 112, 125;
+  --instrument-warning-rgb: 255, 205, 101;
+  --instrument-danger-rgb: 255, 143, 96;
+  --instrument-critical-rgb: 255, 108, 153;
 
   --theme-surface-0-rgb: 22, 10, 13;
   --theme-surface-1-rgb: 17, 8, 10;
@@ -8,6 +11,7 @@
 
   --theme-border-rgb: 86, 34, 42;
 
+  --color-primary: rgb(255, 118, 128);
   --color-text-primary: rgba(255, 244, 245, 1);
   --color-text-secondary: rgba(245, 205, 210, 1);
   --color-text-tertiary: rgba(190, 145, 152, 1);
