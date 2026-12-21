@@ -249,6 +249,7 @@ public sealed class KeybindingXmlParserService : IKeybindingXmlParserService
                                  uiDescription.Contains("cycle", StringComparison.OrdinalIgnoreCase) ||
                                  activationMode is ActivationMode.hold_toggle or ActivationMode.smart_toggle;
 
+        string[] defaultAxes = [.. AxisBinding.GetMouseBindings(normalizedKeyboard, normalizedMouse)];
         return new KeybindingActionData
         {
             Name = actionName,
@@ -259,6 +260,7 @@ public sealed class KeybindingXmlParserService : IKeybindingXmlParserService
             MapLabel = mapUiLabel,
             ActivationMode = activationMode,
             IsToggleCandidate = isToggleCandidate,
+            DefaultAxisBindings = defaultAxes.Length > 0 ? defaultAxes : null,
             Bindings = new InputBindings
             {
                 Keyboard = string.IsNullOrWhiteSpace(normalizedKeyboard) ? null : normalizedKeyboard,

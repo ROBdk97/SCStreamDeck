@@ -1,7 +1,7 @@
+using System.Globalization;
 using Newtonsoft.Json.Linq;
 using SCStreamDeck.Common;
 using SCStreamDeck.Models;
-using System.Globalization;
 using InputDeviceType = SCStreamDeck.Models.InputType;
 
 namespace SCStreamDeck.Services.Keybinding;
@@ -91,6 +91,43 @@ internal static class FunctionsPayloadBuilder
         }
 
         return groups;
+    }
+
+    internal static JArray BuildAxisFunctionsPayload(IReadOnlyList<KeybindingAction> actions, nint hkl)
+    {
+        JArray groups = BuildGroupedFunctionsPayload(actions, hkl);
+        Dictionary<string, KeybindingAction> byId = actions.ToDictionary(
+            action => BuildV2Id(action.ActionName, action.MapName), StringComparer.OrdinalIgnoreCase);
+        JArray axisGroups = [];
+        foreach (JObject group in groups.OfType<JObject>())
+        {
+            JArray options = [];
+            foreach (JObject option in ((JArray)group["options"]!).OfType<JObject>())
+            {
+                string id = option.Value<string>("value") ?? string.Empty;
+                if (!byId.TryGetValue(id, out KeybindingAction? action)) continue;
+                string[] active = [.. AxisBinding.GetMouseBindings(action)];
+                foreach (string binding in active.Concat(action.DefaultAxisBindings).Distinct(StringComparer.Ordinal))
+                {
+                    bool executable = AxisBinding.TryParse(binding, out _, out _);
+                    bool isActive = active.Contains(binding, StringComparer.Ordinal);
+                    options.Add(new JObject
+                    {
+                        ["value"] = $"{id}|{binding}",
+                        ["text"] = $"{option.Value<string>("text")} ({binding})",
+                        ["bindingType"] = "axis",
+                        ["details"] = option["details"]?.DeepClone(),
+                        ["disabled"] = !isActive || !executable,
+                        ["disabledReason"] = !isActive ? "InactiveAxis" : !executable ? "UnsupportedAxis" : string.Empty
+                    });
+                }
+            }
+
+            if (options.Count > 0)
+                axisGroups.Add(new JObject { ["label"] = group["label"]?.DeepClone(), ["options"] = options });
+        }
+
+        return axisGroups;
     }
 
     private static void DisambiguateDuplicateLabels(List<GroupedActionEntry> entries)
@@ -289,7 +326,7 @@ internal static class FunctionsPayloadBuilder
         return "Other";
     }
 
-    private static string BuildV2Id(string actionName, string mapName) =>
+    internal static string BuildV2Id(string actionName, string mapName) =>
         $"{FunctionIdV2Prefix}{actionName}|{mapName}";
 
     private static List<BindingDisplay> CollectBindings(List<ResolvedAction> actions, nint hkl)

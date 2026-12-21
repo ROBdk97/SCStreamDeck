@@ -1,5 +1,8 @@
 using System.Globalization;
 using System.Text;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using SCStreamDeck.ActionKeys.Settings;
 using SCStreamDeck.Models;
 using SCStreamDeck.Services.Telemetry;
 
@@ -58,19 +61,17 @@ internal static class ReferenceExporter
         text.AppendLine();
         text.AppendLine("## Profile identifiers");
         text.AppendLine();
-        text.AppendLine("- Adaptive Key: `com.robdk97.scstreamdeck.adaptivekey`; `function` uses the game function ID below.");
-        text.AppendLine("- Adaptive Key telemetry: set `telemetryDisplayEnabled` to true and `selection` to a telemetry value ID.");
-        text.AppendLine("- Optional `directTelemetryAction` uses a telemetry action ID and replaces the configured function until cleared.");
-        text.AppendLine("- Adaptive Key rules may use `pressActions`: up to eight steps such as `{ \"type\": \"function\", \"value\": \"ID\", \"delayMs\": 0 }`. Type is `function` or `telemetry`; delay is 0-2000 ms. Steps execute in order and stop on failure; function steps are single presses.");
-        text.AppendLine("- Adaptive Dial: `com.robdk97.scstreamdeck.adaptivedial`; `rotateLeftFunction`, `rotateRightFunction`, and `pressFunction` use game function IDs.");
-        text.AppendLine("- Optional dial touch regions: set `touchFunctionsEnabled` to true and use `touchLeftFunction`, `touchMiddleFunction`, and `touchRightFunction`.");
-        text.AppendLine("- Toggle Key: `com.robdk97.scstreamdeck.togglekey`; `telemetrySelection` uses a toggle ID below. Set `directTelemetryToggle` to true for direct telemetry control.");
-        text.AppendLine("- Adaptive Dial telemetry pages: set `telemetryDialMode` to true; `pages` is an array of telemetry value IDs.");
+        text.AppendLine("- Adaptive Key: `com.robdk97.scstreamdeck.adaptivekey` executes a game function or a direct telemetry action, with optional telemetry display and conditional rules.");
+        text.AppendLine("- Toggle Key: `com.robdk97.scstreamdeck.togglekey` executes a binding with local or telemetry-synchronized state, or controls a toggle directly through telemetry.");
+        text.AppendLine("- Adaptive Dial: `com.robdk97.scstreamdeck.adaptivedial` supports Functions, Mouse axis, and Telemetry dial modes; Functions and Mouse axis modes can also display one telemetry value.");
+        text.AppendLine("- Control Panel: `com.robdk97.scstreamdeck.controlpanel` manages theme, language, channel, installation overrides, telemetry preferences and status, profile tools, and this export. Passphrases and personal bindings are not included.");
+        text.AppendLine("- Older dedicated telemetry actions are hidden from the action list but existing profile instances remain supported.");
         text.AppendLine("- Existing images, titles, other settings and unsupported actions should be preserved.");
         text.AppendLine();
+        AppendSettingsReference(text);
         text.AppendLine("## Game functions");
         text.AppendLine();
-        text.AppendLine("IDs identify functions, not physical keys. Execution requires a usable keyboard or mouse binding; telemetry may be preferred for supported one-shot functions.");
+        text.AppendLine("IDs identify functions, not physical keys; inclusion here does not guarantee a usable binding or telemetry action. Binding execution requires a usable keyboard or mouse binding. Adaptive Key can instead use telemetry for an advertised one-shot function when the Control Panel preference is enabled; once attempted, a telemetry request does not fall back to a binding.");
         foreach (IGrouping<string, KeybindingAction> group in actions
                      .GroupBy(a => string.IsNullOrWhiteSpace(a.MapLabel) ? a.MapName : a.MapLabel)
                      .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
@@ -140,6 +141,57 @@ internal static class ReferenceExporter
                 text.AppendLine(CultureInfo.InvariantCulture, $"| `{Cell(option.Value)}` | {Cell(option.Text)} | {(available == true ? "Available" : available == false ? "Unavailable" : "Unknown")} |");
         }
         return text.ToString();
+    }
+
+    private static void AppendSettingsReference(StringBuilder text)
+    {
+        text.AppendLine("## Action settings");
+        text.AppendLine();
+        text.AppendLine("The following base fields and initial values are generated from the current settings models, not from existing profiles. Null means no value is set; some controls interpret missing values differently. The shared button model contains fields used by different button actions, not necessarily every field on each action. Preserve unknown fields.");
+        AppendModel(text, "Adaptive Key and Toggle Key base fields", new FunctionSettings());
+        AppendModel(text, "Adaptive Dial base fields", new DialSettings());
+        text.AppendLine("### Adaptive Key behavior");
+        text.AppendLine();
+        text.AppendLine("- `function` uses a game function ID. `clickSoundPath` refers to a local audio file. Custom Stream Deck titles and images take precedence over generated content.");
+        text.AppendLine("- `directTelemetryAction` uses a telemetry action ID and overrides `function` unless a matching rule specifies another press action or sequence. `directTelemetryShowLabel` controls its label. A direct request does not fall back to the binding.");
+        text.AppendLine("- Set `telemetryDisplayEnabled` to true and `selection` to a telemetry value ID to add a live reading without replacing the configured press action.");
+        text.AppendLine("- With `telemetryRulesEnabled`, the first matching rule can override the title, instrument accent, image, sound, and press action. A sequence takes precedence over that rule's single press action; without either, the ordinary action remains in effect.");
+        text.AppendLine();
+        text.AppendLine("### Toggle Key behavior");
+        text.AppendLine();
+        text.AppendLine("- `function` uses a game function ID. Without `telemetrySelection`, a short press executes the binding and updates local state on success; holding for `resetHoldSeconds` flips the local visual state without executing the binding. The threshold defaults to 1 second and is clamped to 0.2-10 seconds.");
+        text.AppendLine("- `telemetrySelection` uses a toggle ID below. With direct telemetry disabled, it synchronizes the displayed state while short presses execute the binding; a long hold is suppressed. An unavailable telemetry state retains the last displayed state.");
+        text.AppendLine("- Set `directTelemetryToggle` to true to request the opposite telemetry state instead of the binding. Unknown state prevents the request; failures show an alert. Neither falls back to the binding.");
+        text.AppendLine();
+        text.AppendLine("### Adaptive Dial behavior");
+        text.AppendLine();
+        text.AppendLine("- `telemetryDialMode` takes precedence over `axisMode`. When both are false, rotation uses `rotateLeftFunction` and `rotateRightFunction`; when only `axisMode` is true, it uses `axisFunction`.");
+        text.AppendLine("- `axisFunction` is a game function ID plus its active mouse-axis or wheel-step binding, separated by `|`. The inspector includes game functions with a mouse axis or wheel step, with or without keyboard keys; inactive or unsupported combinations cannot be selected. A wheel step reverses when the dial turns the other way. Choose the assignment in the inspector: personal bindings are not exported. `axisSensitivity` is clamped to 1-5 and `reverseAxis` reverses direction. Other functions sharing that input may also respond.");
+        text.AppendLine("- When `touchFunctionsEnabled` is true in Functions mode, empty touch overrides inherit left rotation, push, and right rotation respectively; an explicit override replaces that area's binding. Clearing it restores inheritance. An empty inherited binding does nothing.");
+        text.AppendLine("- In Mouse axis mode, empty touch areas do nothing; explicit overrides still work. With touch areas disabled, tapping uses the push function. Telemetry dial mode uses touch for telemetry navigation instead.");
+        text.AppendLine("- `telemetryDisplayEnabled` and `selection` can display one value independently of Functions or Mouse axis mode. In Telemetry dial mode rotation browses pages, touch switches views, and pressing switches views or performs an enabled mapped action; pressed rotation can cycle a mapped field when actions are enabled.");
+        text.AppendLine();
+        text.AppendLine("### Additional telemetry settings");
+        text.AppendLine();
+        text.AppendLine("These fields are stored as extension data and are not part of the generated base models above. They apply only where the corresponding inspector control is available.");
+        text.AppendLine("- `selection`: telemetry value ID for Adaptive Key and Adaptive Dial; Toggle Key uses `telemetrySelection` for a toggle ID instead. `showLabel`, `showValue`, `instrumentStyle`, and `compactDisplay` are booleans; applicability and defaults depend on the action. `instrumentDesign`: `automatic`, `panel`, `digital`, `bar`, or `gauge`.");
+        text.AppendLine("- Adaptive Dial: `pages` is an array of up to 16 distinct telemetry value IDs; with no valid pages, the selected value or default speed field is used. `allowActions` enables mapped telemetry actions. `dialInstrumentDesign`: `classic`, `digital`, `bar`, `gauge`, `vertical`, or `compass`; the compass uses the flight heading field.");
+        text.AppendLine("- `fieldDisplay` is an optional object applied only when its `field` matches the selected value. Its fields are `precision`, `multiplier`, `unit`, `numberFormat`, `direction`, `warning`, `danger`, `critical`, `warningColors`, `dialMinimum`, and `dialMaximum`. Precision is 0-6; thresholds use raw values and must be ordered in the selected `high` or `low` direction. Dial bounds are raw values and require minimum < maximum.");
+        text.AppendLine("- Adaptive Key: `telemetryDisplayEnabled` and `telemetryRulesEnabled` are booleans. `telemetryRules` is an array of at most 32 rules, each with at most eight `conditions`.");
+        text.AppendLine("- A rule can contain `match` (`all` or `any`), `text`, `accent` (`normal`, `warning`, `danger`, or `critical`), `soundPath`, `imagePath`, `blink`, `pressActionType`, `pressActionValue`, and `pressActions`. Conditions use `field:` IDs, raw values, and `operator` (`eq`, `ne`, `lt`, `le`, `gt`, or `ge`); each `value` is a string. Rules without conditions do not match.");
+        text.AppendLine("- Rule `pressActionType` is `function` or `telemetry`. `pressActions` holds up to eight ordered steps such as `{ \"type\": \"function\", \"value\": \"ID\", \"delayMs\": 0 }`; type is `function` or `telemetry` and delay is 0-2000 ms. Function steps are single presses; the sequence stops on failure.");
+        text.AppendLine("- Rule images can be embedded in the profile or stored as local paths. Click and rule entry sounds use local paths and are not embedded.");
+        text.AppendLine();
+    }
+
+    private static void AppendModel(StringBuilder text, string title, object defaults)
+    {
+        text.AppendLine(CultureInfo.InvariantCulture, $"### {title}");
+        text.AppendLine();
+        text.AppendLine("```json");
+        text.AppendLine(JObject.FromObject(defaults).ToString(Formatting.Indented));
+        text.AppendLine("```");
+        text.AppendLine();
     }
 
     private static string Cell(string? value) => (value ?? "").Replace("\\", "\\\\", StringComparison.Ordinal)

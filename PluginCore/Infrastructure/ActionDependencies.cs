@@ -3,6 +3,7 @@ using SCStreamDeck.Services.Core;
 using SCStreamDeck.Services.Keybinding;
 using SCStreamDeck.Services.Telemetry;
 using SCStreamDeck.Services.UI;
+using WindowsInput;
 
 namespace SCStreamDeck.Infrastructure;
 
@@ -13,6 +14,8 @@ namespace SCStreamDeck.Infrastructure;
 /// </summary>
 internal static class ActionDependencies
 {
+    public static AxisOutputService ForAxisDial() => new(ServiceLocator.GetService<IInputSimulator>());
+
     public static SCActionBaseDependencies ForSCActionBase() => new(
         ServiceLocator.GetService<InitializationService>(),
         ServiceLocator.GetService<KeybindingService>(),

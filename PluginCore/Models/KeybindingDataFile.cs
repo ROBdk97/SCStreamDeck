@@ -20,6 +20,8 @@ public sealed class KeybindingMetadata
 {
     [JsonProperty("schemaVersion")] public int SchemaVersion { get; set; }
 
+    [JsonProperty("axisBindingsVersion")] internal int AxisBindingsVersion { get; set; }
+
     [JsonProperty("extractedAt")] public DateTime ExtractedAt { get; set; }
 
     [JsonProperty("language")] public string Language { get; set; } = "english";
@@ -74,6 +76,9 @@ public sealed class KeybindingActionData
     [JsonProperty("isToggleCandidate")] public bool IsToggleCandidate { get; set; }
 
     [JsonProperty("bindings")] public InputBindings Bindings { get; set; } = new();
+
+    [JsonProperty("defaultAxisBindings", NullValueHandling = NullValueHandling.Ignore)]
+    public string[]? DefaultAxisBindings { get; set; }
 }
 
 /// <summary>

@@ -3,6 +3,9 @@ using Newtonsoft.Json.Linq;
 using ROBdk97.ScLocalTelemetry.Fields;
 using ROBdk97.ScLocalTelemetry.Models;
 using SCStreamDeck.ActionKeys;
+using SCStreamDeck.Common;
+using SCStreamDeck.Models;
+using SCStreamDeck.Services.Keybinding;
 using SCStreamDeck.Services.Telemetry;
 using SCStreamDeck.Services.UI;
 
@@ -10,6 +13,33 @@ namespace Tests.Unit.Services.Telemetry;
 
 public sealed class TelemetrySmartRulesTests
 {
+    [Fact]
+    public void RuleFunctionOptionsResolveDistinctMapsAndKeepUnambiguousLegacyNames()
+    {
+        KeybindingDataFile data = new()
+        {
+            Actions =
+            [
+                new() { Name = "shared", MapName = "flight", Label = "Shared", Bindings = new() { Keyboard = "a" } },
+                new() { Name = "shared", MapName = "vehicle", Label = "Shared", Bindings = new() { Keyboard = "b" } },
+                new() { Name = "unique", MapName = "flight", Label = "Unique", Bindings = new() { Keyboard = "c" } }
+            ]
+        };
+        KeybindingLoaderService loader = new(new SystemFileSystem());
+        loader.LoadKeybindings(data).Should().BeTrue();
+        JArray options = AdaptiveKey.BuildRuleFunctions(loader.GetAllActions());
+        options.Select(item => (string)item["value"]!).Should().BeEquivalentTo(
+            ["v2|shared|flight", "v2|shared|vehicle", "v2|unique|flight"]);
+        foreach (JToken item in options)
+            loader.TryGetAction((string)item["value"]!, out _).Should().BeTrue();
+        loader.TryGetAction("shared", out _).Should().BeFalse();
+        loader.TryGetAction("unique", out _).Should().BeTrue();
+        options.Single(item => (string)item["value"]! == "v2|unique|flight")["legacyValue"]!.Value<string>()
+            .Should().Be("unique");
+        options.Where(item => ((string)item["value"]!).StartsWith("v2|shared|", StringComparison.Ordinal))
+            .Should().OnlyContain(item => (string?)item["legacyValue"] == null);
+    }
+
     [Fact]
     public void RuleAppearanceIsOptInAndFollowsFirstMatchingRule()
     {
@@ -84,10 +114,14 @@ public sealed class TelemetrySmartRulesTests
     {
         byte[] png = [137, 80, 78, 71, 13, 10, 26, 10, 1];
         string image = "data:image/png;base64," + Convert.ToBase64String(png);
-        JObject setting = new() { ["imagePath"] = image, ["conditions"] = new JArray
+        JObject setting = new()
+        {
+            ["imagePath"] = image,
+            ["conditions"] = new JArray
         {
             new JObject { ["field"] = "field:health", ["operator"] = "lt", ["value"] = "20" }
-        } };
+        }
+        };
         JArray imported = JArray.Parse(new JArray(setting).ToString());
         TelemetryRuleResult rule = TelemetrySmartRules.Evaluate(TelemetrySmartRules.Read(imported), Snapshot(10))!;
         TelemetryRuleImageSource source = new();

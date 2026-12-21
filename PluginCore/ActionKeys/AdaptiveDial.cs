@@ -3,8 +3,10 @@ using System.Diagnostics.CodeAnalysis;
 using BarRaider.SdTools;
 using BarRaider.SdTools.Payloads;
 using SCStreamDeck.Common;
+using SCStreamDeck.Infrastructure;
 using SCStreamDeck.Logging;
 using SCStreamDeck.Models;
+using SCStreamDeck.Services.Keybinding;
 
 namespace SCStreamDeck.ActionKeys;
 
@@ -17,6 +19,7 @@ namespace SCStreamDeck.ActionKeys;
 public sealed class AdaptiveDial(SDConnection connection, InitialPayload payload) : SCDialActionBase(connection, payload)
 {
     private int _dialPressMode;
+    private readonly AxisOutputService _axisOutput = ActionDependencies.ForAxisDial();
 
     public override async void DialRotate(DialRotatePayload payload)
     {
@@ -26,6 +29,8 @@ public sealed class AdaptiveDial(SDConnection connection, InitialPayload payload
             bool telemetry = UseTelemetryForRotation(payload.IsDialPressed, pressedMode, Settings.TelemetryDialMode);
             if (telemetry)
                 await TelemetryDialRotateAsync(payload.Ticks, payload.IsDialPressed).ConfigureAwait(false);
+            else if (Settings.AxisMode)
+                ProcessAxisRotate(payload.Ticks);
             else
                 await ProcessDialRotateAsync(payload.Ticks).ConfigureAwait(false);
         }
@@ -33,6 +38,18 @@ public sealed class AdaptiveDial(SDConnection connection, InitialPayload payload
         {
             Log.Err($"{GetType().Name}: {ex.Message}", ex);
         }
+    }
+
+    private void ProcessAxisRotate(int ticks)
+    {
+        Settings.DialSettings settings = Settings;
+        string? selection = settings.AxisFunction;
+        if (!CanExecuteBindings || ticks == 0 || string.IsNullOrWhiteSpace(selection)) return;
+        int separator = selection.LastIndexOf('|');
+        if (separator <= 0) return;
+        if (!KeybindingService.TryGetAction(selection[..separator], out KeybindingAction? action)) return;
+        if (!AxisBinding.TryResolve(selection, action, out string output, out var keys)) return;
+        _axisOutput.Rotate(output, keys, ticks, settings.AxisSensitivity, settings.ReverseAxis);
     }
 
     public override async void DialDown(DialPayload payload)
@@ -185,13 +202,14 @@ public sealed class AdaptiveDial(SDConnection connection, InitialPayload payload
         if (!settings.TouchFunctionsEnabled) return settings.PressFunction;
         if (position is not { Length: >= 2 } || position[0] is < 0 or >= 200 || position[1] is < 0 or >= 100)
             return null;
-        string? zoneFunction = position[0] switch
+        (string? zoneFunction, string? inheritedFunction) = position[0] switch
         {
-            < 67 => settings.TouchLeftFunction,
-            < 133 => settings.TouchMiddleFunction,
-            _ => settings.TouchRightFunction
+            < 67 => (settings.TouchLeftFunction, settings.RotateLeftFunction),
+            < 133 => (settings.TouchMiddleFunction, settings.PressFunction),
+            _ => (settings.TouchRightFunction, settings.RotateRightFunction)
         };
-        return string.IsNullOrWhiteSpace(zoneFunction) ? null : zoneFunction;
+        if (!string.IsNullOrWhiteSpace(zoneFunction)) return zoneFunction;
+        return !settings.AxisMode && !string.IsNullOrWhiteSpace(inheritedFunction) ? inheritedFunction : null;
     }
 
     [ExcludeFromCodeCoverage]

@@ -85,6 +85,11 @@ public sealed class KeybindingMetadataService(IFileSystem fileSystem) : IKeybind
                 return true;
             }
 
+            if (data.Metadata.AxisBindingsVersion != AxisBinding.CacheVersion)
+            {
+                return true;
+            }
+
             FileInfo p4KInfo = new(installation.DataP4KPath);
             if (HasFileChanged(data.Metadata.DataP4KSize, data.Metadata.DataP4KLastWrite, p4KInfo))
             {

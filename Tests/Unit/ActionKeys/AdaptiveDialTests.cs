@@ -71,11 +71,14 @@ public sealed class AdaptiveDialTests
     }
 
     [Fact]
-    public void UnconfiguredTouchZoneRemainsInactive()
+    public void UnconfiguredTouchZoneRemainsInactiveInAxisMode()
     {
         DialSettings settings = new()
         {
             TouchFunctionsEnabled = true,
+            AxisMode = true,
+            RotateLeftFunction = "rotate-left",
+            RotateRightFunction = "rotate-right",
             PressFunction = "push",
             TouchLeftFunction = "left",
             TouchMiddleFunction = " ",
@@ -85,6 +88,50 @@ public sealed class AdaptiveDialTests
         AdaptiveDial.ResolveTouchFunction(settings, [20, 50]).Should().Be("left");
         AdaptiveDial.ResolveTouchFunction(settings, [100, 50]).Should().BeNull();
         AdaptiveDial.ResolveTouchFunction(settings, [170, 50]).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(0, "rotate-left")]
+    [InlineData(66, "rotate-left")]
+    [InlineData(67, "push")]
+    [InlineData(132, "push")]
+    [InlineData(133, "rotate-right")]
+    [InlineData(199, "rotate-right")]
+    public void TouchZonesInheritDialFunctionsWhenNotOverridden(int x, string expected)
+    {
+        DialSettings settings = new()
+        {
+            TouchFunctionsEnabled = true,
+            RotateLeftFunction = "rotate-left",
+            PressFunction = "push",
+            RotateRightFunction = "rotate-right"
+        };
+        AdaptiveDial.ResolveTouchFunction(settings, [x, 50]).Should().Be(expected);
+    }
+
+    [Fact]
+    public void TouchOverrideTakesPrecedenceAndClearingItRestoresInheritance()
+    {
+        DialSettings settings = new()
+        {
+            TouchFunctionsEnabled = true,
+            RotateLeftFunction = "rotate-left",
+            PressFunction = "push",
+            RotateRightFunction = "rotate-right",
+            TouchLeftFunction = "left-override",
+            TouchMiddleFunction = "middle-override",
+            TouchRightFunction = "right-override"
+        };
+
+        AdaptiveDial.ResolveTouchFunction(settings, [0, 50]).Should().Be("left-override");
+        AdaptiveDial.ResolveTouchFunction(settings, [100, 50]).Should().Be("middle-override");
+        AdaptiveDial.ResolveTouchFunction(settings, [199, 50]).Should().Be("right-override");
+        settings.TouchMiddleFunction = " ";
+        AdaptiveDial.ResolveTouchFunction(settings, [100, 50]).Should().Be("push");
+        settings.PressFunction = null;
+        AdaptiveDial.ResolveTouchFunction(settings, [100, 50]).Should().BeNull();
+        settings.AxisMode = true;
+        AdaptiveDial.ResolveTouchFunction(settings, [0, 50]).Should().Be("left-override");
     }
 
     [Fact]

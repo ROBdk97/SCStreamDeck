@@ -359,9 +359,11 @@ public abstract class SCDialActionBase : EncoderBase
             IReadOnlyList<KeybindingAction> allActions = KeybindingService.GetAllActions();
             IntPtr hkl = KeyboardLayoutDetector.DetectCurrent().Hkl;
             JArray groups = FunctionsPayloadBuilder.BuildGroupedFunctionsPayload(allActions, hkl);
+            JObject inspectorPayload = PropertyInspectorPayloadBuilder.BuildFunctionsPayload(true, groups, pluginLocale, selectedTheme);
+            inspectorPayload["axisFunctions"] = FunctionsPayloadBuilder.BuildAxisFunctionsPayload(allActions, hkl);
 
             await Connection.SendToPropertyInspectorAsync(
-                    PropertyInspectorPayloadBuilder.BuildFunctionsPayload(true, groups, pluginLocale, selectedTheme))
+                    inspectorPayload)
                 .ConfigureAwait(false);
         }
         catch (Exception ex)

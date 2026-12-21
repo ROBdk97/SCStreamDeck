@@ -1,5 +1,7 @@
 using FluentAssertions;
+using Newtonsoft.Json.Linq;
 using ROBdk97.ScLocalTelemetry.Fields;
+using SCStreamDeck.ActionKeys.Settings;
 using SCStreamDeck.Models;
 using SCStreamDeck.Services.Telemetry;
 using SCStreamDeck.Services.UI;
@@ -73,5 +75,47 @@ public sealed class ReferenceExporterTests
         string output = ReferenceExporter.Build(SCChannel.Ptu, false, actions, [], [], DateTimeOffset.UnixEpoch);
         output.Should().Contain("keybinding data not loaded").And.Contain(@"A\|B C")
             .And.Contain("bundled fallback").And.Contain("only advertised actions");
+    }
+
+    [Fact]
+    public void BuildGeneratesCurrentBaseSettingsAndExplainsExtensionDataWithoutBindings()
+    {
+        KeybindingAction[] actions =
+        [
+            new()
+            {
+                ActionName = "look", MapName = "flight", UiLabel = "Look",
+                KeyboardBinding = "private-key", MouseBinding = "lshift+maxis_x"
+            }
+        ];
+        string output = ReferenceExporter.Build(SCChannel.Live, true, actions, [], [], DateTimeOffset.UnixEpoch);
+
+        foreach (JProperty property in JObject.FromObject(new FunctionSettings()).Properties()
+                     .Concat(JObject.FromObject(new DialSettings()).Properties()))
+            output.Should().Contain($"\"{property.Name}\":");
+
+        output.Should().Contain("\"axisSensitivity\": 1")
+            .And.Contain("telemetryDialMode` takes precedence")
+            .And.Contain("empty touch overrides inherit")
+            .And.Contain("empty touch areas do nothing")
+            .And.Contain("`fieldDisplay`").And.Contain("`telemetryRules`")
+            .And.Contain("`dialInstrumentDesign`").And.Contain("extension data")
+            .And.NotContain("private-key").And.NotContain("lshift+maxis_x");
+    }
+
+    [Fact]
+    public void BuildDescribesCurrentActionModesAndRulePrecedence()
+    {
+        string output = ReferenceExporter.Build(SCChannel.Live, false, [], [], [], DateTimeOffset.UnixEpoch);
+
+        output.Should().Contain("com.robdk97.scstreamdeck.controlpanel")
+            .And.Contain("first matching rule")
+            .And.Contain("A sequence takes precedence over that rule's single press action")
+            .And.Contain("Unknown state prevents the request")
+            .And.Contain("threshold defaults to 1 second and is clamped to 0.2-10 seconds")
+            .And.Contain("up to 16 distinct telemetry value IDs")
+            .And.Contain("when actions are enabled")
+            .And.Contain("Other functions sharing that input may also respond")
+            .And.Contain("personal bindings are not exported");
     }
 }

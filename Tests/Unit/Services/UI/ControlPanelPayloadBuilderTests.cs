@@ -8,6 +8,18 @@ namespace Tests.Unit.Services.UI;
 public sealed class ControlPanelPayloadBuilderTests
 {
     [Fact]
+    public void BuildBindingStatus_ContainsOnlyExtractionTimeAndFilePresence()
+    {
+        DateTime extracted = new(2026, 1, 23, 12, 0, 0, DateTimeKind.Utc);
+        JObject status = (JObject)ControlPanelPayloadBuilder.BuildBindingStatus((extracted, true));
+
+        status.Properties().Select(p => p.Name).Should().Equal("refreshedAt", "actionMapsFound");
+        status.Value<string>("refreshedAt").Should().Be(extracted.ToString("O"));
+        status.Value<bool>("actionMapsFound").Should().BeTrue();
+        ControlPanelPayloadBuilder.BuildBindingStatus(null).Type.Should().Be(JTokenType.Null);
+    }
+
+    [Fact]
     public void Build_ReturnsChannelsForAllEnumValues_WhenStateNull()
     {
         JObject payload = ControlPanelPayloadBuilder.Build(

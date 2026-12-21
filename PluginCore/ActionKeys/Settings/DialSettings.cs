@@ -41,6 +41,18 @@ public sealed class DialSettings
     [JsonProperty(PropertyName = "telemetryDialMode")]
     public bool TelemetryDialMode { get; set; }
 
+    [JsonProperty(PropertyName = "axisMode")]
+    public bool AxisMode { get; set; }
+
+    [JsonProperty(PropertyName = "axisFunction")]
+    public string? AxisFunction { get; set; }
+
+    [JsonProperty(PropertyName = "axisSensitivity")]
+    public int AxisSensitivity { get; set; } = 1;
+
+    [JsonProperty(PropertyName = "reverseAxis")]
+    public bool ReverseAxis { get; set; }
+
     [JsonExtensionData]
     public IDictionary<string, JToken>? AdditionalSettings { get; set; }
 }
