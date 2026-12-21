@@ -14,7 +14,14 @@ for (const page of ['Keys\\AdaptiveKey.html', 'Keys\\ToggleKey.html', 'Dials\\Ad
 test('Adaptive Dial puts touch areas and touch strip text directly before sound', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', '..', 'PluginCore', 'PropertyInspector', 'Dials', 'AdaptiveDial.html'), 'utf8');
   assert.match(html, /PropertyInspector\.Telemetry\.AdaptiveDisplay[\s\S]*PropertyInspector\.DialAction\.TouchZones[\s\S]*id="showTouchTextToggle"[\s\S]*id="audioFilePicker"/);
-  assert.match(html, /id="touchRightClear"[\s\S]*?<\/details>\s*<div class="pi-section">[\s\S]*?id="showTouchTextToggle"[\s\S]*?<\/div>\s*<\/div>\s*<div class="pi-section audio-file-section">/);
+  assert.match(html, /id="touchRightClear"[\s\S]*?<\/details>\s*<div class="pi-section" id="touchTextSection">[\s\S]*?id="showTouchTextToggle"[\s\S]*?<\/div>\s*<\/div>\s*<div class="pi-section audio-file-section" id="dialSoundSection">/);
+});
+
+test('Adaptive Dial puts its three-mode selector between the overview and keybindings', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', '..', 'PluginCore', 'PropertyInspector', 'Dials', 'AdaptiveDial.html'), 'utf8');
+  assert.match(html, /class="pi-section pi-content-box pi-overview"[\s\S]*?<\/div>\s*<div class="pi-section">[\s\S]*?id="axisMode"[\s\S]*?value="buttons"[\s\S]*?value="axis"[\s\S]*?value="telemetry"[\s\S]*?<\/div>\s*<\/div>\s*<details class="pi-section" id="dialBindings">/);
+  assert.equal((html.match(/id="axisMode"/g) || []).length, 1);
+  assert.doesNotMatch(html, /id="telemetryDialMode"/);
 });
 
 test('Toggle Key places the reset duration inside Keybindings', () => {
@@ -24,6 +31,24 @@ test('Toggle Key places the reset duration inside Keybindings', () => {
   assert.ok(keybindings);
   assert.match(keybindings, /id="resetHoldSeconds"/);
   assert.equal((html.match(/id="resetHoldSeconds"/g) || []).length, 1);
+});
+
+test('Adaptive Key puts Telemetry display between Keybindings and Instrument style', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', '..', 'PluginCore', 'PropertyInspector', 'Keys', 'AdaptiveKey.html'), 'utf8');
+  assert.match(html, /<summary data-i18n-text="PropertyInspector\.Common\.Overview\.Bindings">[\s\S]*?<\/details>\s*<details class="pi-section">\s*<summary data-i18n-text="PropertyInspector\.Telemetry\.AdaptiveDisplay">[\s\S]*?id="telemetryDropdown"[\s\S]*?<\/details>\s*<details class="pi-section">\s*<summary data-i18n-text="PropertyInspector\.Telemetry\.InstrumentStyle">/);
+  assert.equal((html.match(/id="telemetryDropdown"/g) || []).length, 1);
+});
+
+test('Toggle Key has a collapsible Telemetry section before Instrument style', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', '..', 'PluginCore', 'PropertyInspector', 'Keys', 'ToggleKey.html'), 'utf8');
+  const telemetry = html.match(/<details class="pi-section pi-toggle-options">[\s\S]*?<\/details>/)?.[0];
+  assert.ok(telemetry);
+  assert.match(telemetry, /<summary data-i18n-text="PropertyInspector\.ControlPanel\.Telemetry\.Title">/);
+  for (const id of ['telemetryToggleDropdown', 'directTelemetryToggle', 'toggleTelemetryAppearance']) {
+    assert.match(telemetry, new RegExp(`id="${id}"`));
+    assert.equal((html.match(new RegExp(`id="${id}"`, 'g')) || []).length, 1);
+  }
+  assert.match(html, /<summary data-i18n-text="PropertyInspector\.Common\.Overview\.Bindings">[\s\S]*?<\/details>\s*<details class="pi-section pi-toggle-options">[\s\S]*?<\/details>\s*<details class="pi-section">\s*<summary data-i18n-text="PropertyInspector\.Telemetry\.InstrumentStyle">/);
 });
 
 for (const generated of [false, true]) {

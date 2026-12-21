@@ -52,7 +52,11 @@
     </div>
     <details class="pi-section">
       <summary data-i18n-text="PropertyInspector.Common.Overview.Bindings">Keybindings</summary>
-    <div class="pi-dropdown" id="functionDropdown"></div>
+    <div class="pi-picker-row pi-assignment-row">
+      <div class="pi-dropdown" id="functionDropdown"></div>
+      <button class="file-picker-clear" id="functionClear" type="button" disabled title="Clear assignment" aria-label="Clear assignment" data-i18n-title="PropertyInspector.BindingHealth.Clear" data-i18n-aria-label="PropertyInspector.BindingHealth.Clear">×</button>
+    </div>
+    <div class="pi-binding-issue" id="functionBindingIssue" role="status" hidden></div>
 
     <div class="pi-section pi-details">
       <div class="pi-details__title pi-content-box"></div>
@@ -106,20 +110,8 @@
     </div>
     </details>
 
-    <details class="pi-section">
-      <summary data-i18n-text="PropertyInspector.Telemetry.InstrumentStyle">Instrument style</summary>
-      <label class="checkable-container"><input id="toggleInstrumentStyle" type="checkbox"><span class="checkable-symbol" role="checkbox"></span><span class="checkable-text" data-i18n-text="PropertyInspector.Telemetry.InstrumentStyle">Instrument style</span></label>
-      <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.InstrumentDesign">Design</span><select id="instrumentDesign">
-        <option value="automatic" data-i18n-text="PropertyInspector.Telemetry.InstrumentAutomatic">Automatic</option>
-        <option value="panel" data-i18n-text="PropertyInspector.Telemetry.InstrumentPanel">Panel</option>
-        <option value="digital" data-i18n-text="PropertyInspector.Telemetry.InstrumentDigital">Digital</option>
-        <option value="bar" data-i18n-text="PropertyInspector.Telemetry.InstrumentBar">Bar</option>
-        <option value="gauge" data-i18n-text="PropertyInspector.Telemetry.InstrumentGauge">Gauge</option>
-      </select></label>
-      <div class="pi-content-box" data-i18n-text="PropertyInspector.Telemetry.InstrumentDesignHelp">Works without telemetry. Bars and gauges show progress only when a compatible value is available. Custom images take precedence.</div>
-    </details>
-
-    <div class="pi-section pi-toggle-options">
+    <details class="pi-section pi-toggle-options">
+      <summary data-i18n-text="PropertyInspector.ControlPanel.Telemetry.Title">Telemetry</summary>
       <div class="pi-picker-grid">
         <div class="pi-picker-row pi-picker-row--stacked">
           <div class="pi-picker-label"
@@ -142,9 +134,22 @@
           <label class="checkable-container"><input id="toggleShowLabel" type="checkbox" checked><span class="checkable-symbol" role="checkbox"></span><span class="checkable-text" data-i18n-text="PropertyInspector.Telemetry.ShowLabel">Show label</span></label>
           <label class="checkable-container"><input id="toggleShowValue" type="checkbox" checked><span class="checkable-symbol" role="checkbox"></span><span class="checkable-text" data-i18n-text="PropertyInspector.Telemetry.StateText">State text</span></label>
         </div>
-
       </div>
-    </div>
+    </details>
+
+    <details class="pi-section">
+      <summary data-i18n-text="PropertyInspector.Telemetry.InstrumentStyle">Instrument style</summary>
+      <label class="checkable-container"><input id="toggleInstrumentStyle" type="checkbox"><span class="checkable-symbol" role="checkbox"></span><span class="checkable-text" data-i18n-text="PropertyInspector.Telemetry.InstrumentStyle">Instrument style</span></label>
+      <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.InstrumentDesign">Design</span><select id="instrumentDesign">
+        <option value="automatic" data-i18n-text="PropertyInspector.Telemetry.InstrumentAutomatic">Automatic</option>
+        <option value="panel" data-i18n-text="PropertyInspector.Telemetry.InstrumentPanel">Panel</option>
+        <option value="digital" data-i18n-text="PropertyInspector.Telemetry.InstrumentDigital">Digital</option>
+        <option value="bar" data-i18n-text="PropertyInspector.Telemetry.InstrumentBar">Bar</option>
+        <option value="gauge" data-i18n-text="PropertyInspector.Telemetry.InstrumentGauge">Gauge</option>
+      </select></label>
+      <div class="pi-content-box" data-i18n-text="PropertyInspector.Telemetry.InstrumentDesignHelp">Works without telemetry. Bars and gauges show progress only when a compatible value is available. Custom images take precedence.</div>
+    </details>
+
     <div class="pi-section audio-file-section">
       <div class="pi-picker-row">
         <div class="pi-picker-label" data-i18n-text="PropertyInspector.Common.Audio.Label">Sound</div>

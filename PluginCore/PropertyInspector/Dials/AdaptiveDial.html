@@ -18,17 +18,62 @@
   <div class="pi-panel">
     <div class="pi-section pi-content-box pi-overview">
       <div class="pi-section__header" data-i18n-text="PropertyInspector.Common.Overview.Title">Current settings</div>
-      <div class="pi-status-row"><span class="pi-status-label" data-i18n-text="PropertyInspector.DialAction.RotateLeftLabel">Rotate Left</span><span class="pi-status-value" id="summary-rotateLeft">--</span></div>
-      <div class="pi-status-row"><span class="pi-status-label" data-i18n-text="PropertyInspector.DialAction.RotateRightLabel">Rotate Right</span><span class="pi-status-value" id="summary-rotateRight">--</span></div>
-      <div class="pi-status-row"><span class="pi-status-label" data-i18n-text="PropertyInspector.DialAction.PushLabel">Push</span><span class="pi-status-value" id="summary-press">--</span></div>
+      <div class="pi-status-row" id="summaryLeftRow"><span class="pi-status-label" data-i18n-text="PropertyInspector.DialAction.RotateLeftLabel">Rotate Left</span><span class="pi-status-value" id="summary-rotateLeft">--</span></div>
+      <div class="pi-status-row" id="summaryRightRow"><span class="pi-status-label" data-i18n-text="PropertyInspector.DialAction.RotateRightLabel">Rotate Right</span><span class="pi-status-value" id="summary-rotateRight">--</span></div>
+      <div class="pi-status-row" id="summaryAxisRow" hidden><span class="pi-status-label" data-i18n-text="PropertyInspector.DialAction.AxisLabel">Mouse axis</span><span class="pi-status-value" id="summary-axis">--</span></div>
+      <div class="pi-status-row" id="summaryPushRow"><span class="pi-status-label" data-i18n-text="PropertyInspector.DialAction.PushLabel">Push</span><span class="pi-status-value" id="summary-press">--</span></div>
       <div class="pi-status-row"><span class="pi-status-label" data-i18n-text="PropertyInspector.Telemetry.AdaptiveDisplay">Telemetry display</span><span class="pi-status-value" id="summaryTelemetry">--</span></div>
     </div>
-    <details class="pi-section">
+    <div class="pi-section">
+      <label class="pi-picker-row pi-picker-row--stacked">
+        <span class="pi-picker-label" data-i18n-text="PropertyInspector.DialAction.DialMode">Dial mode</span>
+        <select id="axisMode">
+          <option value="buttons" data-i18n-text="PropertyInspector.DialAction.ButtonMode">Functions</option>
+          <option value="axis" data-i18n-text="PropertyInspector.DialAction.AxisMode">Mouse axis</option>
+          <option value="telemetry" data-i18n-text="PropertyInspector.DialAction.TelemetryMode">Telemetry dial</option>
+        </select>
+      </label>
+      <div class="pi-content-box" data-i18n-text="PropertyInspector.DialAction.DialModeHelp">Functions and mouse axis can also show a telemetry value. Telemetry dial mode uses rotation, press and touch for page navigation and optional telemetry actions.</div>
+    </div>
+    <details class="pi-section" id="dialBindings">
       <summary data-i18n-text="PropertyInspector.Common.Overview.Bindings">Keybindings</summary>
     <div class="pi-section pi-dial-inputs">
-      <div class="pi-dial-input">
+      <div class="pi-dial-input" id="axisInputs" hidden>
+        <div class="pi-picker-label" data-i18n-text="PropertyInspector.DialAction.AxisLabel">Mouse axis</div>
+        <div class="pi-picker-row pi-assignment-row">
+          <div class="pi-dropdown" id="axisDropdown"></div>
+          <button class="file-picker-clear" id="axisClear" type="button" disabled title="Clear assignment" aria-label="Clear assignment" data-i18n-title="PropertyInspector.BindingHealth.Clear" data-i18n-aria-label="PropertyInspector.BindingHealth.Clear">×</button>
+        </div>
+        <div class="pi-content-box" id="axisUnavailable" hidden data-i18n-text="PropertyInspector.DialAction.AxisUnavailable">The selected binding is inactive or unsupported. Choose an available binding.</div>
+        <div class="pi-content-box" data-i18n-text="PropertyInspector.DialAction.AxisHelp">Choose a game function bound to a mouse axis or wheel step, with or without keyboard keys. A wheel step reverses when the dial turns the other way. Inactive or unsupported bindings cannot be selected. Other functions bound to the same input may also respond.</div>
+        <div class="pi-details" id="axis-details-container">
+          <div class="pi-details__title pi-content-box" id="axis-details-title"></div>
+          <div class="pi-details__binding"><span class="pi-details__binding-label" data-i18n-text="PropertyInspector.Common.Binding.Keyboard">KEYBOARD</span><span class="pi-details__binding-value" id="axis-binding-keyboard"></span></div>
+          <div class="pi-details__binding"><span class="pi-details__binding-label" data-i18n-text="PropertyInspector.Common.Binding.Mouse">MOUSE</span><span class="pi-details__binding-value" id="axis-binding-mouse"></span></div>
+          <div class="pi-details__binding"><span class="pi-details__binding-label" data-i18n-text="PropertyInspector.Common.Binding.Gamepad">GAMEPAD</span><span class="pi-details__binding-value" id="axis-binding-gamepad"></span></div>
+          <div class="pi-details__binding"><span class="pi-details__binding-label" data-i18n-text="PropertyInspector.Common.Binding.Joystick">JOYSTICK</span><span class="pi-details__binding-value" id="axis-binding-joystick"></span></div>
+          <div class="pi-description__content pi-content-box" id="axis-description"></div>
+        </div>
+        <label class="pi-picker-row pi-picker-row--stacked">
+          <span class="pi-picker-label" data-i18n-text="PropertyInspector.DialAction.AxisSensitivity">Sensitivity</span>
+          <span class="pi-picker-row">
+            <input id="axisSensitivity" type="range" min="1" max="5" step="1" value="1">
+            <output id="axisSensitivityValue">1×</output>
+          </span>
+        </label>
+        <label class="checkable-container">
+          <input id="reverseAxis" type="checkbox">
+          <span class="checkable-symbol" role="checkbox"></span>
+          <span class="checkable-text" data-i18n-text="PropertyInspector.DialAction.ReverseAxis">Reverse direction</span>
+        </label>
+      </div>
+      <div class="pi-dial-input" id="rotateLeftInputs">
         <div class="pi-picker-label" data-i18n-text="PropertyInspector.DialAction.RotateLeftLabel">Rotate Left</div>
-        <div class="pi-dropdown" id="rotateLeftDropdown"></div>
+        <div class="pi-picker-row pi-assignment-row">
+          <div class="pi-dropdown" id="rotateLeftDropdown"></div>
+          <button class="file-picker-clear" id="rotateLeftClear" type="button" disabled title="Clear assignment" aria-label="Clear assignment" data-i18n-title="PropertyInspector.BindingHealth.Clear" data-i18n-aria-label="PropertyInspector.BindingHealth.Clear">×</button>
+        </div>
+        <div class="pi-binding-issue" id="rotateLeftBindingIssue" role="status" hidden></div>
         <p class="pi-dial-input__hint" data-i18n-text="PropertyInspector.DialAction.RotateLeftHint">Executed once for each tick when the dial rotates left.</p>
         <div class="pi-details" id="rotateLeft-details-container">
           <div class="pi-details__title pi-content-box" id="rotateLeft-details-title"></div>
@@ -52,9 +97,13 @@
         </div>
       </div>
 
-      <div class="pi-dial-input">
+      <div class="pi-dial-input" id="rotateRightInputs">
         <div class="pi-picker-label" data-i18n-text="PropertyInspector.DialAction.RotateRightLabel">Rotate Right</div>
-        <div class="pi-dropdown" id="rotateRightDropdown"></div>
+        <div class="pi-picker-row pi-assignment-row">
+          <div class="pi-dropdown" id="rotateRightDropdown"></div>
+          <button class="file-picker-clear" id="rotateRightClear" type="button" disabled title="Clear assignment" aria-label="Clear assignment" data-i18n-title="PropertyInspector.BindingHealth.Clear" data-i18n-aria-label="PropertyInspector.BindingHealth.Clear">×</button>
+        </div>
+        <div class="pi-binding-issue" id="rotateRightBindingIssue" role="status" hidden></div>
         <p class="pi-dial-input__hint" data-i18n-text="PropertyInspector.DialAction.RotateRightHint">Executed once for each tick when the dial rotates right.</p>
         <div class="pi-details" id="rotateRight-details-container">
           <div class="pi-details__title pi-content-box" id="rotateRight-details-title"></div>
@@ -80,7 +129,11 @@
 
       <div class="pi-dial-input">
         <div class="pi-picker-label" data-i18n-text="PropertyInspector.DialAction.PushLabel">Push</div>
-        <div class="pi-dropdown" id="pressDropdown"></div>
+        <div class="pi-picker-row pi-assignment-row">
+          <div class="pi-dropdown" id="pressDropdown"></div>
+          <button class="file-picker-clear" id="pressClear" type="button" disabled title="Clear assignment" aria-label="Clear assignment" data-i18n-title="PropertyInspector.BindingHealth.Clear" data-i18n-aria-label="PropertyInspector.BindingHealth.Clear">×</button>
+        </div>
+        <div class="pi-binding-issue" id="pressBindingIssue" role="status" hidden></div>
         <p class="pi-dial-input__hint" data-i18n-text="PropertyInspector.DialAction.PushHint">Uses the action activation mode while the dial is pressed and released.</p>
         <div class="pi-details" id="press-details-container">
           <div class="pi-details__title pi-content-box" id="press-details-title"></div>
@@ -108,14 +161,6 @@
 
     <details class="pi-section">
       <summary data-i18n-text="PropertyInspector.Telemetry.AdaptiveDisplay">Telemetry display</summary>
-      <div class="pi-section">
-        <label class="checkable-container">
-          <input id="telemetryDialMode" type="checkbox">
-          <span class="checkable-symbol" role="checkbox"></span>
-          <span class="checkable-text" data-i18n-text="PropertyInspector.DialAction.TelemetryDialMode">Use telemetry dial mode</span>
-        </label>
-        <div class="pi-content-box" data-i18n-text="PropertyInspector.DialAction.TelemetryDialModeHelp">Displays telemetry pages and uses rotation, press and touch for page navigation and optional telemetry actions instead of dial bindings.</div>
-      </div>
       <div id="telemetryCaptionOptions">
       <div class="pi-section">
         <label class="checkable-container">
@@ -180,33 +225,36 @@
         <div class="pi-content-box" id="fieldValidation" role="status" style="display:none"></div>
       </div>
     </details>
-    <details class="pi-section">
+    <details class="pi-section" id="touchZonesSection">
       <summary data-i18n-text="PropertyInspector.DialAction.TouchZones">Independent touch areas</summary>
       <div class="pi-section">
         <label class="checkable-container">
           <input id="touchFunctionsEnabled" type="checkbox">
           <span class="checkable-symbol" role="checkbox"></span>
-          <span class="checkable-text" data-i18n-text="PropertyInspector.DialAction.EnableTouchZones">Use separate touch functions</span>
+          <span class="checkable-text" data-i18n-text="PropertyInspector.DialAction.EnableTouchZones">Enable touch areas</span>
         </label>
       </div>
-      <div class="pi-content-box" data-i18n-text="PropertyInspector.DialAction.TouchZonesHelp">Divide this dial's touch area into left, middle and right. Each tap sends one keyboard or mouse press. Clear or empty zones remain inactive. When disabled, tapping uses the dial push function as before.</div>
+      <div class="pi-content-box" data-i18n-text="PropertyInspector.DialAction.TouchZonesHelp">In Functions mode, left, middle and right use the rotate-left, push and rotate-right bindings. Select an override to replace one area; clearing it restores the binding. Unassigned bindings do nothing. In Mouse axis mode, empty areas do nothing. When touch areas are disabled, tapping uses the push function. Each tap sends one keyboard or mouse press.</div>
       <div class="pi-section">
         <div class="pi-picker-label" data-i18n-text="PropertyInspector.DialAction.TouchLeft">Touch left</div>
         <div class="pi-dropdown" id="touchLeftDropdown"></div>
-        <button class="pi-button" id="touchLeftClear" type="button" data-i18n-text="PropertyInspector.DialAction.ClearTouch">Clear</button>
+        <div class="pi-binding-issue" id="touchLeftBindingIssue" role="status" hidden></div>
+        <button class="pi-button" id="touchLeftClear" type="button" data-i18n-text="PropertyInspector.DialAction.ClearTouch">Clear override</button>
       </div>
       <div class="pi-section">
         <div class="pi-picker-label" data-i18n-text="PropertyInspector.DialAction.TouchMiddle">Touch middle</div>
         <div class="pi-dropdown" id="touchMiddleDropdown"></div>
-        <button class="pi-button" id="touchMiddleClear" type="button" data-i18n-text="PropertyInspector.DialAction.ClearTouch">Clear</button>
+        <div class="pi-binding-issue" id="touchMiddleBindingIssue" role="status" hidden></div>
+        <button class="pi-button" id="touchMiddleClear" type="button" data-i18n-text="PropertyInspector.DialAction.ClearTouch">Clear override</button>
       </div>
       <div class="pi-section">
         <div class="pi-picker-label" data-i18n-text="PropertyInspector.DialAction.TouchRight">Touch right</div>
         <div class="pi-dropdown" id="touchRightDropdown"></div>
-        <button class="pi-button" id="touchRightClear" type="button" data-i18n-text="PropertyInspector.DialAction.ClearTouch">Clear</button>
+        <div class="pi-binding-issue" id="touchRightBindingIssue" role="status" hidden></div>
+        <button class="pi-button" id="touchRightClear" type="button" data-i18n-text="PropertyInspector.DialAction.ClearTouch">Clear override</button>
       </div>
     </details>
-    <div class="pi-section">
+    <div class="pi-section" id="touchTextSection">
       <div class="pi-picker-row">
         <div class="pi-picker-label" data-i18n-text="PropertyInspector.DialAction.TouchStripText">Touch Strip Text</div>
         <label class="checkable-container">
@@ -216,7 +264,7 @@
         </label>
       </div>
     </div>
-    <div class="pi-section audio-file-section">
+    <div class="pi-section audio-file-section" id="dialSoundSection">
       <div class="pi-picker-row">
         <div class="pi-picker-label" data-i18n-text="PropertyInspector.Common.Audio.Label">Sound</div>
         <div class="pi-file-picker" data-accept=".wav,.mp3" id="audioFilePicker"></div>

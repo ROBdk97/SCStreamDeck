@@ -193,6 +193,7 @@
           "NoDescription": "Keine Beschreibung verfügbar."
         },
         "Dropdown": {
+          "ClearSelection": "Auswahl entfernen",
           "NoItemsFound": "Keine Einträge gefunden",
           "NoMatchingFunctionsFound": "Keine passenden Funktionen gefunden",
           "NoThemesFound": "Keine Designs gefunden",
@@ -234,8 +235,35 @@
         "DirectToggle": "Direkte Telemetrieaktion verwenden",
         "DirectToggleHelp": "Sendet den gewählten Telemetrie-Schalter beim Drücken statt der konfigurierten Belegung, ohne Rückgriff auf Tastatureingaben. Zurücksetzen entfällt."
       },
+      "BindingHealth": {
+        "StatusTitle": "Belegungsstatus",
+        "StatusHelp": "Der Dateistatus bezieht sich auf die letzte Extraktion und bestätigt nicht, dass die Benutzerbelegungen angewendet wurden.",
+        "Channel": "Belegungskanal",
+        "File": "Benutzerbelegungsdatei",
+        "Refreshed": "Letzte Extraktion",
+        "FileFound": "Bei Extraktion gefunden",
+        "FileNotFound": "Bei Extraktion nicht gefunden",
+        "Clear": "Zuweisung entfernen",
+        "Unbound": "Keine Tastatur- oder Maustaste belegt. Eine direkte Telemetrieaktion kann trotzdem funktionieren.",
+        "AxisOnly": "Dies ist eine Mausachse, keine Taste. Verwende den Mausachsen-Drehmodus des Adaptive Dial.",
+        "ControllerOnly": "Joystick- und Gamepad-Belegungen kann das Plugin nicht senden. Eine direkte Telemetrieaktion kann trotzdem funktionieren.",
+        "Missing": "Diese Zuweisung ist für dieses Control nicht mehr verfügbar.",
+        "InactiveAxis": "Diese Achse ist in den aktuellen Belegungen nicht aktiv."
+      },
       "DialAction": {
+        "DialMode": "Dial-Modus",
+        "TelemetryMode": "Telemetrie-Dial",
+        "DialModeHelp": "Bei Funktionen und Mausachse kann zusätzlich ein Telemetriewert angezeigt werden. Im Telemetrie-Dial-Modus dienen Drehen, Drücken und Berühren zur Seitennavigation und für optionale Telemetrieaktionen.",
         "PageTitle": "Star Citizen Stream Deck Plugin PI - Adaptiver Drehregler",
+        "RotationMode": "Drehmodus",
+        "ButtonMode": "Funktionen",
+        "AxisMode": "Mausachse",
+        "AxisLabel": "Mausachse",
+        "AxisPlaceholder": "Achse auswählen...",
+        "AxisUnavailable": "Die gewählte Belegung ist inaktiv oder wird nicht unterstützt. Wähle eine verfügbare Belegung.",
+        "AxisHelp": "Wähle eine Spielfunktion mit Mausachse oder Mausrad-Schritt, mit oder ohne Tastaturtasten. Bei Drehung in die Gegenrichtung wird der Mausrad-Schritt umgekehrt. Inaktive oder nicht unterstützte Belegungen sind nicht auswählbar. Andere Funktionen mit derselben Eingabe können ebenfalls reagieren.",
+        "AxisSensitivity": "Empfindlichkeit",
+        "ReverseAxis": "Richtung umkehren",
         "RotateLeftLabel": "Nach links drehen",
         "RotateLeftPlaceholder": "Funktion für Linksdrehung auswählen...",
         "RotateLeftHint": "Wird bei jedem Rastschritt nach links einmal ausgeführt.",
@@ -249,12 +277,13 @@
         "TelemetryDialMode": "Telemetrie-Dial-Modus verwenden",
         "TelemetryDialModeHelp": "Zeigt Telemetrie-Seiten und verwendet Drehen, Drücken und Berühren zur Navigation und für optionale Telemetrieaktionen statt der Dial-Belegungen.",
         "TouchZones": "Unabhängige Touch-Bereiche",
-        "EnableTouchZones": "Separate Touch-Funktionen verwenden",
-        "TouchZonesHelp": "Teilt die Touch-Fläche dieses Reglers in links, Mitte und rechts. Jedes Tippen sendet einen Tastatur- oder Mausklick. Leere Bereiche bleiben inaktiv. Ist die Option aus, wird wie bisher die Druckfunktion verwendet.",
+        "EnableTouchZones": "Touch-Bereiche aktivieren",
+        "TouchZonesHelp": "Im Modus Funktionen verwenden links, Mitte und rechts die Belegungen für Links drehen, Drücken und Rechts drehen. Eine Auswahl überschreibt den jeweiligen Bereich; beim Leeren gilt wieder die Belegung oben. Nicht zugewiesene Belegungen führen nichts aus. Im Modus Mausachse bleiben leere Bereiche inaktiv. Sind die Touch-Bereiche aus, gilt beim Tippen die Druckfunktion. Jedes Tippen sendet eine Tastatur- oder Mauseingabe.",
+        "TouchOverridePlaceholder": "Optionale Touch-Überschreibung...",
         "TouchLeft": "Touch links",
         "TouchMiddle": "Touch Mitte",
         "TouchRight": "Touch rechts",
-        "ClearTouch": "Leeren"
+        "ClearTouch": "Überschreibung löschen"
       },
       "ControlPanel": {
         "AgentExport": {
@@ -269,7 +298,7 @@
         },
         "Migration": {
           "Title": "Profile und Protokolle",
-          "Help": "Konvertiert alte jarex985-Aktionen und passende statische mhwlng-Aktionen in allen Profilen. Andere oder nicht erkannte Aktionen bleiben unverändert. Beende Stream Deck nach Aufforderung; zuvor werden Sicherungen erstellt.",
+          "Help": "Konvertiert alte jarex985-Aktionen sowie unterstützte statische mhwlng-Tasten und Dials. Konvertierte Dials verwenden das Verhalten des Adaptive Dial: Drehung sendet einen Tastendruck pro Schritt, Drücken verwendet den Aktivierungsmodus des Spiels und langer Touch löst ebenfalls die kurze Touch-Belegung aus. Dials mit langem Touch, eigener Touch-Verzögerung oder ohne Touch-Belegung bleiben unverändert. Sichere die Profile und beende Stream Deck nach Aufforderung.",
           "Button": "Alte Profile konvertieren",
           "StatNothingFound": "Keine unterstützten Profilaktionen zum Aktualisieren gefunden.",
           "StatHelperTitle": "Profilaktionen aktualisieren",
@@ -282,7 +311,7 @@
           },
           "OpenFolder": "Plugin-Ordner öffnen",
           "Scanning": "Profile werden durchsucht...",
-          "Confirm": "{count} Profile gefunden. Wenn du eine exportierte Sicherung möchtest, öffne zuerst in Stream Deck Einstellungen > Profile > Gerät auswählen > Rechtsklick auf das jeweilige Profil > Exportieren. Doppelklicke später auf die exportierte Datei, um sie zu importieren.\n\nEine automatische Sicherung wird ebenfalls erstellt. Fortfahren?",
+          "Confirm": "{count} Profile gefunden. Wenn du eine exportierte Sicherung möchtest, öffne zuerst in Stream Deck Einstellungen > Profile > Gerät auswählen > Rechtsklick auf das jeweilige Profil > Exportieren. Doppelklicke später auf die exportierte Datei, um sie zu importieren.\n\nKonvertierte mhwlng-Dials senden pro Drehschritt einen Tastendruck statt die Taste zu halten, verwenden beim Drücken den Aktivierungsmodus des Spiels und beim Touch die Dauer des Adaptive Dial. Langer Touch löst ebenfalls die kurze Touch-Belegung aus. Dials mit langem Touch, eigener Verzögerung oder ohne Touch-Belegung bleiben unverändert.\n\nEine automatische Sicherung wird ebenfalls erstellt. Fortfahren?",
           "NothingFound": "Keine alten Profile gefunden.",
           "Skipped": "{count} nicht unterstützte, nicht konfigurierte oder nicht verfügbare Aktionen bleiben unverändert.",
           "Started": "Folge den Anweisungen im Konvertierungsfenster.",

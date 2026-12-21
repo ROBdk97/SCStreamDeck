@@ -102,6 +102,15 @@
     const searchGroups = options.searchGroups === true;
     const isDisabled = typeof options.isDisabled === 'function' ? options.isDisabled : (item) => !!item?.disabled;
     const onSelect = typeof options.onSelect === 'function' ? options.onSelect : null;
+    const onClear = typeof options.onClear === 'function' ? options.onClear : null;
+    const clearButton = onClear ? document.createElement('button') : null;
+    if (clearButton) {
+      clearButton.type = 'button';
+      clearButton.className = 'file-picker-clear pi-dropdown__clear';
+      clearButton.textContent = '×';
+      clearButton.disabled = true;
+      rootEl.querySelector('.pi-dropdown__input-row')?.appendChild(clearButton);
+    }
     const placeholderSpec = options.placeholder !== undefined
       ? options.placeholder
       : (rootEl.getAttribute('data-placeholder') || '');
@@ -135,6 +144,7 @@
     let loadingStartedAt = 0;
     let loadingToken = 0;
     let pendingTimer = null;
+    let searchRevision = 0;
     let currentLoadingSpec = {key: 'PropertyInspector.Common.Status.Loading', fallback: 'Loading'};
 
     // Inline loading overlay (spinner + "Loading" text + animated dots)
@@ -205,26 +215,49 @@
     }
 
     function updateMenuWidth() {
-      if (!searchEnabled || !isOpen()) return;
-      const panel = rootEl.closest?.('.pi-panel');
-      if (!panel || typeof rootEl.getBoundingClientRect !== 'function') return;
-      const panelBounds = panel.getBoundingClientRect();
-      const dropdownBounds = rootEl.getBoundingClientRect();
-      const viewportWidth = document.documentElement?.clientWidth || panelBounds.right;
-      const left = Math.max(panelBounds.left + 8, 8);
-      const right = Math.min(panelBounds.right - 8, viewportWidth - 8);
-      if (right <= left || right - left <= dropdownBounds.width) {
-        menuEl.style.width = '';
-        menuEl.style.left = '';
+      if (!isOpen() || typeof rootEl.getBoundingClientRect !== 'function') return;
+      const bounds = rootEl.getBoundingClientRect();
+      const viewportWidth = document.documentElement?.clientWidth || root.innerWidth;
+      const viewportHeight = document.documentElement?.clientHeight || root.innerHeight;
+      if (!viewportWidth || !viewportHeight) return;
+      if (bounds.bottom <= 0 || bounds.top >= viewportHeight) {
+        close();
         return;
       }
-      menuEl.style.width = `${right - left}px`;
-      menuEl.style.left = `${left - dropdownBounds.left}px`;
+      const panel = searchEnabled && rootEl.closest?.('.pi-panel');
+      const panelBounds = panel?.getBoundingClientRect?.();
+      let left = Math.max(0, bounds.left);
+      let right = Math.min(viewportWidth, bounds.right);
+      if (panelBounds) {
+        const panelLeft = Math.max(8, panelBounds.left + 8);
+        const panelRight = Math.min(viewportWidth - 8, panelBounds.right - 8);
+        if (panelRight - panelLeft > right - left) {
+          left = panelLeft;
+          right = panelRight;
+        }
+      }
+      const above = Math.max(0, bounds.top - 4);
+      const below = Math.max(0, viewportHeight - bounds.bottom - 4);
+      menuEl.style.maxHeight = '';
+      const heightLimit = rootEl.id === 'themeDropdown' ? Infinity : 300;
+      const desired = Math.min(menuEl.scrollHeight || 300, heightLimit);
+      const opensAbove = desired > below && above > below;
+      const available = opensAbove ? above : below;
+      menuEl.style.width = `${Math.max(0, right - left)}px`;
+      menuEl.style.left = `${left}px`;
+      menuEl.style.maxHeight = `${Math.min(available, heightLimit)}px`;
+      menuEl.style.top = opensAbove ? 'auto' : `${bounds.bottom + 4}px`;
+      menuEl.style.bottom = opensAbove ? `${viewportHeight - bounds.top + 4}px` : 'auto';
     }
 
     function handleResize() {
       updateMenuWidth();
       updateSelectionPreview();
+    }
+
+    function handleScroll(event) {
+      if (event?.target === menuEl || menuEl.contains?.(event?.target)) return;
+      updateMenuWidth();
     }
 
     function render(list) {
@@ -335,13 +368,16 @@
         render(items);
       }
       updateMenuWidth();
+      if (isOpen()) root.addEventListener?.('scroll', handleScroll, true);
     }
 
     function close() {
+      searchRevision++;
       rootEl.classList.remove('pi-dropdown--open');
       inputEl.setAttribute('aria-expanded', 'false');
       setArrowOpen(false);
       updateSelectionPreview();
+      root.removeEventListener?.('scroll', handleScroll, true);
     }
 
     function toggle() {
@@ -364,7 +400,9 @@
     }
 
     function setSelectedValue(value, opts = {}) {
+      searchRevision++;
       selectedValue = typeof value === 'string' ? value : '';
+      if (clearButton) clearButton.disabled = !selectedValue;
       if (displaySelectedInInput) {
         const selectedItem = items.find((it) => getValue(it) === selectedValue);
         inputEl.value = selectedItem ? getText(selectedItem) : '';
@@ -377,6 +415,7 @@
     }
 
     function restoreInput() {
+      searchRevision++;
       const selectedItem = displaySelectedInInput && items.find((item) => getValue(item) === selectedValue);
       inputEl.value = selectedItem ? getText(selectedItem) : '';
       updateSelectionPreview();
@@ -387,6 +426,7 @@
         return;
       }
       selectedValue = getValue(item);
+      if (clearButton) clearButton.disabled = !selectedValue;
 
       if (displaySelectedInInput) {
         inputEl.value = getText(item);
@@ -397,14 +437,11 @@
       }
 
       close();
+      isSelecting = false;
 
       if (onSelect) {
         onSelect(item);
       }
-
-      setTimeout(() => {
-        isSelecting = false;
-      }, 200);
     }
 
     function handleInput(e) {
@@ -420,6 +457,8 @@
       render(filter(q));
       if (!isOpen() && String(q).trim()) {
         open();
+      } else {
+        updateMenuWidth();
       }
     }
 
@@ -432,6 +471,7 @@
         return;
       }
 
+      searchRevision++;
       if (isOpen()) {
         close();
       }
@@ -489,6 +529,11 @@
 
     function refreshI18n() {
       updatePlaceholder();
+      if (clearButton) {
+        const label = resolveText({key: 'PropertyInspector.Common.Dropdown.ClearSelection', fallback: 'Clear selection'}, 'Clear selection');
+        clearButton.title = label;
+        clearButton.setAttribute('aria-label', label);
+      }
 
       if (loadingLabelEl && isBusy) {
         loadingLabelEl.textContent = resolveText(currentLoadingSpec, 'Loading');
@@ -588,6 +633,18 @@
 
     // Wire listeners
     updatePlaceholder();
+    if (clearButton) {
+      const label = resolveText({key: 'PropertyInspector.Common.Dropdown.ClearSelection', fallback: 'Clear selection'}, 'Clear selection');
+      clearButton.title = label;
+      clearButton.setAttribute('aria-label', label);
+      clearButton.addEventListener('mousedown', event => event.preventDefault());
+      clearButton.addEventListener('click', () => {
+        if (!selectedValue) return;
+        close();
+        setSelectedValue('');
+        onClear();
+      });
+    }
     const unsubscribeI18n = root.SCPI?.i18n?.onChange?.(() => {
       refreshI18n();
     });
@@ -595,8 +652,14 @@
 
     if (searchEnabled) {
       const debouncer = root.SCPI?.util?.debounce || root.debounce;
-      const debounced = typeof debouncer === 'function' ? debouncer(handleInput, 150) : handleInput;
-      inputEl.addEventListener('input', debounced);
+      const handleSearch = request => {
+        if (request.revision === searchRevision) handleInput({target: {value: request.value}});
+      };
+      const debounced = typeof debouncer === 'function' ? debouncer(handleSearch, 150) : handleSearch;
+      inputEl.addEventListener('input', event => {
+        searchRevision++;
+        debounced({value: event.target.value, revision: searchRevision});
+      });
       inputEl.addEventListener('blur', handleBlur);
       inputEl.addEventListener('focus', () => {
         const selected = items.find(item => getValue(item) === selectedValue);
@@ -612,6 +675,7 @@
     });
 
     function handleDocumentClick(event) {
+      isSelecting = false;
       if (!rootEl.contains(event.target)) {
         if (isOpen()) {
           close();
@@ -633,6 +697,7 @@
       setLoading,
       isOpen,
       dispose() {
+        close();
         if (pendingTimer) clearTimeout(pendingTimer);
         document.removeEventListener('click', handleDocumentClick, true);
         root.removeEventListener?.('resize', handleResize);

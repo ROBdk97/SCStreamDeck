@@ -104,13 +104,16 @@
   const initLabel = initVisibilitySetting('showLabel');
   const initValue = initVisibilitySetting('showValue');
   const initInstrumentStyle = initVisibilitySetting('instrumentStyle', !globalThis.SCPI_ADAPTIVE_TELEMETRY);
+  let telemetryDialEnabled = false;
   function updateDialInstrumentVisibility() {
     const options = document.getElementById('dialInstrumentOptions');
-    if (options) options.hidden = !document.getElementById('telemetryDialMode')?.checked &&
+    if (options) options.hidden = !telemetryDialEnabled &&
       !document.getElementById('telemetryDisplayEnabled')?.checked;
   }
   const initDisplayEnabled = initVisibilitySetting('telemetryDisplayEnabled', false, updateDialInstrumentVisibility);
-  const initDialMode = initVisibilitySetting('telemetryDialMode', false, enabled => {
+  function applyDialMode(enabled) {
+    telemetryDialEnabled = enabled;
+    SCPI?.dialAction?.setTelemetryMode?.(enabled);
     const options = document.getElementById('telemetryDialOptions');
     if (options) options.hidden = !enabled;
     for (const id of ['telemetryCaptionOptions', 'telemetryCaptionLabel']) {
@@ -118,7 +121,18 @@
       if (caption) caption.hidden = enabled;
     }
     updateDialInstrumentVisibility();
-  });
+  }
+  const dialModeSelect = document.getElementById('axisMode');
+  const initDialMode = dialModeSelect ? (() => {
+    const setting = bindSetting('telemetryDialMode', value => applyDialMode(value === true));
+    const selectMode = mode => setting.save(mode === 'telemetry');
+    if (typeof SCPI?.dialAction?.setModeSelectionHandler === 'function') {
+      SCPI.dialAction.setModeSelectionHandler(selectMode);
+    } else {
+      dialModeSelect.addEventListener('change', () => selectMode(dialModeSelect.value));
+    }
+    return setting.load;
+  })() : initVisibilitySetting('telemetryDialMode', false, applyDialMode);
   const initCompact = initVisibilitySetting('compactDisplay', false);
   const initActions = initVisibilitySetting('allowActions', false);
   const initRulesEnabled = initVisibilitySetting('telemetryRulesEnabled', false);
@@ -165,6 +179,12 @@
     element.textContent = caption;
     return element;
   }
+
+  function savedRuleOption(value, choices) {
+    const item = choices.find(choice => choice?.legacyValue === value);
+    if (!item) return option(value, value);
+    return option(value, `${item.group ? `${item.group} / ` : ''}${item.text || value}`);
+  }
   function refreshRuleFields() {
     if (!rulesRoot) return;
     for (const select of rulesRoot.querySelectorAll('select[data-rule-field]')) {
@@ -196,6 +216,10 @@
       searchEnabled: true,
       displaySelectedInInput: true,
       ariaLabel: select.getAttribute('aria-label'),
+      onClear: () => {
+        select.value = '';
+        select.dispatchEvent(new Event('change', {bubbles: true}));
+      },
       onSelect: item => {
         select.value = item.value;
         select.dispatchEvent(new Event('change', {bubbles: true}));
@@ -339,7 +363,7 @@
         : text('RuleChooseTelemetry', 'Choose a telemetry action');
       pressActionValue.appendChild(option('', actionPlaceholder));
       if (rule.pressActionValue && !actionOptions.some(item => item.value === rule.pressActionValue))
-        pressActionValue.appendChild(option(rule.pressActionValue, rule.pressActionValue));
+        pressActionValue.appendChild(savedRuleOption(rule.pressActionValue, actionOptions));
       for (const item of actionOptions) {
         const group = String(item?.group || '');
         const label = String(item?.text || item?.value || '');
@@ -401,7 +425,7 @@
             value.appendChild(option('', action.type === 'function'
               ? text('RuleChooseFunction', 'Choose a function') : text('RuleChooseTelemetry', 'Choose a telemetry action')));
             if (action.value && !choices.some(item => item.value === action.value))
-              value.appendChild(option(String(action.value), String(action.value)));
+              value.appendChild(savedRuleOption(String(action.value), choices));
             for (const item of choices) {
               const label = String(item?.text || item?.value || '');
               const unavailable = item?.available === false ? ` (${text('RuleActionUnavailable', 'Unavailable')})` : '';
@@ -620,7 +644,7 @@
   function renderSummary() {
     const summary = document.getElementById('summaryTelemetry');
     if (summary) {
-      const dialMode = document.getElementById('telemetryDialMode')?.checked;
+      const dialMode = telemetryDialEnabled;
       const enabled = document.getElementById('telemetryDisplayEnabled')?.checked;
       const off = SCPI?.i18n?.t?.('PropertyInspector.Common.Overview.Off', 'Off') || 'Off';
       const none = SCPI?.i18n?.t?.('PropertyInspector.Common.Overview.NotSelected', 'Not selected') || 'Not selected';
@@ -652,6 +676,7 @@
     },
     getValue: item => String(item?.value ?? ''),
     getGroup: item => String(item?.group ?? ''),
+    onClear: () => selectionSetting.save(''),
     onSelect: item => {
       selectionSetting.save(item.value);
     }

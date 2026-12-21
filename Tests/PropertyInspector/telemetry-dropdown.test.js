@@ -65,7 +65,7 @@ function createDropdown(overrides = {}, generated = false, environment = {}) {
   const script = path.join(__dirname, '..', '..', 'PluginCore', 'PropertyInspector', 'js',
     ...(generated ? ['sc-components.js'] : ['src', 'sc-dropdown.js']));
   vm.runInNewContext(fs.readFileSync(script, 'utf8'), context);
-  if (context.SCPI.util) context.SCPI.util.debounce = callback => callback;
+  if (context.SCPI.util && !environment.debounce) context.SCPI.util.debounce = callback => callback;
   const dropdown = context.SCPI.ui.dropdown.initDropdown({
     rootId: 'telemetryDropdown',
     searchEnabled: true,
@@ -80,6 +80,52 @@ function createDropdown(overrides = {}, generated = false, environment = {}) {
 }
 
 for (const generated of [false, true]) {
+test(`${generated ? 'generated' : 'source'} binding warnings reflect loading and binding type`, () => {
+  const context = {SCPI: {}, document: {}, setTimeout, clearTimeout};
+  const script = path.join(__dirname, '..', '..', 'PluginCore', 'PropertyInspector', 'js',
+    ...(generated ? ['sc-components.js'] : ['src', 'sc-common.js']));
+  vm.runInNewContext(fs.readFileSync(script, 'utf8'), context);
+  const element = new Element();
+  const show = context.SCPI.functionPicker.updateBindingIssue;
+  show(element, 'saved', null, false);
+  assert.equal(element.hidden, true);
+  show(element, 'saved', null, true);
+  assert.match(element.textContent, /no longer available/);
+  show(element, 'saved', {bindingType: 'gamepad'}, true);
+  assert.match(element.textContent, /gamepad/);
+  show(element, 'saved', {bindingType: 'unbound'}, true);
+  assert.match(element.textContent, /telemetry/);
+  show(element, 'saved', {bindingType: 'keyboard'}, true);
+  assert.equal(element.hidden, true);
+  show(element, '', null, true);
+  assert.equal(element.hidden, true);
+});
+
+test(`${generated ? 'generated' : 'source'} optional searchable dropdown clears only its selected value`, () => {
+  let clears = 0;
+  const {root, dropdown} = createDropdown({onClear: () => { clears++; }}, generated);
+  dropdown.setItems([{text: 'None', value: ''}, {text: 'Health', value: 'health'}]);
+  const clear = root.querySelector('.pi-dropdown__clear');
+  const input = root.querySelector('.pi-dropdown__search');
+  assert.equal(clear.disabled, true);
+  dropdown.setSelectedValue('health');
+  assert.equal(clear.disabled, false);
+  assert.equal(clear.attributes['aria-label'], 'Clear selection');
+  root.querySelector('.pi-dropdown__toggle').dispatch('click');
+  clear.dispatch('click');
+  assert.equal(clears, 1);
+  assert.equal(clear.disabled, true);
+  assert.equal(input.value, 'None');
+  assert.equal(dropdown.isOpen(), false);
+  clear.dispatch('click');
+  assert.equal(clears, 1);
+  dropdown.setSelectedValue('missing-from-options');
+  assert.equal(clear.disabled, false);
+  clear.dispatch('click');
+  assert.equal(clears, 2);
+  dropdown.dispose();
+});
+
 for (const legacy of [false, true]) {
 for (const edit of ['restore', 'clear', 'external']) {
 test(`${generated ? 'generated' : 'source'} ${legacy ? 'legacy' : 'root'} file picker handles ${edit} during async settings load`, async () => {
@@ -199,6 +245,7 @@ test(`${generated ? 'generated' : 'source'} dial restores async settings with fu
 
 test(`${generated ? 'generated' : 'source'} dial ignores stale initial settings after user edits`, async () => {
   const toggle = new Element();
+  const clear = new Element();
   const selections = new Map();
   const pickers = new Map();
   const callbacks = {};
@@ -209,7 +256,7 @@ test(`${generated ? 'generated' : 'source'} dial ignores stale initial settings 
     ...(generated ? ['pi-dial-action.js'] : ['src', 'pi-dial-action.js']));
   vm.runInNewContext(fs.readFileSync(script, 'utf8'), {
     setTimeout: callback => callback(),
-    document: {getElementById: id => id === 'showTouchTextToggle' ? toggle : null},
+    document: {getElementById: id => id === 'showTouchTextToggle' ? toggle : id === 'rotateRightClear' ? clear : null},
     SCPI: {
       util: {onDocumentReady: callback => {ready = callback;}},
       ui: {dropdown: {initDropdown: options => {
@@ -227,7 +274,8 @@ test(`${generated ? 'generated' : 'source'} dial ignores stale initial settings 
   });
   const loading = ready();
   pickers.get('rotateLeftDropdown').onSelect({value: 'v2|new-left|flight'});
-  callbacks.rotateRightFunction('');
+  callbacks.rotateRightFunction('v2|right|flight');
+  clear.dispatch('click');
   toggle.checked = false;
   toggle.dispatch('change');
   for (const [key, resolve] of pending) resolve(key === 'showTouchText' ? true : 'v2|old|flight');
@@ -236,7 +284,7 @@ test(`${generated ? 'generated' : 'source'} dial ignores stale initial settings 
   assert.equal(selections.get('rotateLeftDropdown'), 'v2|new-left|flight');
   assert.equal(selections.get('rotateRightDropdown'), '');
   assert.equal(toggle.checked, false);
-  assert.deepEqual(writes, [['rotateLeftFunction', 'v2|new-left|flight'], ['showTouchText', false]]);
+  assert.deepEqual(writes, [['rotateLeftFunction', 'v2|new-left|flight'], ['rotateRightFunction', null], ['showTouchText', false]]);
 });
 
 for (const edited of [false, true]) {
@@ -276,6 +324,7 @@ test(`${generated ? 'generated' : 'source'} toggle reset duration ${edited ? 'ke
 
 test(`${generated ? 'generated' : 'source'} cleared function and telemetry settings survive late initial reads`, async () => {
   const status = new Element();
+  const clear = new Element();
   const selections = new Map();
   const pickers = new Map();
   const callbacks = {};
@@ -288,7 +337,7 @@ test(`${generated ? 'generated' : 'source'} cleared function and telemetry setti
   vm.runInNewContext(fs.readFileSync(script, 'utf8'), {
     setTimeout: callback => callback(),
     document: {
-      getElementById: id => id === 'executionMode' ? status : null,
+      getElementById: id => id === 'executionMode' ? status : id === 'functionClear' ? clear : null,
       querySelector: () => null
     },
     SCPI: {
@@ -312,15 +361,16 @@ test(`${generated ? 'generated' : 'source'} cleared function and telemetry setti
   receive({functionsLoaded: true, functions: [{options: [
     {value: 'v2|emote_wave|player_emotes', details: {actionName: 'emote_wave'}}
   ]}], telemetryActions: ['emote_wave'], preferTelemetry: true});
-  callbacks.function('');
-  pickers.get('telemetryToggleDropdown').onSelect({value: ''});
+  callbacks.function('v2|emote_wave|player_emotes');
+  clear.dispatch('click');
+  pickers.get('telemetryToggleDropdown').onClear();
   pending.get('function')('v2|emote_wave|player_emotes');
   await new Promise(resolve => setImmediate(resolve));
   pending.get('telemetrySelection')('field:old');
   await loading;
   assert.equal(status.textContent, '--');
   assert.equal(selections.get('telemetryToggleDropdown'), '');
-  assert.deepEqual(writes, [['telemetrySelection', '']]);
+  assert.deepEqual(writes, [['function', null], ['telemetrySelection', '']]);
 });
 
 for (const availabilityFirst of [false, true]) {
@@ -635,6 +685,10 @@ test(`${generated ? 'generated' : 'source'} telemetry edits survive late initial
   assert.equal(elements.get('telemetryPages').children[0].children[0].textContent, '1. Vehicle / new');
   assert.equal(elements.get('instrumentStyle').checked, false);
   assert.deepEqual(writes.map(([key]) => key), ['selection', 'fieldDisplay', 'pages', 'instrumentStyle']);
+  picker.onClear();
+  assert.equal(selected, '');
+  assert.deepEqual(writes.at(-1), ['selection', '']);
+  assert.equal(elements.get('telemetryPages').children.length, 1);
 });
 
 test(`${generated ? 'generated' : 'source'} instrument style restores and saves independently of the selection`, async () => {
@@ -733,9 +787,46 @@ test(`${generated ? 'generated' : 'source'} adaptive key selects direct telemetr
   assert.equal(status.textContent, 'Direct telemetry (no fallback): Wave');
   assert.equal(label.checked, true);
   pickers.get('directTelemetryDropdown').onSelect({value: 'salute'});
+  pickers.get('directTelemetryDropdown').onClear();
   label.checked = false;
   label.dispatch('change');
-  assert.deepEqual(writes, [['directTelemetryAction', 'salute'], ['directTelemetryShowLabel', false]]);
+  assert.deepEqual(writes, [['directTelemetryAction', 'salute'], ['directTelemetryAction', ''], ['directTelemetryShowLabel', false]]);
+});
+
+test(`${generated ? 'generated' : 'source'} clearing direct telemetry survives a late settings read`, async () => {
+  const root = new Element();
+  const pickers = new Map();
+  const callbacks = new Map();
+  const writes = [];
+  let resolveInitial;
+  let ready;
+  let selected;
+  const script = path.join(__dirname, '..', '..', 'PluginCore', 'PropertyInspector', 'js',
+    ...(generated ? ['pi-function-key.js'] : ['src', 'pi-function-key.js']));
+  vm.runInNewContext(fs.readFileSync(script, 'utf8'), {
+    document: {getElementById: id => id === 'directTelemetryDropdown' ? root : null, querySelector: () => null},
+    SCPI: {
+      util: {onDocumentReady: callback => {ready = callback;}},
+      ui: {dropdown: {initDropdown: options => {
+        pickers.set(options.rootId, options);
+        return {setSelectedValue(value) { if (options.rootId === 'directTelemetryDropdown') selected = value; }, setLoading() {}};
+      }}}
+    },
+    SDPIComponents: {useSettings: (key, callback) => {
+      callbacks.set(key, callback);
+      return [
+        () => key === 'directTelemetryAction' ? new Promise(resolve => {resolveInitial = resolve;}) : Promise.resolve(''),
+        value => writes.push([key, value])
+      ];
+    }}
+  });
+  const loading = ready();
+  callbacks.get('directTelemetryAction')('wave');
+  pickers.get('directTelemetryDropdown').onClear();
+  resolveInitial('wave');
+  await loading;
+  assert.equal(selected, '');
+  assert.deepEqual(writes, [['directTelemetryAction', '']]);
 });
 
 for (const [selection, edit] of [
@@ -1105,6 +1196,52 @@ test(`${generated ? 'generated' : 'source'} rule press actions remain optional a
   assert.equal(actionValue().hidden, true);
 });
 
+test(`${generated ? 'generated' : 'source'} rule pickers retain legacy labels and save distinct function IDs`, async () => {
+  const root = new Element('div');
+  let ready;
+  let receive;
+  const writes = [];
+  const stored = [{pressActionType: 'function', pressActionValue: 'old',
+    pressActions: [{type: 'function', value: 'old', delayMs: 0}], conditions: []}];
+  const script = path.join(__dirname, '..', '..', 'PluginCore', 'PropertyInspector', 'js',
+    ...(generated ? ['pi-telemetry.js'] : ['src', 'pi-telemetry.js']));
+  vm.runInNewContext(fs.readFileSync(script, 'utf8'), {
+    document: {getElementById: id => id === 'telemetryRules' ? root : null, createElement: tag => new Element(tag)},
+    SCPI: {util: {onDocumentReady: callback => {ready = callback;}}, bus: {on: callback => {receive = callback;}}},
+    SDPIComponents: {useSettings: key => [
+      () => Promise.resolve(key === 'telemetryRules' ? stored : undefined),
+      value => writes.push([key, JSON.parse(JSON.stringify(value))])
+    ]}
+  });
+  await ready();
+  receive({ruleFunctions: [
+    {value: 'v2|old|flight', legacyValue: 'old', text: 'Old action', group: 'Flight'},
+    {value: 'v2|shared|flight', text: 'Shared', group: 'Flight'},
+    {value: 'v2|shared|vehicle', text: 'Shared', group: 'Vehicle'}
+  ]});
+  const selects = [];
+  const collect = node => {
+    if (node.tagName === 'select') selects.push(node);
+    for (const child of node.children) collect(child);
+  };
+  collect(root);
+  const saved = selects.filter(select => select.children.some(child => child.value === 'old'));
+  assert.equal(saved.length, 2);
+  for (const select of saved) {
+    assert.equal(select.children.find(child => child.value === 'old').textContent, 'Flight / Old action');
+    assert.equal(select.value, 'old');
+  }
+  saved[0].value = 'v2|shared|vehicle';
+  saved[0].dispatch('change');
+  assert.equal(writes.filter(([key]) => key === 'telemetryRules').at(-1)[1][0].pressActionValue, 'v2|shared|vehicle');
+  selects.length = 0;
+  collect(root);
+  const sequenceSelect = selects.find(select => select.children.some(child => child.value === 'old'));
+  sequenceSelect.value = 'v2|shared|flight';
+  sequenceSelect.dispatch('change');
+  assert.equal(writes.filter(([key]) => key === 'telemetryRules').at(-1)[1][0].pressActions[0].value, 'v2|shared|flight');
+});
+
 test(`${generated ? 'generated' : 'source'} locale changes rerender rule labels without losing unfinished edits`, async () => {
   const root = new Element('div');
   const elements = new Map([['telemetryRules', root]]);
@@ -1424,6 +1561,8 @@ test(`${generated ? 'generated' : 'source'} telemetry dropdown keeps the selecti
 
   const option = menu.children[1];
   option.dispatch('mousedown');
+  input.dispatch('blur');
+  assert.equal(dropdown.isOpen(), true);
   option.dispatch('click');
   await new Promise(resolve => setTimeout(resolve, 210));
   input.dispatch('blur');
@@ -1441,9 +1580,9 @@ test(`${generated ? 'generated' : 'source'} nested search uses the inspector wid
     disconnect() { disconnected = true; }
   }
   const {root, document, dropdown} = createDropdown({}, generated, {ResizeObserver: ResizeObserverStub});
-  document.documentElement = {clientWidth: 320};
+  document.documentElement = {clientWidth: 320, clientHeight: 500};
   root.closest = () => ({getBoundingClientRect: () => ({left: 0, right: 320})});
-  root.getBoundingClientRect = () => ({left: 80, width: 120});
+  root.getBoundingClientRect = () => ({left: 80, right: 200, top: 100, bottom: 136, width: 120});
   const input = root.querySelector('.pi-dropdown__search');
   input.clientWidth = 0;
   input.scrollWidth = 300;
@@ -1459,7 +1598,8 @@ test(`${generated ? 'generated' : 'source'} nested search uses the inspector wid
   root.querySelector('.pi-dropdown__toggle').dispatch('click');
   const menu = root.querySelector('.pi-dropdown__menu');
   assert.equal(menu.style.width, '304px');
-  assert.equal(menu.style.left, '-72px');
+  assert.equal(menu.style.left, '8px');
+  assert.equal(menu.style.top, '140px');
   assert.equal(menu.children[0].children[0].textContent, label);
   menu.children[0].dispatch('click');
   assert.equal(input.value, label);
@@ -1469,6 +1609,114 @@ test(`${generated ? 'generated' : 'source'} nested search uses the inspector wid
   assert.equal(preview.hidden, true);
   dropdown.dispose();
   assert.equal(disconnected, true);
+});
+
+test(`${generated ? 'generated' : 'source'} dropdown changes direction and cleans up scroll listener`, () => {
+  const listeners = new Map();
+  const {root, document, dropdown} = createDropdown({}, generated, {
+    addEventListener: (name, callback) => listeners.set(name, callback),
+    removeEventListener: name => listeners.delete(name)
+  });
+  document.documentElement = {clientWidth: 320, clientHeight: 500};
+  let bounds = {left: 20, right: 300, top: 440, bottom: 470};
+  root.getBoundingClientRect = () => bounds;
+  dropdown.setItems([{text: 'One', value: 'one'}]);
+  root.querySelector('.pi-dropdown__toggle').dispatch('click');
+  const menu = root.querySelector('.pi-dropdown__menu');
+  assert.equal(menu.style.bottom, '64px');
+  assert.equal(menu.style.top, 'auto');
+  bounds = {left: 20, right: 300, top: 20, bottom: 50};
+  listeners.get('scroll')({target: document});
+  assert.equal(menu.style.top, '54px');
+  assert.equal(menu.style.bottom, 'auto');
+  bounds = {left: 20, right: 300, top: -50, bottom: -20};
+  listeners.get('scroll')({target: document});
+  assert.equal(dropdown.isOpen(), false);
+  assert.equal(listeners.has('scroll'), false);
+  dropdown.dispose();
+});
+
+test(`${generated ? 'generated' : 'source'} normal dropdown height is capped even with abundant space`, () => {
+  const {root, document, dropdown} = createDropdown({}, generated);
+  document.documentElement = {clientWidth: 320, clientHeight: 900};
+  root.getBoundingClientRect = () => ({left: 20, right: 300, top: 20, bottom: 50});
+  const menu = root.querySelector('.pi-dropdown__menu');
+  menu.scrollHeight = 1000;
+  dropdown.setItems([{text: 'One', value: 'one'}]);
+  root.querySelector('.pi-dropdown__toggle').dispatch('click');
+  assert.equal(menu.style.maxHeight, '300px');
+  dropdown.dispose();
+});
+
+test(`${generated ? 'generated' : 'source'} theme dropdown can use extra available space`, () => {
+  const {root, document, dropdown} = createDropdown({rootId: 'themeDropdown'}, generated);
+  root.id = 'themeDropdown';
+  document.documentElement = {clientWidth: 320, clientHeight: 900};
+  root.getBoundingClientRect = () => ({left: 20, right: 300, top: 20, bottom: 50});
+  const menu = root.querySelector('.pi-dropdown__menu');
+  menu.scrollHeight = 600;
+  dropdown.setItems([{text: 'One', value: 'one'}]);
+  root.querySelector('.pi-dropdown__toggle').dispatch('click');
+  assert.equal(menu.style.maxHeight, '846px');
+  dropdown.dispose();
+});
+
+test(`${generated ? 'generated' : 'source'} offscreen dropdown does not retain a scroll listener`, () => {
+  const listeners = new Map();
+  const {root, document, dropdown} = createDropdown({}, generated, {
+    addEventListener: (name, callback) => listeners.set(name, callback),
+    removeEventListener: name => listeners.delete(name)
+  });
+  document.documentElement = {clientWidth: 320, clientHeight: 500};
+  root.getBoundingClientRect = () => ({left: 20, right: 300, top: -50, bottom: -20});
+  dropdown.setItems([{text: 'One', value: 'one'}]);
+  root.querySelector('.pi-dropdown__toggle').dispatch('click');
+  assert.equal(dropdown.isOpen(), false);
+  assert.equal(listeners.has('scroll'), false);
+  dropdown.dispose();
+});
+
+test(`${generated ? 'generated' : 'source'} delayed search does not reopen a blurred dropdown`, async () => {
+  const {root, dropdown} = createDropdown({}, generated, {
+    debounce: (callback, delay) => {
+      let timer;
+      return event => { clearTimeout(timer); timer = setTimeout(() => callback(event), delay); };
+    }
+  });
+  dropdown.setItems([{text: 'Health', value: 'health'}, {text: 'Speed', value: 'speed'}]);
+  dropdown.setSelectedValue('health');
+  const input = root.querySelector('.pi-dropdown__search');
+  root.querySelector('.pi-dropdown__toggle').dispatch('click');
+  input.value = 'Spe';
+  input.dispatch('input');
+  input.dispatch('blur');
+  assert.equal(dropdown.isOpen(), false);
+  await new Promise(resolve => setTimeout(resolve, 200));
+  assert.equal(dropdown.isOpen(), false);
+  assert.equal(input.value, 'Health');
+  dropdown.dispose();
+});
+
+test(`${generated ? 'generated' : 'source'} recent selection does not prevent subsequent blur`, async () => {
+  const {root, dropdown} = createDropdown({}, generated, {
+    debounce: (callback, delay) => {
+      let timer;
+      return event => { clearTimeout(timer); timer = setTimeout(() => callback(event), delay); };
+    }
+  });
+  dropdown.setItems([{text: 'Health', value: 'health'}, {text: 'Speed', value: 'speed'}]);
+  const input = root.querySelector('.pi-dropdown__search');
+  root.querySelector('.pi-dropdown__toggle').dispatch('click');
+  const option = root.querySelector('.pi-dropdown__menu').children[0];
+  option.dispatch('mousedown');
+  option.dispatch('click');
+  input.value = 'Spe';
+  input.dispatch('input');
+  input.dispatch('blur');
+  await new Promise(resolve => setTimeout(resolve, 200));
+  assert.equal(dropdown.isOpen(), false);
+  assert.equal(input.value, 'Health');
+  dropdown.dispose();
 });
 
 test(`${generated ? 'generated' : 'source'} telemetry picker marks unsupported actions without hiding selections`, () => {
