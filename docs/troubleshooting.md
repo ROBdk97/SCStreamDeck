@@ -99,7 +99,7 @@ Check **Last action** in Control Panel. An inactive input map needs the right ga
 
 Readings can work even when game actions are unavailable. Unavailable picker entries are not advertised by the connected game; action availability refreshes on reconnect. Dedicated telemetry actions and toggles require telemetry; eligible Adaptive Keys can use keybindings instead.
 
-On an `Adaptive Dial` in **telemetry dial mode**, rotation changes pages. Enable **Enable mapped game actions** to use supported mapped actions, or turn off telemetry dial mode to restore its normal bindings.
+On an `Adaptive Dial` in **telemetry dial mode**, rotation changes pages. Enable **Enable mapped game actions** to use supported mapped actions, or choose **Dial mode → Functions** or **Mouse axis** to restore the corresponding bindings.
 
 ### Appearance or warning thresholds
 
