@@ -286,6 +286,11 @@
         "ClearTouch": "Clear override"
       },
       "ControlPanel": {
+        "Privacy": {
+          "Title": "Privacy and security",
+          "Help": "Telemetry connects locally. Review logs, exports and captures before sharing. Never publish passphrases or credentials.",
+          "Contact": "Support and general privacy questions: GitHub Issues. For security or sensitive privacy incidents, choose Security → Report a vulnerability for a private report."
+        },
         "AgentExport": {
           "Title": "Profile reference",
           "DialogTitle": "Export Profile Reference",

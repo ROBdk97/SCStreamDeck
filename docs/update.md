@@ -52,4 +52,6 @@ The **Open plugin folder** button opens the folder containing `pluginlog.log`.
 5. Right-click and choose `Uninstall`.
 6. If this doesn't work, preserve any [diagnostic logs](troubleshooting.md#find-diagnostic-logs), then quit Stream Deck completely. As a last resort, delete `com.robdk97.scstreamdeck.sdPlugin` from `%APPDATA%\Elgato\StreamDeck\Plugins`. Plugin-local settings and logs in that folder will be removed.
 
+Uninstalling does not necessarily remove Stream Deck profiles, exported files, profile backups or saved passphrase overrides. See [Privacy and security](privacy.md#storage-and-deletion) for their locations and deletion options.
+
 

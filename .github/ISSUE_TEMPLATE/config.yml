@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Report a security vulnerability or sensitive privacy incident privately
+    url: https://github.com/ROBdk97/SCStreamDeck/security/advisories
+    about: Choose Report a vulnerability. Do not post sensitive details publicly.
   - name: Documentation and troubleshooting
     url: https://robdk97.github.io/SCStreamDeck/
     about: Read the setup, usage, FAQ, and troubleshooting guides.

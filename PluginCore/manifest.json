@@ -18,6 +18,7 @@
       "Name": "Telemetry Dial",
       "Controllers": ["Encoder"],
       "Encoder": {
+        "Icon": "PropertyInspector/svg/dial-transparent",
         "layout": "Layouts/telemetryDial.json",
         "TriggerDescription": {
           "Rotate": "Browse telemetry display pages",
@@ -85,6 +86,7 @@
         "Encoder"
       ],
       "Encoder": {
+        "Icon": "PropertyInspector/svg/dial-transparent",
         "layout": "Layouts/adaptiveDial.json",
         "TriggerDescription": {
           "Rotate": "Execute left or right function",

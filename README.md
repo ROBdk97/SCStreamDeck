@@ -6,6 +6,8 @@ User Guide: https://robdk97.github.io/SCStreamDeck/
 Download latest Release: [Here](https://github.com/ROBdk97/SCStreamDeck/releases/latest)  
 Report bugs / feature requests: https://github.com/ROBdk97/SCStreamDeck/issues
 
+**Privacy and security:** Read the [privacy notice](docs/privacy.md) before installation. For support or general privacy questions, use [GitHub Issues](https://github.com/ROBdk97/SCStreamDeck/issues) without sensitive information. Report security vulnerabilities or sensitive privacy incidents privately through [GitHub Security](https://github.com/ROBdk97/SCStreamDeck/security/advisories); see [SECURITY.md](SECURITY.md). Never post passphrases, credentials, captures, or unredacted logs publicly.
+
 ![Example Stream Deck+ layout with adaptive controls and live telemetry displays](./docs/assets/images/streamdeck-plus-example.png)
 
 Explore the [controls and example layout](https://robdk97.github.io/SCStreamDeck/usage/#example-stream-deck-layout). Optional icon artwork: [SC-K3 by KVT Korp](https://ko-fi.com/s/31ad64a606).

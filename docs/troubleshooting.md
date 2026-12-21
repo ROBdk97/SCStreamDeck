@@ -25,7 +25,7 @@ Select **Open plugin folder** in Control Panel. If the plugin cannot start, pres
 
 Profile conversion writes a separate `migration.log` in the same folder. It lists profile names and skipped actions. `MissingFunction` means no function was configured; `UnavailableFunction` means the function could not be matched to the selected channel's game data.
 
-Review logs before sharing them: `pluginlog.log` can contain local paths, keybindings, and exception details, and `migration.log` contains profile names and function identifiers. If the required .NET runtime is missing, the plugin cannot start and may not produce a log.
+Review logs before sharing them: `pluginlog.log` can contain local paths, keybindings, and exception details, and `migration.log` contains profile names and function identifiers. Never post passphrases, credentials, raw telemetry captures, full profiles or other sensitive information publicly. Report vulnerabilities or sensitive privacy incidents through [GitHub Security](https://github.com/ROBdk97/SCStreamDeck/security/advisories), not a public issue. If the required .NET runtime is missing, the plugin cannot start and may not produce a log.
 
 ## Plugin is stuck on "Loading functions..."
 
