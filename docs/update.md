@@ -16,13 +16,28 @@ If Stream Deck does not accept a package with the same or an older version, unin
 
 In the `Control Panel` action, select **Convert legacy profiles**. This converts jarex985 actions and supported mhwlng static actions across your profiles. For mhwlng actions, first configure the desired game channel so its game data is available. The converter uses the active channel shown in Control Panel. Unsupported, unconfigured, or unrecognized actions remain unchanged and are reported. This does not change your in-game keybindings.
 
-Before confirming, you can export each profile as a backup using Stream Deck: **Settings → Profiles → select the device → right-click the profile → Export**. To import a backup later, double-click the exported file.
+Before confirming, export each profile as a backup using Stream Deck: **Settings → Profiles → select the device → right-click the profile → Export**. To import an exported profile later, double-click the exported file.
 
-After confirming, quit Stream Deck completely, including its system-tray icon, when the conversion window asks. Do not reopen it until conversion finishes. Before changing files, the converter makes an automatic backup and displays its location.
+After confirming, quit Stream Deck completely, including its system-tray icon, when the conversion window asks. Do not reopen it until conversion finishes. Before changing files, the converter also creates an automatic emergency backup and displays its location.
 
-To restore that backup, quit Stream Deck completely. In `%APPDATA%\Elgato\StreamDeck\ProfilesV3`, move the folders matching the backed-up `.sdProfile` folders to another location, then copy the backup folders into `ProfilesV3`. This restores those profiles to their state before conversion; later changes remain in the folders you moved. Restart Stream Deck afterward. An exported backup can instead be imported by double-clicking it.
+### Restore the emergency backup
+
+Prefer the exported profiles above. If you did not export them, the automatic backup can restore the affected profiles:
+
+1. Quit Stream Deck completely, including its system-tray icon.
+2. Open the backup location shown after conversion. It contains the affected `.sdProfile` folders, named by profile ID.
+3. Open `%APPDATA%\Elgato\StreamDeck\ProfilesV3`. Move the folders with the same names as those in the backup to a safe location outside `ProfilesV3`. Leave other profiles alone.
+4. Copy the backed-up `.sdProfile` folders into `ProfilesV3` and restart Stream Deck.
+
+The restored profiles return to their state before conversion. Any later changes remain in the folders you moved; they are not merged into the restored profiles.
 
 After conversion, check the affected profiles and test their actions in game. Adaptive Keys may use telemetry instead of keybindings, depending on your settings; see [Adaptive Key](usage.md#adaptive-key). Once everything works and no needed actions still depend on the old plugins, uninstall those plugins in Stream Deck under **Settings → Plugins**: right-click each old plugin and choose **Uninstall**. Keep your backups. Actions left unchanged may still require an old plugin.
+
+## Update profile actions
+
+Telemetry Stat, Action, Toggle, and Dial instances remain supported in existing profiles but are hidden from the action list. The **Update profile actions** button in Control Panel converts supported Stat and Action entries to Adaptive Keys, supported Telemetry Toggles to Toggle Keys, and supported Telemetry Dials to Adaptive Dials in telemetry mode. Their selected fields or actions, display settings, custom images and titles are retained. Unsupported entries and entries missing required settings are skipped and remain unchanged; a Stat or Dial with empty settings can still be converted.
+
+The confirmation shows how many actions and profiles will change. Export your profiles first and quit Stream Deck when prompted; an automatic emergency backup is also created before changes are written. Restore it using the instructions above if necessary. Check updated keys in Stream Deck before making further changes.
 
 The **Open plugin folder** button opens the folder containing `pluginlog.log`.
 

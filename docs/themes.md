@@ -1,6 +1,6 @@
 # Themes
 
-The plugin supports themes for the Property Inspector UI.
+Themes affect the Property Inspector and generated key and dial instrument accents. Custom images are not recolored.
 
 See also:
 
@@ -13,7 +13,7 @@ See also:
 2. Open the Property Inspector.
 3. Choose a theme from the **Theme** dropdown.
 
-![Theme dropdown with all four built-in themes](assets/images/theme-dropdown.png){ style="width:420px; max-width:100%; height:auto;" }
+![Example theme dropdown](assets/images/theme-dropdown.png){ style="width:420px; max-width:100%; height:auto;" }
 
 ## Create a Custom Theme
 
@@ -35,6 +35,11 @@ You will find RGB color values defined as:
     /* Accent */
     --theme-accent-rgb: 212, 175, 55;
     --theme-accent-hi-rgb: 255, 215, 0;
+
+    /* Optional instrument status colors; otherwise derived from the accent */
+    --instrument-warning-rgb: 248, 222, 133;
+    --instrument-danger-rgb: 255, 153, 89;
+    --instrument-critical-rgb: 255, 92, 104;
 
     /* Surfaces */
     --theme-surface-0-rgb: 18, 18, 18;
@@ -59,6 +64,8 @@ You will find RGB color values defined as:
 3. Save the new file in the `themes` folder.
 4. Restart Stream Deck.
 5. Open `Control Panel` and select the new theme.
+
+Instrument colors use RGB triplets declared directly in the theme file. Warning, danger, and critical accents can be set independently as shown; if omitted, they are derived from the theme accent. Unavailable readings retain their unavailable appearance.
 
 !!! note "Theme Name"
     The dropdown name is generated from the filename. Example: `my-theme.css` shows up as `My Theme`.

@@ -35,13 +35,10 @@ Optional icon artwork: [SC-K3 by KVT Korp](https://ko-fi.com/s/31ad64a606).
 
 ## Features
 
-- **Adaptive Key**: Automatically uses telemetry for supported single-press actions and keybindings otherwise. Configure the default-on preference in the Control Panel.
-- **Adaptive Dial** *(Stream Deck+)*: A dial that maps separate Star Citizen functions to rotate left, rotate right, and dial push. Rotation fires the assigned function once per tick; push respects the action's activation mode.
-- **Toggle Key**: A key that toggles between two states (e.g., landing gear up/down). Can be reset to match the current in-game state on de-sync.
-- **Telemetry Action**: Triggers a supported game action, including emotes, without a keybinding.
-- **Telemetry Toggle**: Controls supported game actions and displays their reported state.
-- **Telemetry Stat**: Displays a selected value from the local telemetry stream.
-- **Telemetry Dial** *(Stream Deck+)*: Browse up to 16 readings with wrapped text, detail views, and optional mapped game actions.
+- **Adaptive Key**: Use keybindings or supported direct telemetry actions, live readings, conditional rules, and optional action sequences.
+- **Adaptive Dial** *(Stream Deck+)*: Assign functions to rotation, push and touch areas, show a reading, or browse up to 16 telemetry pages with optional mapped actions.
+- **Toggle Key**: Toggle using a keybinding or direct telemetry action, with local or game-reported state.
+- **Instrument displays**: Choose themed key styles and dial cockpit designs, including bars, a gauge, and a heading compass.
 - **Control Panel Key**: Manage the telemetry preference, passphrase overrides, connection status, and installation settings.
 - **Auto-Detection of Star Citizen Installation Path**: Automatically detects the installation path of Star Citizen.
 - **Multiple Channels Support**: Supports LIVE, HOTFIX, PTU, EPTU, and TECH-PREVIEW.
@@ -50,6 +47,8 @@ Optional icon artwork: [SC-K3 by KVT Korp](https://ko-fi.com/s/31ad64a606).
 - **Custom Language Support**: Supports custom language files for localization when using custom global.ini from the community, e.g. [StarCitizen-Deutsch-INI by rjcncpt](https://github.com/rjcncpt/StarCitizen-Deutsch-INI).
 - **Theme Support**: Themes for customizing the appearance of the plugin. Includes a template for creating your own themes!
 - **Click Sound**: Provides audio feedback on key presses with configurable sound files (.wav and .mp3).
+
+Existing standalone telemetry actions remain supported in profiles; new configurations use the adaptive controls. See [Update profile actions](update.md#update-profile-actions).
 
 ## Documentation
 

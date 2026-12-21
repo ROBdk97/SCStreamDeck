@@ -1,6 +1,6 @@
 # Usage
 
-Screenshots show example settings and simulated telemetry status. Displayed keybindings are illustrative, not game defaults.
+Screenshots show example settings and simulated telemetry status; they are not live game captures. Displayed keybindings are illustrative, not game defaults. New controls use a neutral placeholder image except Control Panel; add your own image or enable an instrument style.
 
 !!! note "Example images"
     Some examples use optional **StarCitizen Kommand Kontrol Kit (SC-K3)** icons by **KVT Korp**, available separately on [Ko-fi](https://ko-fi.com/s/31ad64a606). This third-party artwork is not covered by the plugin's software license. Hide Stream Deck titles or labels when your chosen image already contains text.
@@ -12,7 +12,7 @@ Have a profile for an older plugin? See [Convert legacy profiles](update.md#conv
 
 ## Example Stream Deck+ layout
 
-An example combining all eight control types with sample readings.
+An illustrated layout combining adaptive controls with sample readings.
 
 ![Illustrated Stream Deck+ with eight configured keys, four populated touch-display segments, and four rotary dials](assets/images/streamdeck-plus-example.png){ style="width:1080px; max-width:100%; height:auto;" }
 
@@ -20,11 +20,11 @@ Positions below are listed from left to right:
 
 | Position | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
-| Top keys | Adaptive Key: Flight Ready | Toggle Key: lights on | Telemetry Action: Wave | Control Panel |
-| Bottom keys | Telemetry Toggle: on | Telemetry Toggle: off | Telemetry Stat: vehicle health | Telemetry Stat: heart rate |
-| Dials / touch display | Adaptive Dial: targeting | Telemetry Dial: speed | Telemetry Dial: health gauge | Telemetry Dial: jurisdiction details |
+| Top keys | Adaptive Key: Flight Ready | Toggle Key: lights on | Adaptive Key: direct Wave | Control Panel |
+| Bottom keys | Toggle Key: lights on | Toggle Key: lights off | Adaptive Key: vehicle health | Adaptive Key: heart rate |
+| Dials / touch display | Adaptive Dial: targeting | Telemetry mode: digital speed | Telemetry mode: speed gauge | Telemetry mode: heading compass |
 
-The telemetry dials are read-only in this example. Rotate to browse pages; press or tap to switch views. The Adaptive Dial uses the targeting assignments described below.
+The three right-hand Adaptive Dials use read-only telemetry mode in this example; the speed gauge uses an example raw range of 0–300. Rotate to browse pages; press or tap to switch views. The left dial uses the targeting assignments described below.
 
 ## Adaptive Key
 
@@ -34,13 +34,29 @@ Basic flow:
 
 1. Drag `Adaptive Key` onto a Stream Deck key.
 2. Click on it to open the Property Inspector.
-3. Select the Star Citizen function you want.
+3. Expand **Keybindings** and select the Star Citizen function you want.
 4. (Optional) Select a sound file (.wav/.mp3) from your system.
 
 **Prefer telemetry** is enabled by default in **Control Panel**. Adaptive Keys use telemetry for supported single-press actions and keybindings otherwise; held or timed bindings keep their activation modes.
-**Execution** in each key's Property Inspector shows the selected route. Attempted telemetry requests are never repeated as keybindings. Use **Telemetry Action** to require telemetry.
+**Execution** in each key's Property Inspector shows the selected route. Attempted telemetry requests are never repeated as keybindings. Select a **Direct telemetry action** to require telemetry instead of the configured function.
 
-![Adaptive Key with automatic telemetry execution](assets/images/adaptive-key.png){ style="width:420px; max-width:100%; height:auto;" }
+To display a live value without replacing the key, open **Telemetry display**, enable it, and select a value. The existing function and sound remain unchanged. The optional instrument image is off by default. Stream Deck's custom titles and images take precedence over plugin-generated text and images.
+
+**Conditional rules** can replace the generated title when all or any configured conditions match. Rules are checked from top to bottom; the first match wins. Comparisons use raw field values (for gauges, the current value); unavailable fields never match. Use **Insert value in title** to include formatted field values. A rule can choose the theme's normal, warning, danger, or critical instrument accent; automatic uses the field's own severity. Unavailable readings retain their unavailable appearance.
+
+For example, the following rule shows `HEALTH LOW` with the warning accent when vehicle health is below the raw value `0.3` (30%). Enable instrument style to see the accent. This threshold is illustrative, not a game recommendation.
+
+![Conditional rule example with vehicle health below 0.3, a HEALTH LOW title and warning accent](assets/images/conditional-rule-example.png){ style="width:420px; max-width:100%; height:auto;" }
+
+Rules can optionally blink the generated title and show a selected PNG or JPEG image. Newly selected images are resized to fit a key and embedded in the action settings, so they travel with exported profiles. Existing image paths remain supported but are not portable; select the image again to embed it. The Stream Deck icon catalog is not directly accessible from the rule picker; choose an image file available on your computer. Without a valid rule image, the configured appearance remains in place. Custom Stream Deck titles take precedence over generated titles.
+
+Each rule can optionally select a local .wav or .mp3 **Entry sound** (none by default). If the file picker cannot provide the path, enter it manually. Entry sounds and click sounds are referenced by local path rather than embedded; they must also be available at that path on another computer. An entry sound plays once when that rule becomes the first matching rule, not on subsequent updates while it remains active. A different first match or no match followed by a match constitutes a new entry. The current match is established silently when the key starts or rules are changed or enabled; reconnecting telemetry can cause a new entry. Very brief transitions may be missed when telemetry updates are coalesced. Missing or unreadable files are skipped, and an already playing sound can finish after the key disappears. Rule sounds are separate from the key's click sound and do not change keyboard, mouse, or telemetry actions. Up to 32 rules with 8 conditions each can be configured.
+
+Each rule can also optionally select a **Press action**. With no per-rule selection, the Adaptive Key keeps using its configured function or direct telemetry action. A keyboard/mouse function always uses its binding, regardless of the telemetry preference; a direct telemetry action sends one telemetry request and never falls back to keyboard input. A held key is released through the function selected when it was pressed.
+
+An optional **Action sequence** replaces the rule's single press action. Add up to eight keyboard/mouse functions or direct telemetry actions, with an optional delay of 0–2000 ms before each step. Steps run once in order and stop on failure; keyboard/mouse steps are single presses rather than held inputs. A new press cannot start while a sequence is running.
+
+![Adaptive Key overview with example execution, reading, rules and instrument style](assets/images/adaptive-key.png){ style="width:420px; max-width:100%; height:auto;" }
 
 **Custom icon example**, using the SC-K3 Flight Ready image with the Stream Deck title hidden:
 
@@ -62,21 +78,33 @@ Basic flow:
 
 1. Drag `Adaptive Dial` onto a dial slot on your Stream Deck+.
 2. Click on it to open the Property Inspector.
-3. Select a Star Citizen function for each slot you want to use (slots left empty are ignored).
+3. Expand **Keybindings** and select a Star Citizen function for each slot you want to use (slots left empty are ignored).
 4. (Optional) Select a sound file (.wav/.mp3) to play on dial press.
 
-![Adaptive Dial with separate rotate-left, rotate-right, and push assignments](assets/images/adaptive-dial.png){ style="width:420px; max-width:100%; height:auto;" }
+![Adaptive Dial overview and telemetry display options](assets/images/adaptive-dial.png){ style="width:420px; max-width:100%; height:auto;" }
 
 **Custom icon example**, using the SC-K3 hostile-target cycling image and the title `Targeting`:
 
 ![Adaptive Dial with an SC-K3 hostile-target icon, previous and next target rotation, and nearest target on push or tap](assets/images/adaptive-dial-device.png){ style="width:360px; max-width:100%; height:auto;" }
 
-**Show touch text** adds a caption below the icon. It uses your custom Stream Deck title, or `Adaptive Dial` when no title is set. Disabling it leaves a larger icon:
+**Touch Strip Text → Show** adds a caption below the icon. It uses your custom Stream Deck title, or `Adaptive Dial` when no title is set. Disabling it leaves a larger icon:
 
 ![Adaptive Dial touch display with an SC-K3 targeting icon, with the Targeting caption enabled and disabled](assets/images/adaptive-dial-displays.png){ style="width:440px; max-width:100%; height:auto;" }
 
+Alternatively, enable **Telemetry display** to show a live value. This keeps the dial's existing rotation, press, touch and sound assignments. The classic design uses the caption layout; other cockpit designs use the full touch segment.
+
+Enable **Independent touch areas** to assign separate keyboard or mouse functions to the left, middle and right thirds of this dial's touch area. Each tap sends one press and release; an empty area does nothing. When disabled, tapping continues to use the dial's push function.
+
+For the full telemetry readout, enable **Use telemetry dial mode**. Rotation browses configured pages; pressing or tapping switches views, with optional mapped telemetry actions. While enabled, this mode replaces the dial bindings; disabling it restores them.
+
+The **Cockpit display** selects the classic layout, a digital frame, horizontal or vertical bar, gauge arc, or compass strip. It works both with a single telemetry display and in telemetry dial mode; the former keeps the normal dial bindings. Progress is shown only when the reading has a known range. The compass uses the flight heading field; other readings retain their ordinary value or text. In dial mode the design applies to all pages; existing dials retain the classic layout.
+
+For a numeric field without a known range, set both **Dial scale minimum** and **Dial scale maximum** in the field settings. They use raw values before any display multiplier, apply only to that selected field, and do not alter the displayed value or warning thresholds. An incomplete or inverted range is ignored.
+
+![Six cockpit display designs with simulated speed, health, and heading readings](assets/images/cockpit-dial-styles.png){ style="width:680px; max-width:100%; height:auto;" }
+
 !!! tip "Rotation step size"
-    Each physical tick of the dial fires the function exactly once, so fast spins will queue multiple executions automatically.
+    In binding mode, the configured function is executed once per reported tick within each rotation event. Separate events can overlap, so fast spins do not guarantee that the game registers every press.
 
 ## Toggle Key
 
@@ -87,12 +115,14 @@ Basic flow:
 
 1. Drag `Toggle Key` onto a Stream Deck button.
 2. Click on it to open the Property Inspector.
-3. Select the Star Citizen function you want.
+3. Expand **Keybindings** and select the Star Citizen function you want.
 4. (Optional) Select the matching telemetry state to synchronize the key with the game. Choose `None` to use the local state instead.
-5. (Optional) Set a Reset threshold (from 0.2 to 10 seconds, default is 1). Without telemetry, holding for this duration flips the displayed state without sending the binding. With telemetry selected, the hold is suppressed without changing either state.
+5. (Optional) Under **Keybindings**, set a Reset threshold (from 0.2 to 10 seconds, default is 1). Without telemetry, holding for this duration flips the displayed state without sending the binding. With telemetry selected, the hold is suppressed without changing either state.
 6. (Optional) Select a Sound file (.wav/.mp3) from your system.
 
-Telemetry must be enabled as described below. A short press still executes the selected keyboard or mouse binding; it does not send a telemetry action. If telemetry is unavailable, the key retains its last displayed state until a new value arrives.
+Telemetry must be enabled as described below to synchronize the state with the game. With `None` selected, the key uses its local state without telemetry. Unless direct telemetry is enabled, a short press executes the selected keyboard or mouse binding; it does not send a telemetry action. If a selected telemetry state is unavailable, the key retains its last displayed state until a new value arrives.
+
+Optionally enable **Use direct telemetry action** to send the selected telemetry toggle instead of the binding. Unknown state or a failed request shows an alert, with no keyboard fallback. Label, state text and instrument appearance can be configured independently. Instrument appearance is off by default for existing Toggle Keys to preserve their images.
 
 ![Toggle Key with telemetry state synchronization](assets/images/toggle-key.png){ style="width:420px; max-width:100%; height:auto;" }
 
@@ -118,31 +148,27 @@ Readings can work even when game actions are unavailable. An available action ma
 
 Automatic reconnection pauses after authentication fails. Correct the passphrase in the game's profile and choose **Retry now**, or save a manual override. See [Troubleshooting](troubleshooting.md#telemetry-is-unavailable-or-a-toggle-does-nothing) if the connection or readings do not recover.
 
-### Telemetry Action
+### Direct telemetry action
 
-Add `Telemetry Action` and select an action, such as **Player Emotes / Wave**. Each press sends one request without a keybinding or held input. The searchable picker marks unavailable entries and keeps saved selections.
+On an `Adaptive Key`, select a **Direct telemetry action**, such as **Player Emotes / Wave**. Each press sends one request without a keybinding or held input, overriding the configured function. Clear the selection to restore that function. The searchable picker marks unavailable entries and keeps saved selections.
 
 The session must be connected, authenticated, and not frozen. The game must support the action and allow it in the current context. Failures show an alert; see **Last action** in the Control Panel. Repeated presses while a request is pending are ignored, with no automatic retries or keybinding fallback.
 
 Hide **Label** or the Stream Deck title when using an image with its own text.
 
-![Telemetry Action configured for the Wave emote](assets/images/telemetry-action.png){ style="width:420px; max-width:100%; height:auto;" }
-
 **Custom icon example**, using the SC-K3 Wave image with **Label** hidden to avoid duplicating its text:
 
-![Telemetry Action using the SC-K3 Wave image with its label hidden](assets/images/telemetry-action-face.png){ style="width:144px; max-width:100%; height:auto;" }
+![Adaptive Key using the SC-K3 Wave image with its direct-action label hidden](assets/images/telemetry-action-face.png){ style="width:144px; max-width:100%; height:auto;" }
 
-### Telemetry Toggle
+### Direct telemetry toggle
 
-Add `Telemetry Toggle` and select a toggle. It displays the reported state and requests the opposite state on press. Labels and state text can be hidden independently.
+Add a `Toggle Key`, select a **Telemetry state**, and enable **Use direct telemetry action**. It displays the reported state and requests the opposite state on press. Labels and state text can be hidden independently.
 
 Unknown or transitioning states show `--`, even when state text is hidden. No request is sent until the state is known; after sending, the key waits for confirmation. Pressing while it waits shows an alert.
 
 Both actions for the selected toggle must be available in the game. Unsupported selections stay saved but cannot execute. **Last action** in the Control Panel explains rejections such as an inactive input map, filtering, or rate limiting.
 
 Rapid repeated presses may be ignored, especially after rate limiting. Requests are never automatically retried.
-
-![Telemetry Toggle label, state text, and appearance settings](assets/images/telemetry-toggle.png){ style="width:420px; max-width:100%; height:auto;" }
 
 **Key faces** for reported on, reported off, and unknown states, with **Instrument style** enabled:
 
@@ -151,25 +177,27 @@ Rapid repeated presses may be ignored, especially after rate limiting. Requests 
 !!! warning "Game build support"
     Depending on the game version, telemetry or telemetry actions may be unavailable.
 
-### Telemetry Stat
+### Telemetry readings
 
-Add `Telemetry Stat` and select a reading. The value is always shown; hide the label to make more room. Missing values appear as `--`.
+Enable **Telemetry display** on an `Adaptive Key` and select a reading. The value is always shown; hide the label to make more room. Missing values appear as `--`.
 
 Choose readings from `Fields / ...` for automatic units, percentages, descriptive labels, and values such as ready weapon counts. Available readings and units depend on what the game supplies.
+
+The plugin reads the telemetry schema from the active game channel before connecting. New fields can appear with generic formatting; known fields keep their existing display settings and action mappings. If the installed schema cannot be read, the bundled schema is used instead. Runtime schemas support additive field changes, but cannot ensure compatibility with changes to the service, authentication, or the meaning of existing fields.
 
 Readings become unavailable if telemetry freezes during active play; menus and loading do not count as a frozen stream. Tracked contract details also remain unavailable while updated details are pending.
 
 The `Life` group shows the latest lifecycle event and its sequence number. These are kept across reconnects, but reset when you change channel or passphrase.
 
-![Telemetry Stat reading and appearance settings](assets/images/telemetry-stat.png){ style="width:420px; max-width:100%; height:auto;" }
-
 **Key faces** for vehicle health, heart rate, and an unavailable reading:
 
-![Telemetry Stat examples showing 75 percent health, 90 BPM heart rate, and an amber unavailable reading](assets/images/telemetry-stat-faces.png){ style="width:488px; max-width:100%; height:auto;" }
+![Telemetry reading examples showing 75 percent health, 90 BPM heart rate, and an amber unavailable reading](assets/images/telemetry-stat-faces.png){ style="width:488px; max-width:100%; height:auto;" }
 
 ### Key appearance
 
-Telemetry keys use instrument panels by default: cyan for stats, green or muted for active or inactive toggles, and amber for unavailable readings. Progress bars require a real gauge maximum or known ratio. Disable **Instrument style** for a plain background.
+Existing telemetry keys use instrument panels by default. Adaptive and Toggle Keys can optionally use an **Instrument style** even without telemetry; it is off by default. Choose automatic, panel, digital, bar or gauge. Bars and gauges show progress only for a real gauge maximum or known ratio; without one they do not invent a value. Toggle Keys show their local visual state, which may not match the game unless synchronized with telemetry. Available readings and toggles use the selected theme accent; unavailable readings use amber.
+
+![Five key instrument designs with a simulated health reading](assets/images/instrument-key-styles.png){ style="width:820px; max-width:100%; height:auto;" }
 
 Custom images, including separate toggle-state images, replace the instrument backgrounds. Change label and value fonts or visibility using Stream Deck's title settings.
 
@@ -179,21 +207,17 @@ Selecting a `Fields / ...` entry exposes optional decimal places, a multiplier, 
 
 Warning, danger, and critical thresholds are optional and expressed in **displayed units after the multiplier**, before compact notation. For example, a ratio displayed as a percentage can use low thresholds of 30, 20, and 10. Low thresholds must decrease in severity order; high thresholds must increase. Invalid threshold sets are ignored.
 
-Stat accents and touch readouts change from cyan to yellow, orange, or red as severity increases. Warning colors can be disabled. Amber still means unavailable, never a real zero. Custom key images take precedence over generated colors.
+Stat accents and touch readouts change from the theme accent to yellow, orange, or red as severity increases. Warning colors can be disabled. Amber still means unavailable, never a real zero. Custom key images take precedence over generated colors.
 
 Display and warning settings apply only to the selected field.
 
-Example percentage display with user-defined low thresholds of 30, 20, and 10; these are not game-recommended limits:
-
-![Field display formatting and warning thresholds](assets/images/telemetry-field-display.png){ style="width:420px; max-width:100%; height:auto;" }
-
-With these example thresholds, health readings of 75%, 25%, 15%, and 5% produce the following key faces:
+For example, user-defined low thresholds of 30, 20, and 10 produce these key faces for health readings of 75%, 25%, 15%, and 5%. These are not game-recommended limits:
 
 ![Health key faces showing cyan normal, yellow warning, orange danger, and red critical accents with range-aware progress bars](assets/images/telemetry-warning-faces.png){ style="width:648px; max-width:100%; height:auto;" }
 
-### Telemetry Dial (Stream Deck+)
+### Telemetry dial mode (Stream Deck+)
 
-Add `Telemetry Dial` to a dial. Each touch-display segment shows a reading, label, page indicator, and a progress bar when the reading has a known range.
+Add an `Adaptive Dial` and enable **Use telemetry dial mode** under **Telemetry display**. Each touch-display segment shows a reading, label, page indicator, and, for compatible designs, progress when the reading has a known range.
 
 1. Select a value and choose `Add selected field`. Repeat for up to 16 pages.
 2. Use `Up`, `Down`, and `Remove` to arrange the pages.
@@ -206,15 +230,13 @@ Without a page list, the selected value is shown; a new dial defaults to flight 
 
 The dial is **read-only by default**. With **Enable mapped game actions** selected, press for a mapped toggle or hold and rotate for a mapped cycle action. Unmapped presses still switch views; normal rotation browses pages, and tapping always switches views. Unknown states and unsupported actions cannot execute. Requests are never automatically retried.
 
-![Telemetry Dial pages with mapped game actions disabled](assets/images/telemetry-dial.png){ style="width:420px; max-width:100%; height:auto;" }
-
 **Dial example** in the default read-only mode:
 
-![Telemetry Dial with a health touch readout and illustrated knob showing page navigation and push or tap to switch view](assets/images/telemetry-dial-device.png){ style="width:360px; max-width:100%; height:auto;" }
+![Adaptive Dial in telemetry mode with a health readout and illustrated knob showing page navigation and push or tap to switch view](assets/images/telemetry-dial-device.png){ style="width:360px; max-width:100%; height:auto;" }
 
 **Touch-display examples:** a numeric reading, a gauge, gauge details, wrapped text, a critical reading, and missing telemetry. The critical example uses the user-defined health thresholds above.
 
-![Telemetry Dial screens showing speed, health gauge, current and maximum details, wrapped jurisdiction text, critical health, and unavailable telemetry](assets/images/telemetry-dial-displays.png){ style="width:656px; max-width:100%; height:auto;" }
+![Telemetry dial mode screens showing speed, health gauge, current and maximum details, wrapped jurisdiction text, critical health, and unavailable telemetry](assets/images/telemetry-dial-displays.png){ style="width:656px; max-width:100%; height:auto;" }
 
 ## Control Panel Key
 
@@ -226,9 +248,20 @@ Use `Control Panel` for global plugin settings:
 - Telemetry connection, action availability, and saved passphrase controls
 - Prefer telemetry for all Adaptive Keys (enabled by default)
 - Custom installation paths (if auto-detection fails)
-- Convert supported legacy profiles and open the plugin folder
+- Convert supported legacy profiles, update supported telemetry actions, and open the plugin folder
+- Export a profile-reference inventory
 - Force Redetection
 - Factory reset
+
+### Profile-reference export
+
+In **Control Panel**, choose **Export profile reference** to create a Markdown inventory for automation or profile-review tools.
+
+- Choose a destination in the save dialog. The Control Panel shows the resulting path.
+- It contains the selected channel and export time, grouped game function IDs and descriptions, telemetry value IDs, telemetry toggle IDs and actions, and profile/action identifiers. It is an inventory for understanding possible assignments, not instructions or a profile backup.
+- Labels and descriptions come from game data and should not be treated as instructions.
+- Telemetry action availability is checked only when the game is connected and its action list is available. Other values come from the active runtime schema or bundled catalog. `"Unknown"` availability, unsupported actions and current game-context restrictions do not guarantee that an action can execute.
+- The export does not modify Stream Deck profiles or game settings.
 
 ### Where settings apply
 
@@ -238,9 +271,8 @@ Use `Control Panel` for global plugin settings:
 | Per game channel | Installation path and encrypted passphrase overrides |
 | Per control | Functions, readings, dial pages, display options, and click sound |
 
-Set **Prefer telemetry** once, not on individual keys. It affects Adaptive Keys only:
-dedicated telemetry controls still require telemetry, while Adaptive Dial and Toggle Key
-continue to execute their configured keybindings.
+Set **Prefer telemetry** once, not on individual keys. It affects Adaptive Keys only.
+Adaptive Dials and Toggle Keys use their configured bindings unless their optional telemetry action mode is enabled.
 
 ### Automatic channel selection
 
@@ -262,3 +294,9 @@ If the installation cannot be identified or multiple channels are running, the a
 
 !!! tip "Plugin language"
     The plugin UI supports English, German, French, and Spanish. By default it follows the detected language, but you can change it from the `Control Panel` if you want to use a different language.
+
+## Older telemetry controls
+
+Telemetry Stat, Action, Toggle, and Dial were previously separate controls. Their functions are available in Adaptive Key, Toggle Key, and Adaptive Dial, as described above. Existing instances remain supported in profiles but are hidden from the action list.
+
+To replace supported instances in your profiles, use **Update profile actions** in Control Panel. Selected fields or actions, display settings, custom images, and titles are retained for supported conversions. Unsupported entries and entries missing required settings are skipped and remain unchanged; a Stat or Dial with empty settings can still be converted. Back up your profiles first and check the updated controls afterward; see [Update profile actions](update.md#update-profile-actions) for details.

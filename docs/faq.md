@@ -31,7 +31,7 @@ See [Themes](themes.md).
 
 ## Does every action need a keybinding?
 
-No. Adaptive Keys prefer telemetry for supported single-press actions by default and use keybindings otherwise. For telemetry-only execution, use **Telemetry Action**. See [Telemetry setup](usage.md#telemetry).
+No. Adaptive Keys prefer telemetry for supported single-press actions by default and use keybindings otherwise. For telemetry-only execution, select a **Direct telemetry action** on an Adaptive Key. See [Telemetry setup](usage.md#telemetry).
 
 ## Where do I change the telemetry preference?
 

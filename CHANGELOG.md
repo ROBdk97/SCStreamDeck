@@ -18,6 +18,27 @@ Notes:
 
 ---
 
+## v2.2.0.0 - Minor Release
+
+### Controls and customization
+
+- Added direct telemetry actions, optional readings, and conditional rules to Adaptive Keys. Rules can override titles, theme-dependent accents, images, press actions, and ordered action sequences; entry sounds and blinking are optional.
+- Added direct telemetry toggles to Toggle Keys, alongside their existing local and telemetry-synchronized keybinding modes.
+- Added three independent touch areas and optional telemetry displays to Adaptive Dials. The new telemetry dial mode brings page browsing and optional mapped actions to Adaptive Dials while preserving normal bindings for when the mode is turned off.
+- Added selectable instrument designs to Adaptive and Toggle Keys and cockpit displays to Adaptive Dials, including a heading compass and field-scoped raw-value scales. Styles use the selected theme and show progress only for known or explicitly configured ranges.
+- Added four themes: the light Origin Starlight, Terra Verdant, Banu Amethyst, and Pyro Ember. Theme colors now also apply to supported key and dial instruments.
+- Newly selected rule images are embedded in action settings for profile exports.
+- Expanded searchable dropdown menus and made long selected entries easier to read.
+- Reorganized Property Inspectors with settings summaries, collapsible keybindings, and consistent searchable pickers. New controls use a neutral placeholder except Control Panel; custom images retain priority.
+- Hid the older separate telemetry actions from the action list while keeping existing profile instances supported. Control Panel can optionally update supported instances to the adaptive controls, with a backup and unsupported settings left unchanged.
+
+### Telemetry and tools
+
+- Read the active game channel's telemetry schema when available, falling back to the bundled schema, and expose additional fields with generic formatting.
+- Added a Control Panel export of function, telemetry, and profile identifiers for reference and automation.
+- Improved telemetry state projection and action handling used by the adaptive controls.
+- Updated documentation and example images for adaptive controls, rules, themes, and dial instruments.
+
 ## v2.1.0.0 - Minor Release
 
 - Added optional conversion of jarex985 and supported mhwlng Stream Deck profile actions, with backups and a report of actions left unchanged.
