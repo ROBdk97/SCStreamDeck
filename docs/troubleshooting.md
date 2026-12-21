@@ -69,7 +69,7 @@ Check `migration.log` for skipped actions and reasons. Make sure the desired gam
 
 For an `Adaptive Key`, check **Execution** in its Property Inspector. If it shows **Telemetry**, use the telemetry checks below. **Prefer telemetry** in Control Panel controls all Adaptive Keys; turn it off to require keybindings. Unsupported or disconnected telemetry falls back before a press, but an attempted telemetry request is never replayed as a keybinding.
 
-For `Telemetry Action` or `Telemetry Toggle`, see [Telemetry is unavailable or a toggle does nothing](#telemetry-is-unavailable-or-a-toggle-does-nothing).
+For a direct telemetry action or toggle, see [Telemetry is unavailable or a toggle does nothing](#telemetry-is-unavailable-or-a-toggle-does-nothing).
 
 - Make sure Star Citizen is the active window.
 - If Star Citizen runs as Administrator, try running Stream Deck as Administrator too.
@@ -99,7 +99,7 @@ Check **Last action** in Control Panel. An inactive input map needs the right ga
 
 Readings can work even when game actions are unavailable. Unavailable picker entries are not advertised by the connected game; action availability refreshes on reconnect. Dedicated telemetry actions and toggles require telemetry; eligible Adaptive Keys can use keybindings instead.
 
-On `Telemetry Dial`, rotation changes pages by default. Enable **Enable mapped game actions** to use supported mapped actions, or use `Adaptive Dial` for other keybindings.
+On an `Adaptive Dial` in **telemetry dial mode**, rotation changes pages. Enable **Enable mapped game actions** to use supported mapped actions, or turn off telemetry dial mode to restore its normal bindings.
 
 ### Appearance or warning thresholds
 

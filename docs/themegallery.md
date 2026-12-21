@@ -1,6 +1,6 @@
 # Theme Gallery
 
-Control Panel previews of the four built-in Property Inspector themes.
+Themes style the Property Inspector and supported key and dial instruments. The previews below show the Control Panel.
 
 See also:
 
@@ -22,3 +22,19 @@ See also:
 ## Crimson Corsair
 
 ![Crimson Corsair Control Panel theme](assets/images/crimson-theme.png){ style="width:420px; max-width:100%; height:auto;" }
+
+## Origin Starlight
+
+![Origin Starlight light Control Panel theme](assets/images/origin-starlight-theme.png){ style="width:420px; max-width:100%; height:auto;" }
+
+## Terra Verdant
+
+![Terra Verdant green Control Panel theme](assets/images/terra-verdant-theme.png){ style="width:420px; max-width:100%; height:auto;" }
+
+## Banu Amethyst
+
+![Banu Amethyst purple Control Panel theme](assets/images/banu-amethyst-theme.png){ style="width:420px; max-width:100%; height:auto;" }
+
+## Pyro Ember
+
+![Pyro Ember orange Control Panel theme](assets/images/pyro-ember-theme.png){ style="width:420px; max-width:100%; height:auto;" }

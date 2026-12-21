@@ -53,27 +53,27 @@ Both packages provide the same features. Advanced is smaller and shares the sepa
 
 ### Controls
 
-- **Adaptive Key**: Uses telemetry for supported single-press actions and keybindings otherwise. The global preference is enabled by default; held and timed bindings retain their activation modes.
-- **Adaptive Dial** *(Stream Deck+)*: A dial that maps separate Star Citizen functions to rotate left, rotate right, and dial push. Rotation fires the assigned function once per tick; push respects the action's activation mode.
-- **Toggle Key**: Executes a keybinding and displays a local toggle state or, optionally, the state reported by telemetry.
-- **Telemetry Action**: Triggers a supported game action, including emotes, without a keybinding.
-- **Telemetry Toggle**: Controls selected game actions and displays their actual reported state with a status-colored instrument panel.
-- **Control Panel Key**: Manage the global telemetry preference, connection status, per-channel passphrase overrides, and other plugin settings.
+- **Adaptive Key**: Uses keybindings or supported telemetry actions, with optional readings, conditional rules and action sequences.
+- **Adaptive Dial** *(Stream Deck+)*: Maps functions to rotation, push and independent touch areas; optionally displays telemetry or browses telemetry pages.
+- **Toggle Key**: Executes a keybinding or a direct telemetry toggle and displays local or game-reported state.
+- **Control Panel Key**: Manage global settings, telemetry, profile migration and reference export.
 
 ### Live displays
 
-- **Telemetry Stat**: Game-reported values, automatic units, and derived readings, with progress bars for known ratios and gauges.
-- **Telemetry Dial** *(Stream Deck+)*: Up to 16 ordered readings with context-aware labels, wrapped text, and detail views. Mapped game actions are optional and disabled by default.
+- **Readings**: Game-reported values, automatic units, and derived readings, with progress bars for known ratios and gauges.
+- **Dial telemetry mode** *(Stream Deck+)*: Up to 16 ordered readings with context-aware labels, wrapped text, and detail views. Mapped game actions are optional and disabled by default.
 - **Field formatting**: Precision, scaling, units, compact text, and warning thresholds. Overrides stay scoped to the selected field.
-- **Appearance**: Optional instrument backgrounds and severity colors. Custom images and Stream Deck title settings take precedence.
+- **Appearance**: Optional themed key instruments and dial cockpit designs, including a heading compass and configurable raw-value scales. Custom images and Stream Deck title settings take precedence.
 - **Diagnostics**: Connection and authentication status, frozen-stream detection, action availability, rejection details, and manual retry.
+
+Older Telemetry Action, Stat, Toggle, and Dial instances remain supported in existing profiles, but are hidden from the action list. See [Update profile actions](docs/update.md#update-profile-actions).
 
 ### Setup and customization
 
 - Automatic installation detection for `LIVE`, `HOTFIX`, `PTU`, `EPTU`, and `TECH-PREVIEW`, with manual overrides and running-game channel detection.
 - Passphrases read from the game's profile or entered directly in the Control Panel as encrypted per-channel overrides.
 - English, German, French, and Spanish plugin UI, plus community `global.ini` support such as [StarCitizen-Deutsch-INI](https://github.com/rjcncpt/StarCitizen-Deutsch-INI).
-- Shared Property Inspector themes, including Crimson Corsair, and a template for custom themes.
+- Eight themes for Property Inspectors and supported key and dial instruments, including the light Origin Starlight, plus a template for custom themes.
 - Keyboard, mouse-button, and mouse-wheel bindings, with optional `.wav` or `.mp3` click sounds.
 
 Configure **Prefer telemetry** once in the Control Panel; each Adaptive Key shows its execution route.
@@ -81,16 +81,20 @@ Telemetry is optional for keybinding controls. An attempted telemetry request is
 
 ## How SCStreamDeck differs from StarDeck
 
-**Star Citizen has far more keybindable functions than telemetry actions.** SCStreamDeck builds on that wider set of functions, using your game bindings and adding telemetry where supported. [StarDeck](https://github.com/cig-oss/sc-stardeck-plugin) provides specialized telemetry controls and cockpit displays. Both plugins let you build your own layouts.
+SCStreamDeck lets you select game functions using your detected bindings and adds telemetry where supported. [StarDeck](https://github.com/cig-oss/sc-stardeck-plugin) selects game actions through telemetry and provides specialized cockpit displays. Both plugins let you build your own layouts.
 
 | Area | SCStreamDeck | StarDeck |
 | --- | --- | --- |
-| **Game controls** | Select game functions and use their detected keyboard or mouse bindings, including functions telemetry does not expose. Adaptive Keys prefer telemetry for supported single presses; keybindings handle the rest, including held and timed input. | Telemetry actions, state switches, and dedicated mode controls. Gauge, Annunciator, and Game keys can also send configured keyboard shortcuts. |
-| **Live displays** | Choose readings for keys, with configurable units, scaling, warning thresholds, and progress bars for known ranges. | Gauges with number, bar, ring, graph, and tape views; warning lamps; and dedicated flight, ship, pilot, navigation, and mission displays. |
-| **Stream Deck+ dials** | Assign separate game bindings to left, right, and push with Adaptive Dial, or browse up to 16 readings with Telemetry Dial and optionally enable game actions. | Specialized dials for flight instruments, ship systems, navigation, missions, and more, with tabbed views and associated game controls. |
-| **Layouts** | Build your own combination of keys and dials, choosing functions, readings, and images for each control. | Build your own layouts from keys and dials, or start with ready-made profiles for multiple deck models. Optional automatic page switching follows flight, on-foot, mining, salvage, and scanning. |
+| **Game controls** | Select game functions and use their detected keyboard or mouse bindings. Adaptive Keys can prefer available telemetry actions for supported single presses; held and timed input uses bindings. A telemetry request that fails is not repeated as a binding. | Select telemetry actions, state switches, and dedicated mode controls. Separately, Gauge, Annunciator, and Game keys can send configured keyboard shortcuts. |
+| **Live displays** | Choose readings for keys, with configurable units, scaling, warning thresholds, progress bars, and themed instruments. Conditional rules can change a key's appearance and select a press action or action sequence. | Gauges with number, bar, ring, graph, and tape views; warning lamps; and dedicated flight, ship, pilot, navigation, and mission displays. |
+| **Stream Deck+ dials** | Assign bindings to rotation, push, and independent touch areas, or browse up to 16 readings in telemetry dial mode with optional game actions. Cockpit display designs include bars, a gauge arc, and a compass. | Specialized dials for flight instruments, ship systems, navigation, missions, and more, with tabbed views selected by rotation or touch. Pushing changes the view style. |
+| **Layouts** | Build your own combination of keys and dials, choosing functions, readings, and images for each control. Existing profiles can be updated with [Update profile actions](docs/update.md#update-profile-actions). | Build your own layouts from keys and dials, or start with ready-made profiles for multiple deck models. Optional automatic page switching follows flight, on-foot, mining, salvage, and scanning. |
 
 Both use the game's local telemetry service for live readings and direct game actions, and both can read its passphrase from the game profile or accept manual entry. **SCStreamDeck's keybinding controls work without telemetry.**
+
+You can use both plugins together and combine their actions in the same Stream Deck profile, for example SCStreamDeck keybindings alongside StarDeck instruments. Configure telemetry in each plugin as needed; StarDeck's automatic profile and page switching can change the layout shown.
+
+For Star Citizen 5.0 LIVE, SCStreamDeck lists 746 game-function entries with 717 distinct action names; keyboard or mouse execution requires a usable binding. [StarDeck's published snapshot](https://github.com/cig-oss/sc-stardeck-plugin/blob/main/actions.toml) listed 193 telemetry action names, all present among those 717 names. SCStreamDeck loads functions and bindings for the selected game channel and checks telemetry action availability from the connected game; StarDeck also queries the game for its current telemetry action list. Both counts are snapshots, not fixed limits or counts of currently supported telemetry actions.
 
 ## Installation
 
