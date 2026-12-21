@@ -21,6 +21,8 @@ public sealed class KeybindingService(
 
     public bool IsLoaded => _loaderService.IsLoaded;
 
+    internal (DateTime RefreshedAt, bool ActionMapsFound)? GetBindingStatus() => _loaderService.GetBindingStatus();
+
     public void Dispose()
     {
         if (_disposed)

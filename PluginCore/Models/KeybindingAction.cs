@@ -15,6 +15,7 @@ public sealed class KeybindingAction
     public string MouseBinding { get; init; } = string.Empty;
     public string JoystickBinding { get; init; } = string.Empty;
     public string GamepadBinding { get; init; } = string.Empty;
+    public string[] DefaultAxisBindings { get; init; } = [];
     public ActivationMode ActivationMode { get; init; } = ActivationMode.press;
     public bool IsToggleCandidate { get; init; }
 }

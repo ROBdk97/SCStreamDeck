@@ -28,8 +28,17 @@ public sealed class KeybindingLoaderService(IFileSystem fileSystem)
     private Dictionary<ActivationMode, ActivationModeMetadata> _activationModesByMode = [];
     private Dictionary<string, ActivationModeMetadata> _activationModesByName = new(StringComparer.OrdinalIgnoreCase);
     private volatile bool _isLoaded;
+    private (DateTime RefreshedAt, bool ActionMapsFound)? _bindingStatus;
 
     public bool IsLoaded => _isLoaded;
+
+    internal (DateTime RefreshedAt, bool ActionMapsFound)? GetBindingStatus()
+    {
+        lock (_lock)
+        {
+            return _bindingStatus;
+        }
+    }
 
     public async Task<bool> LoadKeybindingsAsync(string jsonPath, CancellationToken cancellationToken = default)
     {
@@ -190,6 +199,7 @@ public sealed class KeybindingLoaderService(IFileSystem fileSystem)
 
             _activationModesByName = new Dictionary<string, ActivationModeMetadata>(StringComparer.OrdinalIgnoreCase);
             _activationModesByMode = [];
+            _bindingStatus = null;
             _isLoaded = false;
         }
     }
@@ -228,6 +238,7 @@ public sealed class KeybindingLoaderService(IFileSystem fileSystem)
 
             _activationModesByMode = MapActivationModesByMode(_activationModesByName);
 
+            _bindingStatus = (metadata.ExtractedAt, !string.IsNullOrWhiteSpace(metadata.ActionMapsPath));
             _isLoaded = true;
         }
     }
@@ -368,6 +379,7 @@ public sealed class KeybindingLoaderService(IFileSystem fileSystem)
         MouseBinding = action.Bindings?.Mouse ?? string.Empty,
         JoystickBinding = action.Bindings?.Joystick ?? string.Empty,
         GamepadBinding = action.Bindings?.Gamepad ?? string.Empty,
+        DefaultAxisBindings = action.DefaultAxisBindings ?? [],
         ActivationMode = action.ActivationMode,
         IsToggleCandidate = action.IsToggleCandidate
     };

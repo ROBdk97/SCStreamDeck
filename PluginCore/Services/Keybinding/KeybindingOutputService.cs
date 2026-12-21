@@ -65,6 +65,7 @@ public sealed class KeybindingOutputService(IFileSystem fileSystem) : IKeybindin
         KeybindingMetadata metadata = new()
         {
             SchemaVersion = SCConstants.Keybindings.JsonSchemaVersion,
+            AxisBindingsVersion = AxisBinding.CacheVersion,
             ExtractedAt = DateTime.UtcNow,
             Language = language,
             DataP4KPath = NormalizePath(installation.DataP4KPath),

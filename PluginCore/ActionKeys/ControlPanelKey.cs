@@ -584,13 +584,17 @@ public sealed class ControlPanelKey : KeypadBase
             PluginState? state = await StateService.LoadStateAsync().ConfigureAwait(false);
             PluginLocaleResolution pluginLocale = await PluginLocaleService.GetCurrentAsync().ConfigureAwait(false);
 
-            return ControlPanelPayloadBuilder.Build(
+            bool initialized = InitializationService.IsInitialized;
+            JObject result = ControlPanelPayloadBuilder.Build(
                 state,
                 pluginLocale,
-                InitializationService.IsInitialized,
+                initialized,
                 InitializationService.CurrentChannel,
                 ch => KeybindingsJsonCache.Exists(ch),
                 i => i.Validate());
+            result["bindingStatus"] = ControlPanelPayloadBuilder.BuildBindingStatus(
+                initialized ? KeybindingService.GetBindingStatus() : null);
+            return result;
         }
         catch (Exception ex)
         {

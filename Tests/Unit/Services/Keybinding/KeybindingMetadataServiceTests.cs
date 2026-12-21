@@ -218,6 +218,7 @@ public sealed class KeybindingMetadataServiceTests
                 Metadata = new KeybindingMetadata
                 {
                     SchemaVersion = outdatedToggleMetadata ? 2 : SCConstants.Keybindings.JsonSchemaVersion,
+                    AxisBindingsVersion = AxisBinding.CacheVersion,
                     ExtractedAt = DateTime.UtcNow,
                     Language = "english",
                     DataP4KPath = dataP4K,
@@ -236,6 +237,38 @@ public sealed class KeybindingMetadataServiceTests
             bool result = service.NeedsRegeneration(jsonPath, install);
 
             result.Should().Be(outdatedToggleMetadata);
+        }
+        finally
+        {
+            Directory.Delete(tempDir, true);
+        }
+    }
+
+    [Fact]
+    public async Task NeedsRegeneration_RebuildsOldAxisMetadataOnceWithoutChangingPublicSchemaVersion()
+    {
+        string tempDir = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            string dataPath = Path.Combine(tempDir, "Data.p4k");
+            string jsonPath = Path.Combine(tempDir, "keybindings.json");
+            await File.WriteAllTextAsync(dataPath, "data");
+            SCInstallCandidate install = new(tempDir, SCChannel.Live, tempDir, dataPath);
+            KeybindingOutputService output = new(new SystemFileSystem());
+            KeybindingDataFile generated = await output.WriteKeybindingsJsonAsync(
+                install, null, SCConstants.Localization.DefaultLanguage, jsonPath, [], [], CancellationToken.None);
+            KeybindingMetadataService metadata = new(new SystemFileSystem());
+            generated.Metadata!.SchemaVersion.Should().Be(SCConstants.Keybindings.JsonSchemaVersion);
+            metadata.NeedsRegeneration(jsonPath, install).Should().BeFalse();
+
+            var oldCache = Newtonsoft.Json.Linq.JObject.Parse(await File.ReadAllTextAsync(jsonPath));
+            oldCache["metadata"]!["axisBindingsVersion"]!.Parent!.Remove();
+            await File.WriteAllTextAsync(jsonPath, oldCache.ToString());
+            metadata.NeedsRegeneration(jsonPath, install).Should().BeTrue();
+
+            await output.WriteKeybindingsJsonAsync(
+                install, null, SCConstants.Localization.DefaultLanguage, jsonPath, [], [], CancellationToken.None);
+            metadata.NeedsRegeneration(jsonPath, install).Should().BeFalse();
         }
         finally
         {

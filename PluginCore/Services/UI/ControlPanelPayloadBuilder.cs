@@ -71,6 +71,15 @@ internal static class ControlPanelPayloadBuilder
             ["channels"] = new JArray()
         };
 
+    internal static JToken BuildBindingStatus((DateTime RefreshedAt, bool ActionMapsFound)? status) =>
+        status is { } binding
+            ? new JObject
+            {
+                ["refreshedAt"] = binding.RefreshedAt == default ? string.Empty : binding.RefreshedAt.ToString("O"),
+                ["actionMapsFound"] = binding.ActionMapsFound
+            }
+            : JValue.CreateNull();
+
     private static JObject BuildPluginLocalePayload(PluginLocaleResolution pluginLocale) =>
         new()
         {

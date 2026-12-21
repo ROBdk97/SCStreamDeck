@@ -12,6 +12,25 @@ namespace Tests.Unit.Services.Keybinding;
 public sealed class KeybindingLoaderServiceTests
 {
     [Fact]
+    public void BindingStatus_TracksLastLoadedMetadataAndClearsAfterFailure()
+    {
+        KeybindingLoaderService service = new(new SystemFileSystem());
+        DateTime extracted = new(2026, 1, 23, 12, 0, 0, DateTimeKind.Utc);
+        KeybindingDataFile data = new()
+        {
+            Metadata = new KeybindingMetadata { ExtractedAt = extracted, ActionMapsPath = @"C:\default\actionmaps.xml" },
+            Actions = [new KeybindingActionData { Name = "action", MapName = "map", Category = "cat", Label = "Action" }]
+        };
+        service.LoadKeybindings(data).Should().BeTrue();
+        service.GetBindingStatus().Should().Be((extracted, true));
+        data.Metadata.ActionMapsPath = null;
+        service.LoadKeybindings(data).Should().BeTrue();
+        service.GetBindingStatus().Should().Be((extracted, false));
+        service.LoadKeybindings(new KeybindingDataFile()).Should().BeFalse();
+        service.GetBindingStatus().Should().BeNull();
+    }
+
+    [Fact]
     public async Task LoadKeybindingsAsync_Fails_WhenPathInvalid()
     {
         KeybindingLoaderService service = new(new SystemFileSystem());

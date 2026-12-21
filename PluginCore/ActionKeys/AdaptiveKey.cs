@@ -10,6 +10,7 @@ using SCStreamDeck.Infrastructure;
 using SCStreamDeck.Logging;
 using SCStreamDeck.Models;
 using SCStreamDeck.Services.Audio;
+using SCStreamDeck.Services.Keybinding;
 using SCStreamDeck.Services.Telemetry;
 
 namespace SCStreamDeck.ActionKeys;
@@ -201,7 +202,8 @@ public sealed class AdaptiveKey : SCActionBase
         TelemetryKeyFace? face = displayEnabled && settings.InstrumentStyle
             ? TelemetryKeyFace.Create(false, null, value, TelemetryCatalog.GetStatFraction(settings.Selection, snapshot),
                 RuleAccent(smartResult, TelemetryCatalog.GetStatSeverity(settings.Selection, snapshot, settings.FieldDisplay)), palette)
-                with { Design = settings.InstrumentDesign }
+                with
+            { Design = settings.InstrumentDesign }
             : settings.InstrumentStyle
                 ? TelemetryKeyFace.Local(null, palette, settings.InstrumentDesign, smartResult?.Accent ?? TelemetrySeverity.Normal)
                 : null;
@@ -343,14 +345,7 @@ public sealed class AdaptiveKey : SCActionBase
                         ["available"] = TelemetryService.IsActionAvailable(option.Value) is { } available
                             ? new JValue(available) : JValue.CreateNull()
                     })),
-                ["ruleFunctions"] = new JArray(KeybindingService.GetAllActions()
-                    .Where(action => GetExecutableBinding(action) != null)
-                    .Select(action => new JObject
-                    {
-                        ["value"] = action.ActionName,
-                        ["text"] = string.IsNullOrWhiteSpace(action.UiLabel) ? action.ActionName : action.UiLabel,
-                        ["group"] = string.IsNullOrWhiteSpace(action.MapLabel) ? action.MapName : action.MapLabel
-                    })),
+                ["ruleFunctions"] = BuildRuleFunctions(KeybindingService.GetAllActions()),
                 ["options"] = new JArray(TelemetryService.StatOptions.Select(option => new JObject
                 {
                     ["value"] = option.Value,
@@ -372,6 +367,20 @@ public sealed class AdaptiveKey : SCActionBase
             if (!_telemetryToken.IsCancellationRequested)
                 Log.Warn($"[Telemetry] Adaptive key availability update failed: {ex.Message}");
         }
+    }
+
+    internal static JArray BuildRuleFunctions(IReadOnlyList<KeybindingAction> actions)
+    {
+        var counts = actions.GroupBy(action => action.ActionName, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.OrdinalIgnoreCase);
+        return new JArray(actions.Where(action => GetExecutableBinding(action) != null)
+            .Select(action => new JObject
+            {
+                ["value"] = FunctionsPayloadBuilder.BuildV2Id(action.ActionName, action.MapName),
+                ["legacyValue"] = counts[action.ActionName] == 1 ? action.ActionName : null,
+                ["text"] = string.IsNullOrWhiteSpace(action.UiLabel) ? action.ActionName : action.UiLabel,
+                ["group"] = string.IsNullOrWhiteSpace(action.MapLabel) ? action.MapName : action.MapLabel
+            }));
     }
 
     private Task<bool> ExecuteBindingEventAsync(bool isKeyDown, string? functionName,
