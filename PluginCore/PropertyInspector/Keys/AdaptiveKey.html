@@ -10,20 +10,22 @@
   <script defer src="../js/sdpi-components.js"></script>
   <script defer src="../js/sc-components.js"></script>
   <script defer src="../js/pi-function-key.js"></script>
+  <script>globalThis.SCPI_ADAPTIVE_TELEMETRY = true;</script>
+  <script defer src="../js/pi-telemetry.js"></script>
 </head>
 <body>
 <div class="pi-container">
   <div class="pi-panel">
-    <div class="pi-dropdown" id="functionDropdown"></div>
-
-    <div class="pi-section">
-      <div class="pi-status-row">
-        <div class="pi-status-label" data-i18n-text="PropertyInspector.Telemetry.Execution">Execution</div>
-        <div class="pi-status-value" id="executionMode" aria-live="polite">--</div>
-      </div>
-      <div class="pi-content-box" data-i18n-text="PropertyInspector.Telemetry.ExecutionHelp">Automatic. Change the preference in Control Panel.</div>
+    <div class="pi-section pi-content-box pi-overview">
+      <div class="pi-section__header" data-i18n-text="PropertyInspector.Common.Overview.Title">Current settings</div>
+      <div class="pi-status-row"><span class="pi-status-label" data-i18n-text="PropertyInspector.Common.Overview.Function">Function</span><span class="pi-status-value" id="summaryFunction">--</span></div>
+      <div class="pi-status-row"><span class="pi-status-label" data-i18n-text="PropertyInspector.Telemetry.Execution">Execution</span><span class="pi-status-value" id="executionMode" aria-live="polite">--</span></div>
+      <div class="pi-status-row"><span class="pi-status-label" data-i18n-text="PropertyInspector.Telemetry.AdaptiveDisplay">Telemetry display</span><span class="pi-status-value" id="summaryTelemetry">--</span></div>
+      <div class="pi-status-row"><span class="pi-status-label" data-i18n-text="PropertyInspector.Telemetry.Rules">Conditional rules</span><span class="pi-status-value" id="summaryRules">--</span></div>
     </div>
-
+    <details class="pi-section">
+      <summary data-i18n-text="PropertyInspector.Common.Overview.Bindings">Keybindings</summary>
+    <div class="pi-dropdown" id="functionDropdown"></div>
     <div class="pi-section pi-details">
       <div class="pi-details__title pi-content-box"></div>
       <div class="pi-details__binding">
@@ -47,7 +49,103 @@
     <div class="pi-section">
       <div class="pi-description__content pi-content-box" id="functionDescription"></div>
     </div>
+    </details>
 
+    <details class="pi-section">
+      <summary data-i18n-text="PropertyInspector.Telemetry.InstrumentStyle">Instrument style</summary>
+      <label class="checkable-container"><input id="instrumentStyle" type="checkbox"><span class="checkable-symbol" role="checkbox"></span><span class="checkable-text" data-i18n-text="PropertyInspector.Telemetry.InstrumentStyle">Instrument style</span></label>
+      <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.InstrumentDesign">Design</span><select id="instrumentDesign">
+        <option value="automatic" data-i18n-text="PropertyInspector.Telemetry.InstrumentAutomatic">Automatic</option>
+        <option value="panel" data-i18n-text="PropertyInspector.Telemetry.InstrumentPanel">Panel</option>
+        <option value="digital" data-i18n-text="PropertyInspector.Telemetry.InstrumentDigital">Digital</option>
+        <option value="bar" data-i18n-text="PropertyInspector.Telemetry.InstrumentBar">Bar</option>
+        <option value="gauge" data-i18n-text="PropertyInspector.Telemetry.InstrumentGauge">Gauge</option>
+      </select></label>
+      <div class="pi-content-box" data-i18n-text="PropertyInspector.Telemetry.InstrumentDesignHelp">Works without telemetry. Bars and gauges show progress only when a compatible value is available. Custom images take precedence.</div>
+    </details>
+
+    <details class="pi-section">
+      <summary data-i18n-text="PropertyInspector.Telemetry.DirectAction">Direct telemetry action</summary>
+      <div class="pi-content-box" data-i18n-text="PropertyInspector.Telemetry.DirectActionHelp">When selected, this action replaces the configured keybinding and requires telemetry. It never falls back to keyboard input.</div>
+      <div class="pi-dropdown" id="directTelemetryDropdown"></div>
+      <div class="pi-section">
+        <label class="checkable-container">
+          <input id="directTelemetryShowLabel" type="checkbox" checked>
+          <span class="checkable-symbol" role="checkbox"></span>
+          <span class="checkable-text" data-i18n-text="PropertyInspector.Telemetry.ShowLabel">Show label</span>
+        </label>
+      </div>
+    </details>
+
+    <details class="pi-section">
+      <summary data-i18n-text="PropertyInspector.Telemetry.Rules">Conditional rules</summary>
+      <div class="pi-section">
+        <label class="checkable-container">
+          <input id="telemetryRulesEnabled" type="checkbox">
+          <span class="checkable-symbol" role="checkbox"></span>
+          <span class="checkable-text" data-i18n-text="PropertyInspector.Telemetry.EnableRules">Enable rules</span>
+        </label>
+      </div>
+      <details class="pi-section">
+      <summary data-i18n-text="PropertyInspector.Telemetry.RuleHelpTitle">How rules work</summary>
+      <div class="pi-content-box" data-i18n-text="PropertyInspector.Telemetry.RulesHelp">The first matching rule replaces the generated title. Compare raw field values; missing fields never match. Insert {field:...} in text to display a field value. Custom Stream Deck titles take precedence.</div>
+      <div class="pi-content-box" data-i18n-text="PropertyInspector.Telemetry.RuleAccentHelp">A rule can choose a theme-dependent instrument accent when instrument style is enabled. Unavailable values retain their appearance. Custom images take precedence.</div>
+      <div class="pi-content-box" data-i18n-text="PropertyInspector.Telemetry.RuleAppearanceHelp">A rule can optionally show a PNG or JPEG image and blink the generated title. Without a rule image, the configured appearance remains unchanged. Custom Stream Deck titles take precedence.</div>
+      <div class="pi-content-box" data-i18n-text="PropertyInspector.Telemetry.RuleSoundHelp">Optionally choose a sound for entering the first matching rule. The current match is silent on startup and after editing rules. Rule sounds are separate from the key's click sound.</div>
+      <div class="pi-content-box" data-i18n-text="PropertyInspector.Telemetry.RulePressActionHelp">Optionally choose a press action for a rule. Until one is selected, the configured function or direct telemetry action remains the default. Direct telemetry never falls back to keyboard input.</div>
+      </details>
+      <div id="telemetryRules"></div>
+      <button class="pi-button" id="addTelemetryRule" type="button" data-i18n-text="PropertyInspector.Telemetry.AddRule">Add rule</button>
+    </details>
+
+    <details class="pi-section">
+      <summary data-i18n-text="PropertyInspector.Telemetry.AdaptiveDisplay">Telemetry display</summary>
+      <div class="pi-section">
+        <label class="checkable-container">
+          <input id="telemetryDisplayEnabled" type="checkbox">
+          <span class="checkable-symbol" role="checkbox"></span>
+          <span class="checkable-text" data-i18n-text="PropertyInspector.Telemetry.EnableDisplay">Show a telemetry value</span>
+        </label>
+      </div>
+      <div class="pi-section"><div class="pi-content-box" data-i18n-text="PropertyInspector.Telemetry.AdaptiveDisplayHelp">Custom key titles and images take precedence over telemetry. The instrument image is optional.</div></div>
+      <div class="pi-dropdown" id="telemetryDropdown"></div>
+      <div class="pi-section pi-picker-grid">
+        <div class="pi-picker-row">
+          <div class="pi-picker-label" data-i18n-text="PropertyInspector.Telemetry.Label">Label</div>
+          <label class="checkable-container">
+            <input id="showLabel" type="checkbox" checked>
+            <span class="checkable-symbol" role="checkbox"></span>
+            <span class="checkable-text" data-i18n-text="PropertyInspector.Telemetry.Show">Show</span>
+          </label>
+        </div>
+      </div>
+      <div class="pi-section">
+        <label class="checkable-container"><input id="compactDisplay" type="checkbox"><span class="checkable-symbol" role="checkbox"></span><span class="checkable-text" data-i18n-text="PropertyInspector.Telemetry.CompactDisplay">Compact key text</span></label>
+      </div>
+      <div class="pi-section" id="fieldSettings" style="display:none">
+        <div class="pi-section__header" data-i18n-text="PropertyInspector.Telemetry.FieldDisplay">Field display</div>
+        <div id="fieldDefaults" class="pi-content-box"></div>
+        <div class="pi-picker-grid">
+          <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.Precision">Decimal places</span><input id="fieldPrecision" type="number" min="0" max="6" step="1"></label>
+          <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.Multiplier">Raw-value multiplier</span><input id="fieldMultiplier" type="number" step="any"></label>
+          <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.Unit">Unit</span><input id="fieldUnit" type="text" maxlength="24"></label>
+          <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.NumberFormat">Number format</span><select id="fieldNumberFormat">
+            <option value="" data-i18n-text="PropertyInspector.Telemetry.SdkDefault">SDK default</option>
+            <option value="Fixed" data-i18n-text="PropertyInspector.Telemetry.Fixed">Fixed decimals</option>
+            <option value="Compact" data-i18n-text="PropertyInspector.Telemetry.Compact">Compact (k/M/B)</option>
+            <option value="Duration" data-i18n-text="PropertyInspector.Telemetry.Duration">Duration</option>
+            <option value="Distance" data-i18n-text="PropertyInspector.Telemetry.Distance">Distance</option>
+          </select></label>
+          <label class="checkable-container"><input id="fieldWarningColors" type="checkbox" checked><span class="checkable-symbol" role="checkbox"></span><span class="checkable-text" data-i18n-text="PropertyInspector.Telemetry.WarningColors">Warning colors</span></label>
+          <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.ThresholdDirection">Warn when</span><select id="fieldDirection"><option value="low" data-i18n-text="PropertyInspector.Telemetry.Low">Below threshold</option><option value="high" data-i18n-text="PropertyInspector.Telemetry.High">Above threshold</option></select></label>
+          <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.Warning">Warning</span><input id="fieldWarning" type="number" step="any"></label>
+          <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.Danger">Danger</span><input id="fieldDanger" type="number" step="any"></label>
+          <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.Critical">Critical</span><input id="fieldCritical" type="number" step="any"></label>
+        </div>
+        <div class="pi-content-box" data-i18n-text="PropertyInspector.Telemetry.FieldHelp">Empty entries use SDK defaults. Thresholds use displayed units before compact notation.</div>
+        <div class="pi-content-box" id="fieldValidation" role="status" style="display:none"></div>
+      </div>
+    </details>
     <div class="pi-section audio-file-section">
       <div class="pi-picker-row">
         <div class="pi-picker-label" data-i18n-text="PropertyInspector.Common.Audio.Label">Sound</div>

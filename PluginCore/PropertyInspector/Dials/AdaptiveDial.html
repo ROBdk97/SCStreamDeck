@@ -10,10 +10,21 @@
   <script defer src="../js/sdpi-components.js"></script>
   <script defer src="../js/sc-components.js"></script>
   <script defer src="../js/pi-dial-action.js"></script>
+  <script>globalThis.SCPI_ADAPTIVE_TELEMETRY = true;</script>
+  <script defer src="../js/pi-telemetry.js"></script>
 </head>
 <body>
 <div class="pi-container">
   <div class="pi-panel">
+    <div class="pi-section pi-content-box pi-overview">
+      <div class="pi-section__header" data-i18n-text="PropertyInspector.Common.Overview.Title">Current settings</div>
+      <div class="pi-status-row"><span class="pi-status-label" data-i18n-text="PropertyInspector.DialAction.RotateLeftLabel">Rotate Left</span><span class="pi-status-value" id="summary-rotateLeft">--</span></div>
+      <div class="pi-status-row"><span class="pi-status-label" data-i18n-text="PropertyInspector.DialAction.RotateRightLabel">Rotate Right</span><span class="pi-status-value" id="summary-rotateRight">--</span></div>
+      <div class="pi-status-row"><span class="pi-status-label" data-i18n-text="PropertyInspector.DialAction.PushLabel">Push</span><span class="pi-status-value" id="summary-press">--</span></div>
+      <div class="pi-status-row"><span class="pi-status-label" data-i18n-text="PropertyInspector.Telemetry.AdaptiveDisplay">Telemetry display</span><span class="pi-status-value" id="summaryTelemetry">--</span></div>
+    </div>
+    <details class="pi-section">
+      <summary data-i18n-text="PropertyInspector.Common.Overview.Bindings">Keybindings</summary>
     <div class="pi-section pi-dial-inputs">
       <div class="pi-dial-input">
         <div class="pi-picker-label" data-i18n-text="PropertyInspector.DialAction.RotateLeftLabel">Rotate Left</div>
@@ -93,22 +104,122 @@
         </div>
       </div>
     </div>
+    </details>
 
+    <details class="pi-section">
+      <summary data-i18n-text="PropertyInspector.Telemetry.AdaptiveDisplay">Telemetry display</summary>
+      <div class="pi-section">
+        <label class="checkable-container">
+          <input id="telemetryDialMode" type="checkbox">
+          <span class="checkable-symbol" role="checkbox"></span>
+          <span class="checkable-text" data-i18n-text="PropertyInspector.DialAction.TelemetryDialMode">Use telemetry dial mode</span>
+        </label>
+        <div class="pi-content-box" data-i18n-text="PropertyInspector.DialAction.TelemetryDialModeHelp">Displays telemetry pages and uses rotation, press and touch for page navigation and optional telemetry actions instead of dial bindings.</div>
+      </div>
+      <div id="telemetryCaptionOptions">
+      <div class="pi-section">
+        <label class="checkable-container">
+          <input id="telemetryDisplayEnabled" type="checkbox">
+          <span class="checkable-symbol" role="checkbox"></span>
+          <span class="checkable-text" data-i18n-text="PropertyInspector.Telemetry.EnableDisplay">Show a telemetry value</span>
+        </label>
+      </div>
+      <div class="pi-content-box" data-i18n-text="PropertyInspector.Telemetry.AdaptiveDialDisplayHelp">The value replaces the touch-strip caption. Dial actions stay unchanged.</div>
+      </div>
+      <div class="pi-dropdown" id="telemetryDropdown"></div>
+      <div id="dialInstrumentOptions" hidden>
+        <label class="pi-picker-row">
+          <span data-i18n-text="PropertyInspector.Telemetry.DialInstrumentDesign">Cockpit display</span>
+          <select id="dialInstrumentDesign">
+            <option value="classic" data-i18n-text="PropertyInspector.Telemetry.DialInstrumentClassic">Classic</option>
+            <option value="digital" data-i18n-text="PropertyInspector.Telemetry.InstrumentDigital">Digital</option>
+            <option value="bar" data-i18n-text="PropertyInspector.Telemetry.InstrumentBar">Bar</option>
+            <option value="gauge" data-i18n-text="PropertyInspector.Telemetry.InstrumentGauge">Gauge</option>
+            <option value="vertical" data-i18n-text="PropertyInspector.Telemetry.DialInstrumentVertical">Vertical bar</option>
+            <option value="compass" data-i18n-text="PropertyInspector.Telemetry.DialInstrumentCompass">Compass (heading)</option>
+          </select>
+        </label>
+        <div class="pi-content-box" data-i18n-text="PropertyInspector.Telemetry.DialInstrumentHelp">Bars and gauges require a known range. The compass uses the flight heading field; other fields remain numeric or text.</div>
+      </div>
+      <div id="telemetryDialOptions" hidden>
+        <div class="pi-content-box" data-i18n-text="PropertyInspector.Telemetry.DialHelp">Rotate to browse your display pages. Press or tap to switch between the large readout and details. Add up to 16 fields below.</div>
+        <div class="pi-button-row"><button class="pi-button" id="addTelemetryPage" type="button" data-i18n-text="PropertyInspector.Telemetry.AddPage">Add selected field</button></div>
+        <div class="pi-section" id="telemetryPages"></div>
+        <div class="pi-section">
+          <label class="checkable-container"><input id="allowActions" type="checkbox"><span class="checkable-symbol" role="checkbox"></span><span class="checkable-text" data-i18n-text="PropertyInspector.Telemetry.AllowActions">Enable mapped game actions</span></label>
+          <div class="pi-content-box" data-i18n-text="PropertyInspector.Telemetry.DialActionsHelp">Off by default. When enabled, pressing toggles a mapped field; holding and rotating cycles a supported enum, one step per event. Normal rotation always navigates the display. Tapping always switches the view.</div>
+        </div>
+      </div>
+      <div class="pi-section" id="telemetryCaptionLabel">
+        <label class="checkable-container"><input id="showLabel" type="checkbox" checked><span class="checkable-symbol" role="checkbox"></span><span class="checkable-text" data-i18n-text="PropertyInspector.Telemetry.ShowLabel">Show label</span></label>
+      </div>
+      <div class="pi-section" id="fieldSettings" style="display:none">
+        <div class="pi-section__header" data-i18n-text="PropertyInspector.Telemetry.FieldDisplay">Field display</div>
+        <div id="fieldDefaults" class="pi-content-box"></div>
+        <div class="pi-picker-grid">
+          <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.Precision">Decimal places</span><input id="fieldPrecision" type="number" min="0" max="6" step="1"></label>
+          <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.Multiplier">Raw-value multiplier</span><input id="fieldMultiplier" type="number" step="any"></label>
+          <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.Unit">Unit</span><input id="fieldUnit" type="text" maxlength="24"></label>
+          <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.NumberFormat">Number format</span><select id="fieldNumberFormat">
+            <option value="" data-i18n-text="PropertyInspector.Telemetry.SdkDefault">SDK default</option>
+            <option value="Fixed" data-i18n-text="PropertyInspector.Telemetry.Fixed">Fixed decimals</option>
+            <option value="Compact" data-i18n-text="PropertyInspector.Telemetry.Compact">Compact (k/M/B)</option>
+            <option value="Duration" data-i18n-text="PropertyInspector.Telemetry.Duration">Duration</option>
+            <option value="Distance" data-i18n-text="PropertyInspector.Telemetry.Distance">Distance</option>
+          </select></label>
+          <label class="checkable-container"><input id="fieldWarningColors" type="checkbox" checked><span class="checkable-symbol" role="checkbox"></span><span class="checkable-text" data-i18n-text="PropertyInspector.Telemetry.WarningColors">Warning colors</span></label>
+          <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.ThresholdDirection">Warn when</span><select id="fieldDirection"><option value="low" data-i18n-text="PropertyInspector.Telemetry.Low">Below threshold</option><option value="high" data-i18n-text="PropertyInspector.Telemetry.High">Above threshold</option></select></label>
+          <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.Warning">Warning</span><input id="fieldWarning" type="number" step="any"></label>
+          <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.Danger">Danger</span><input id="fieldDanger" type="number" step="any"></label>
+          <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.Critical">Critical</span><input id="fieldCritical" type="number" step="any"></label>
+          <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.DialScaleMinimum">Dial scale minimum (raw)</span><input id="fieldDialMinimum" type="number" step="any"></label>
+          <label class="pi-picker-row"><span data-i18n-text="PropertyInspector.Telemetry.DialScaleMaximum">Dial scale maximum (raw)</span><input id="fieldDialMaximum" type="number" step="any"></label>
+        </div>
+        <div class="pi-content-box" data-i18n-text="PropertyInspector.Telemetry.DialScaleHelp">Optional range for this field's dial bar or gauge, in raw units before the multiplier. Enter both values; the maximum must exceed the minimum.</div>
+        <div class="pi-content-box" data-i18n-text="PropertyInspector.Telemetry.FieldHelp">Empty entries use SDK defaults. Thresholds use displayed units before compact notation.</div>
+        <div class="pi-content-box" id="fieldValidation" role="status" style="display:none"></div>
+      </div>
+    </details>
+    <details class="pi-section">
+      <summary data-i18n-text="PropertyInspector.DialAction.TouchZones">Independent touch areas</summary>
+      <div class="pi-section">
+        <label class="checkable-container">
+          <input id="touchFunctionsEnabled" type="checkbox">
+          <span class="checkable-symbol" role="checkbox"></span>
+          <span class="checkable-text" data-i18n-text="PropertyInspector.DialAction.EnableTouchZones">Use separate touch functions</span>
+        </label>
+      </div>
+      <div class="pi-content-box" data-i18n-text="PropertyInspector.DialAction.TouchZonesHelp">Divide this dial's touch area into left, middle and right. Each tap sends one keyboard or mouse press. Clear or empty zones remain inactive. When disabled, tapping uses the dial push function as before.</div>
+      <div class="pi-section">
+        <div class="pi-picker-label" data-i18n-text="PropertyInspector.DialAction.TouchLeft">Touch left</div>
+        <div class="pi-dropdown" id="touchLeftDropdown"></div>
+        <button class="pi-button" id="touchLeftClear" type="button" data-i18n-text="PropertyInspector.DialAction.ClearTouch">Clear</button>
+      </div>
+      <div class="pi-section">
+        <div class="pi-picker-label" data-i18n-text="PropertyInspector.DialAction.TouchMiddle">Touch middle</div>
+        <div class="pi-dropdown" id="touchMiddleDropdown"></div>
+        <button class="pi-button" id="touchMiddleClear" type="button" data-i18n-text="PropertyInspector.DialAction.ClearTouch">Clear</button>
+      </div>
+      <div class="pi-section">
+        <div class="pi-picker-label" data-i18n-text="PropertyInspector.DialAction.TouchRight">Touch right</div>
+        <div class="pi-dropdown" id="touchRightDropdown"></div>
+        <button class="pi-button" id="touchRightClear" type="button" data-i18n-text="PropertyInspector.DialAction.ClearTouch">Clear</button>
+      </div>
+    </details>
+    <div class="pi-section">
+      <div class="pi-picker-row">
+        <div class="pi-picker-label" data-i18n-text="PropertyInspector.DialAction.TouchStripText">Touch Strip Text</div>
+        <label class="checkable-container">
+          <input id="showTouchTextToggle" type="checkbox">
+          <span class="checkable-symbol" role="checkbox"></span>
+          <span class="checkable-text" data-i18n-text="PropertyInspector.Telemetry.Show">Show</span>
+        </label>
+      </div>
+    </div>
     <div class="pi-section audio-file-section">
       <div class="pi-picker-row">
         <div class="pi-picker-label" data-i18n-text="PropertyInspector.Common.Audio.Label">Sound</div>
         <div class="pi-file-picker" data-accept=".wav,.mp3" id="audioFilePicker"></div>
-      </div>
-    </div>
-
-    <div class="pi-section">
-      <div class="pi-picker-row">
-        <div class="pi-picker-label">Touch Strip Text</div>
-        <label class="checkable-container">
-          <input id="showTouchTextToggle" type="checkbox">
-          <span class="checkable-symbol" role="checkbox"></span>
-          <span class="checkable-text">Show</span>
-        </label>
       </div>
     </div>
   </div>

@@ -1,11 +1,48 @@
 using FluentAssertions;
 using Newtonsoft.Json.Linq;
+using SCStreamDeck.ActionKeys;
+using SCStreamDeck.ActionKeys.Settings;
 using SCStreamDeck.Services.Telemetry;
 
 namespace Tests.Unit.Services.Telemetry;
 
 public sealed class TelemetryKeyDisplayTests
 {
+    [Fact]
+    public void AdaptiveKeyDisplayIsOptInAndPreservesSavedSettings()
+    {
+        JObject saved = JObject.Parse("""
+            {"function":"v2|flight|lights","selection":"field:vehicle.speed",
+             "showLabel":false,"fieldDisplay":{"field":"field:vehicle.speed","precision":2},
+             "telemetryDisplayEnabled":true}
+            """);
+        FunctionSettings settings = saved.ToObject<FunctionSettings>()!;
+        settings.Function = "v2|flight|new";
+        JObject persisted = JObject.FromObject(settings);
+
+        AdaptiveKey.DisplayEnabled(null).Should().BeFalse();
+        AdaptiveKey.DisplayEnabled(saved).Should().BeTrue();
+        AdaptiveKey.ReadDisplaySettings(saved).InstrumentStyle.Should().BeFalse();
+        AdaptiveKey.ReadDisplaySettings(JObject.Parse("""{"instrumentStyle":true}""")).InstrumentStyle.Should().BeTrue();
+        persisted["selection"]!.Value<string>().Should().Be("field:vehicle.speed");
+        persisted["fieldDisplay"]!["precision"]!.Value<int>().Should().Be(2);
+        persisted["telemetryDisplayEnabled"]!.Value<bool>().Should().BeTrue();
+    }
+
+    [Fact]
+    public void AdaptiveKeyPreservesDirectActionWhenNormalizingBinding()
+    {
+        JObject saved = JObject.Parse("""
+            {"function":"old","directTelemetryAction":"emote_wave","directTelemetryShowLabel":false}
+            """);
+        FunctionSettings settings = saved.ToObject<FunctionSettings>()!;
+        settings.Function = "normalized";
+        JObject persisted = JObject.FromObject(settings);
+
+        persisted["directTelemetryAction"]!.Value<string>().Should().Be("emote_wave");
+        persisted["directTelemetryShowLabel"]!.Value<bool>().Should().BeFalse();
+    }
+
     [Fact]
     public void Settings_DefaultToShowingBothTextParts()
     {

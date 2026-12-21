@@ -1,8 +1,10 @@
+using System.Diagnostics.CodeAnalysis;
 using BarRaider.SdTools;
 using BarRaider.SdTools.Events;
 using BarRaider.SdTools.Payloads;
 using BarRaider.SdTools.Wrappers;
 using Newtonsoft.Json.Linq;
+using ROBdk97.ScLocalTelemetry.Fields;
 using SCStreamDeck.ActionKeys.Settings;
 using SCStreamDeck.Common;
 using SCStreamDeck.Infrastructure;
@@ -11,8 +13,8 @@ using SCStreamDeck.Models;
 using SCStreamDeck.Services.Audio;
 using SCStreamDeck.Services.Core;
 using SCStreamDeck.Services.Keybinding;
+using SCStreamDeck.Services.Telemetry;
 using SCStreamDeck.Services.UI;
-using System.Diagnostics.CodeAnalysis;
 
 namespace SCStreamDeck.ActionKeys;
 
@@ -24,9 +26,21 @@ public abstract class SCDialActionBase : EncoderBase
     private const string DefaultDialTitle = "Adaptive Dial";
     private const string DialLayoutNoCaption = "Layouts/adaptiveDial.json";
     private const string DialLayoutWithCaption = "Layouts/adaptiveDial.caption.json";
+    private const string DialLayoutTelemetryCaption = "Layouts/adaptiveDial.telemetry.json";
+    private const string DialLayoutTelemetry = "Layouts/telemetryDial.json";
 
     private string _customDialTitle = DefaultDialTitle;
     private string? _activeDialLayout;
+    private readonly TelemetryService _telemetry;
+    private readonly TelemetryUpdatePump<object?> _telemetryUpdates;
+    private TelemetryDisplaySettings _telemetryDisplay;
+    private TelemetryDialSettings _telemetryDialSettings;
+    private readonly TelemetryToggleExecutor _telemetryToggle = new();
+    private readonly CancellationTokenSource _telemetryStop = new();
+    private readonly CancellationToken _telemetryToken;
+    private int _telemetryPage;
+    private int _telemetryDetails;
+    private int _telemetryTurnedWhilePressed;
 
     [ExcludeFromCodeCoverage]
     protected SCDialActionBase(SDConnection connection, InitialPayload payload) : base(connection, payload)
@@ -44,9 +58,16 @@ public abstract class SCDialActionBase : EncoderBase
         PluginLocaleService = deps.PluginLocaleService;
         StateService = deps.StateService;
         ThemeService = deps.ThemeService;
+        _telemetry = deps.TelemetryService;
+        _telemetryToken = _telemetryStop.Token;
+        _telemetryDisplay = TelemetryDisplaySettings.From(payload.Settings);
+        _telemetryDialSettings = TelemetryDialSettings.From(payload.Settings);
+        _telemetryUpdates = new(WatchTelemetryCaptionAsync, _ => UpdateDialTextAsync());
 
         InitializationService.KeybindingsStateChanged += OnKeybindingsStateChanged;
         PluginLocaleService.LocaleChanged += OnPluginLocaleChanged;
+        _telemetry.StatusChanged += OnTelemetryStatusChanged;
+        StateService.ThemeChanged += OnThemeChanged;
         Connection.OnPropertyInspectorDidAppear += OnPropertyInspectorDidAppear;
         Connection.OnTitleParametersDidChange += OnTitleParametersDidChange;
         Connection.OnSendToPlugin += OnSendToPlugin;
@@ -117,6 +138,11 @@ public abstract class SCDialActionBase : EncoderBase
         Connection.OnSendToPlugin -= OnSendToPlugin;
         InitializationService.KeybindingsStateChanged -= OnKeybindingsStateChanged;
         PluginLocaleService.LocaleChanged -= OnPluginLocaleChanged;
+        _telemetry.StatusChanged -= OnTelemetryStatusChanged;
+        StateService.ThemeChanged -= OnThemeChanged;
+        _telemetryUpdates.Dispose();
+        _telemetryStop.Cancel();
+        _telemetryStop.Dispose();
         GC.SuppressFinalize(this);
     }
 
@@ -127,7 +153,13 @@ public abstract class SCDialActionBase : EncoderBase
 
         if (payload.Settings is { Count: > 0 })
         {
+            TelemetryDialSettings previous = Volatile.Read(ref _telemetryDialSettings);
+            string active = previous.Pages[TelemetryDialSettings.Move(Volatile.Read(ref _telemetryPage), 0, previous.Pages.Length)];
+            TelemetryDialSettings next = TelemetryDialSettings.From(payload.Settings);
+            Volatile.Write(ref _telemetryPage, Math.Max(0, Array.IndexOf(next.Pages, active)));
+            Volatile.Write(ref _telemetryDialSettings, next);
             Settings = payload.Settings.ToObject<DialSettings>() ?? Settings;
+            Volatile.Write(ref _telemetryDisplay, TelemetryDisplaySettings.From(payload.Settings));
         }
 
         TryMigrateFunctionSettingsIfPossible();
@@ -136,14 +168,96 @@ public abstract class SCDialActionBase : EncoderBase
 
     private void SendPropertyInspectorUpdate() => _ = SendPropertyInspectorUpdateAsync();
 
-    private void SendDialTextUpdate() => _ = UpdateDialTextAsync();
+    private void SendDialTextUpdate() => _telemetryUpdates.RequestUpdate();
+
+    private void OnThemeChanged() => SendDialTextUpdate();
+
+    private IAsyncEnumerable<object?> WatchTelemetryCaptionAsync(CancellationToken token) =>
+        _telemetry.WatchStateAsync(snapshot =>
+            Settings.TelemetryDialMode
+                ? (object)TelemetryDialDisplay.Create(Volatile.Read(ref _telemetryDialSettings), snapshot,
+                    Volatile.Read(ref _telemetryPage), Volatile.Read(ref _telemetryDetails) != 0)
+                : Settings.TelemetryDisplayEnabled
+                    ? Volatile.Read(ref _telemetryDialSettings).Design == DialInstrumentDesign.Classic
+                        ? BuildTelemetryCaption(Volatile.Read(ref _telemetryDisplay), snapshot)
+                        : CreateCaptionInstrument(Volatile.Read(ref _telemetryDialSettings), snapshot)
+                    : null,
+            token);
+
+    internal static TelemetryDialDisplay CreateCaptionInstrument(TelemetryDialSettings settings, TelemetrySnapshot snapshot,
+        InstrumentPalette? palette = null)
+    {
+        TelemetryDialDisplay display = TelemetryDialDisplay.Create(
+            settings with { Pages = [settings.Display.Selection ?? ""] }, snapshot, 0, false, palette);
+        return display with { Label = settings.Display.ShowLabel ? display.Label : "", Caption = "" };
+    }
+
+    internal static string BuildTelemetryCaption(TelemetryDisplaySettings settings, TelemetrySnapshot snapshot)
+    {
+        TelemetryOption? option = TelemetryCatalog.GetStats(snapshot.Catalog)
+            .FirstOrDefault(item => item.Value == settings.Selection);
+        string value = TelemetryCatalog.GetStat(settings.Selection, snapshot, settings.FieldDisplay,
+            TelemetryDisplaySurface.Compact);
+        string label = settings.ShowLabel && option != null ? TelemetryCatalog.GetDisplayLabel(option, false) : "";
+        return label.Length == 0 ? value : $"{label}: {value}";
+    }
+
+    private void OnTelemetryStatusChanged()
+    {
+        SendDialTextUpdate();
+        _ = SendTelemetryOptionsAsync();
+    }
+
+    private async Task SendTelemetryOptionsAsync()
+    {
+        try
+        {
+            await Connection.SendToPropertyInspectorAsync(new JObject
+            {
+                ["options"] = new JArray(_telemetry.StatOptions.Select(option => new JObject
+                {
+                    ["value"] = option.Value,
+                    ["text"] = option.Text,
+                    ["group"] = option.Group,
+                    ["field"] = option.Field == null ? null : new JObject
+                    {
+                        ["kind"] = option.Field.Kind.ToString(),
+                        ["unit"] = TelemetryCatalog.DisplayRules(option.Field, null).Unit,
+                        ["precision"] = TelemetryCatalog.DisplayRules(option.Field, null).Precision,
+                        ["multiplier"] = TelemetryCatalog.DisplayRules(option.Field, null).Multiplier
+                    }
+                }))
+            }).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[Telemetry] Dial inspector update failed: {ex.Message}");
+        }
+    }
 
     private async Task UpdateDialTextAsync()
     {
         try
         {
-            bool showText = Settings.ShowTouchText;
-            string targetLayout = showText ? DialLayoutWithCaption : DialLayoutNoCaption;
+            TelemetryDialSettings dialSettings = Volatile.Read(ref _telemetryDialSettings);
+            if (Settings.TelemetryDialMode ||
+                Settings.TelemetryDisplayEnabled && dialSettings.Design != DialInstrumentDesign.Classic)
+            {
+                if (!string.Equals(_activeDialLayout, DialLayoutTelemetry, StringComparison.Ordinal))
+                {
+                    await Connection.SetFeedbackLayoutAsync(DialLayoutTelemetry).ConfigureAwait(false);
+                    _activeDialLayout = DialLayoutTelemetry;
+                }
+                var palette = await ThemeService.GetPaletteAsync(StateService, _telemetryToken).ConfigureAwait(false);
+                TelemetryDialDisplay display = Settings.TelemetryDialMode
+                    ? TelemetryDialDisplay.Create(dialSettings, _telemetry.Snapshot, Volatile.Read(ref _telemetryPage),
+                        Volatile.Read(ref _telemetryDetails) != 0, palette)
+                    : CreateCaptionInstrument(dialSettings, _telemetry.Snapshot, palette);
+                await Connection.SetFeedbackAsync(display.ToFeedback()).ConfigureAwait(false);
+                return;
+            }
+            bool showText = Settings.ShowTouchText || Settings.TelemetryDisplayEnabled;
+            string targetLayout = ResolveCaptionLayout(Settings.TelemetryDisplayEnabled, showText);
 
             if (!string.Equals(_activeDialLayout, targetLayout, StringComparison.Ordinal))
             {
@@ -151,7 +265,9 @@ public abstract class SCDialActionBase : EncoderBase
                 _activeDialLayout = targetLayout;
             }
 
-            string caption = showText ? BuildTouchStripText() : string.Empty;
+            string caption = Settings.TelemetryDisplayEnabled
+                ? BuildTelemetryCaption(Volatile.Read(ref _telemetryDisplay), _telemetry.Snapshot)
+                : showText ? BuildTouchStripText() : string.Empty;
 
             await Connection.SetFeedbackAsync(new JObject
             {
@@ -162,6 +278,59 @@ public abstract class SCDialActionBase : EncoderBase
         {
             Log.Err($"[{GetType().Name}] Failed to update dial text: {ex.Message}", ex);
         }
+    }
+
+    internal static string ResolveCaptionLayout(bool telemetryDisplay, bool showText) =>
+        telemetryDisplay ? DialLayoutTelemetryCaption : showText ? DialLayoutWithCaption : DialLayoutNoCaption;
+
+    protected async Task TelemetryDialRotateAsync(int ticks, bool pressed)
+    {
+        if (ticks == 0) return;
+        TelemetryDialSettings settings = Volatile.Read(ref _telemetryDialSettings);
+        if (pressed) Interlocked.Exchange(ref _telemetryTurnedWhilePressed, 1);
+        if (pressed && settings.AllowActions)
+        {
+            string selection = settings.Pages[TelemetryDialSettings.Move(Volatile.Read(ref _telemetryPage), 0, settings.Pages.Length)];
+            if (!(await _telemetry.CycleFieldAsync(selection, ticks > 0, _telemetryToken).ConfigureAwait(false)).IsSuccess)
+                await Connection.ShowAlert().ConfigureAwait(false);
+            return;
+        }
+        int previous;
+        int next;
+        do
+        {
+            previous = Volatile.Read(ref _telemetryPage);
+            next = TelemetryDialSettings.Move(previous, ticks, settings.Pages.Length);
+        } while (Interlocked.CompareExchange(ref _telemetryPage, next, previous) != previous);
+        SendDialTextUpdate();
+    }
+
+    protected void TelemetryDialDown() => Interlocked.Exchange(ref _telemetryTurnedWhilePressed, 0);
+
+    protected async Task TelemetryDialUpAsync()
+    {
+        if (Interlocked.Exchange(ref _telemetryTurnedWhilePressed, 0) != 0) return;
+        TelemetryDialSettings settings = Volatile.Read(ref _telemetryDialSettings);
+        string selection = settings.Pages[TelemetryDialSettings.Move(Volatile.Read(ref _telemetryPage), 0, settings.Pages.Length)];
+        if (settings.AllowActions && TelemetryCatalog.FindToggle(selection) != null)
+        {
+            bool success = await _telemetryToggle.ExecuteAsync(
+                token => _telemetry.WatchToggleAsync(selection, token),
+                async (target, token) => (await _telemetry.SetToggleAsync(selection, target, token).ConfigureAwait(false)).IsSuccess,
+                _telemetryToken).ConfigureAwait(false);
+            if (!success && !_telemetryToken.IsCancellationRequested)
+                await Connection.ShowAlert().ConfigureAwait(false);
+        }
+        else
+            TelemetryDialChangeView();
+    }
+
+    protected void TelemetryDialChangeView()
+    {
+        int previous;
+        do { previous = Volatile.Read(ref _telemetryDetails); }
+        while (Interlocked.CompareExchange(ref _telemetryDetails, previous == 0 ? 1 : 0, previous) != previous);
+        SendDialTextUpdate();
     }
 
     private string BuildTouchStripText()
@@ -221,8 +390,11 @@ public abstract class SCDialActionBase : EncoderBase
         }
     }
 
-    private void OnPropertyInspectorDidAppear(object? sender, SDEventReceivedEventArgs<PropertyInspectorDidAppear> e) =>
+    private void OnPropertyInspectorDidAppear(object? sender, SDEventReceivedEventArgs<PropertyInspectorDidAppear> e)
+    {
         SendPropertyInspectorUpdate();
+        _ = SendTelemetryOptionsAsync();
+    }
 
     private void OnTitleParametersDidChange(object? sender, SDEventReceivedEventArgs<TitleParametersDidChange> e)
     {
@@ -261,6 +433,9 @@ public abstract class SCDialActionBase : EncoderBase
         changed |= TryNormalizeFunctionSetting(Settings.RotateLeftFunction, value => Settings.RotateLeftFunction = value);
         changed |= TryNormalizeFunctionSetting(Settings.RotateRightFunction, value => Settings.RotateRightFunction = value);
         changed |= TryNormalizeFunctionSetting(Settings.PressFunction, value => Settings.PressFunction = value);
+        changed |= TryNormalizeFunctionSetting(Settings.TouchLeftFunction, value => Settings.TouchLeftFunction = value);
+        changed |= TryNormalizeFunctionSetting(Settings.TouchMiddleFunction, value => Settings.TouchMiddleFunction = value);
+        changed |= TryNormalizeFunctionSetting(Settings.TouchRightFunction, value => Settings.TouchRightFunction = value);
 
         if (!changed)
         {
@@ -318,6 +493,7 @@ public abstract class SCDialActionBase : EncoderBase
             if (piEvent == "propertyInspectorConnected")
             {
                 SendPropertyInspectorUpdate();
+                _ = SendTelemetryOptionsAsync();
             }
         }
         catch (Exception ex)

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using ROBdk97.ScLocalTelemetry.Actions;
 using ROBdk97.ScLocalTelemetry.Client;
@@ -24,13 +25,20 @@ internal static class TelemetryCatalog
             })).ToArray();
 
     private static readonly Dictionary<string, PropertyInfo[]> s_statPaths = DiscoverStatPaths();
-    public static readonly TelemetryOption[] Stats = s_statPaths.Select(entry =>
+    private static readonly ConditionalWeakTable<TelemetryFieldCatalog, TelemetryOption[]> s_options = new();
+    public static readonly TelemetryOption[] Stats = GetStats(TelemetryFieldCatalog.Bundled);
+
+    public static TelemetryOption[] GetStats(TelemetryFieldCatalog catalog) => s_options.GetValue(catalog, BuildStats);
+
+    private static TelemetryOption[] BuildStats(TelemetryFieldCatalog catalog) => s_statPaths.Select(entry =>
         new TelemetryOption(entry.Key,
             string.Join(" / ", entry.Value.Skip(1).Select(property => Humanize(property.Name))),
             Humanize(entry.Value[0].Name)))
-        .Concat(TelemetryFieldCatalog.Bundled.Fields.Where(field => field.Id != "events").Select(field =>
+        .Concat(catalog.Fields.Concat(TelemetryFieldCatalog.Bundled.Fields)
+            .DistinctBy(field => field.Id).Where(field => field.Id != "events")
+            .Select(field => TelemetryFieldCatalog.Bundled.Find(field.Id) ?? field).Select(field =>
             new TelemetryOption("field:" + field.Id,
-                string.Join(" / ", field.Id.Split('.').Skip(1).Select(part =>
+                string.Join(" / ", (field.Id.Contains('.') ? field.Id.Split('.').Skip(1) : [field.Id]).Select(part =>
                     CultureInfo.InvariantCulture.TextInfo.ToTitleCase(part.Replace('_', ' ').Replace("[]", "")))),
                 "Fields / " + CultureInfo.InvariantCulture.TextInfo.ToTitleCase(field.Id.Split('.')[0]))
             {
@@ -56,6 +64,19 @@ internal static class TelemetryCatalog
 
     public static TelemetryField? FindField(string? key) => key?.StartsWith("field:", StringComparison.Ordinal) == true
         ? TelemetryFieldCatalog.Bundled.Find(key["field:".Length..]) : null;
+
+    private static TelemetryField? FindField(string? key, TelemetrySnapshot snapshot)
+    {
+        TelemetryField? known = FindField(key);
+        TelemetryField? runtime = key?.StartsWith("field:", StringComparison.Ordinal) == true
+            ? snapshot.Catalog.Find(key["field:".Length..]) : null;
+        return known?.Kind == TelemetryFieldKind.Enum && runtime?.Kind == TelemetryFieldKind.Enum
+            ? runtime : known ?? runtime;
+    }
+
+    internal static TelemetryDisplayRules DisplayRules(TelemetryField field, TelemetryFieldDisplayOptions? options) =>
+        (options ?? TelemetryFieldDisplayOptions.Default).Apply(field,
+            TelemetryFieldCatalog.Bundled.Find(field.Id) == null);
 
     public static GameToggle? FindToggle(string? key) => FindField(key)?.Toggle ??
         GameToggles.Known.FirstOrDefault(toggle => toggle.Id == key);
@@ -101,9 +122,9 @@ internal static class TelemetryCatalog
         return parent == null || parent == root ? root : $"{root} / {parent}";
     }
 
-    public static bool IsTextStat(string? key)
+    public static bool IsTextStat(string? key, TelemetrySnapshot? snapshot = null)
     {
-        if (FindField(key) is { } field)
+        if ((snapshot == null ? FindField(key) : FindField(key, snapshot)) is { } field)
             return field.Kind is TelemetryFieldKind.Text or TelemetryFieldKind.Enum;
         if (key == null || !s_statPaths.TryGetValue(key, out PropertyInfo[]? path))
             return false;
@@ -130,11 +151,17 @@ internal static class TelemetryCatalog
         if (key?.StartsWith("field:", StringComparison.Ordinal) == true)
         {
             string id = key["field:".Length..];
-            TelemetryField? field = TelemetryFieldCatalog.Bundled.Find(id);
-            object? reading = id.StartsWith("actor.state.tracked_contract.", StringComparison.Ordinal)
+            TelemetryField? field = FindField(key, snapshot);
+            object? reading = id.StartsWith("actor.state.tracked_contract.", StringComparison.Ordinal) &&
+                              TelemetryFieldCatalog.Bundled.Find(id) != null
                 ? ReadContract(id, snapshot.Actor?.State?.TrackedContract)
+                : id.StartsWith("actor.state.tracked_contract.details.", StringComparison.Ordinal) &&
+                  snapshot.Actor?.State?.TrackedContract is not { Revision: > 0, IsPending: false }
+                    ? null
                 : snapshot.Fields?.GetValueOrDefault(id);
-            return field?.Format(reading, surface, options?.Apply(field)) ?? "--";
+            if (field != null && TelemetryFieldCatalog.Bundled.Find(id) == null)
+                reading = FormatDynamicBytes(reading);
+            return field?.Format(reading, surface, DisplayRules(field, options)) ?? "--";
         }
         if (key?.StartsWith("Actor.State.TrackedContract.Details.", StringComparison.Ordinal) == true &&
             snapshot.Actor?.State?.TrackedContract is { IsPending: true } or { Revision: 0 })
@@ -174,14 +201,18 @@ internal static class TelemetryCatalog
 
     public static TelemetrySeverity GetStatSeverity(string? key, TelemetrySnapshot snapshot, TelemetryFieldDisplayOptions options)
     {
-        TelemetryField? field = FindField(key);
+        TelemetryField? field = FindField(key, snapshot);
         if (!options.WarningColors || field == null ||
             field.Kind is not (TelemetryFieldKind.Number or TelemetryFieldKind.Ratio or TelemetryFieldKind.Gauge or TelemetryFieldKind.Count))
             return TelemetrySeverity.Normal;
-        object? reading = field.Id.StartsWith("actor.state.tracked_contract.", StringComparison.Ordinal)
+        object? reading = field.Id.StartsWith("actor.state.tracked_contract.", StringComparison.Ordinal) &&
+                          TelemetryFieldCatalog.Bundled.Find(field.Id) != null
             ? ReadContract(field.Id, snapshot.Actor?.State?.TrackedContract)
+            : field.Id.StartsWith("actor.state.tracked_contract.details.", StringComparison.Ordinal) &&
+              snapshot.Actor?.State?.TrackedContract is not { Revision: > 0, IsPending: false }
+                ? null
             : snapshot.Fields?.GetValueOrDefault(field.Id);
-        return field.Evaluate(reading, options.Apply(field));
+        return field.Evaluate(reading, DisplayRules(field, options));
     }
 
     public static double? GetStatFraction(string? key, TelemetrySnapshot snapshot)
@@ -226,6 +257,13 @@ internal static class TelemetryCatalog
             _ => null
         };
     }
+
+    private static object? FormatDynamicBytes(object? value) => value switch
+    {
+        byte[] bytes => Convert.ToHexString(bytes),
+        IReadOnlyList<object?> values => values.Select(FormatDynamicBytes).ToArray(),
+        _ => value
+    };
 
     private static Dictionary<string, PropertyInfo[]> DiscoverStatPaths()
     {

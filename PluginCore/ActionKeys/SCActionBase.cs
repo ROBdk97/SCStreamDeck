@@ -108,7 +108,7 @@ public abstract class SCActionBase : KeypadBase
     private AudioPlayerService AudioPlayerService { get; }
     private PluginLocaleService PluginLocaleService { get; }
     private protected StateService StateService { get; }
-    private ThemeService ThemeService { get; }
+    private protected ThemeService ThemeService { get; }
     protected KeybindingService KeybindingService { get; }
     private protected TelemetryService TelemetryService { get; }
 

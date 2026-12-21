@@ -3,13 +3,13 @@ using BarRaider.SdTools;
 using BarRaider.SdTools.Events;
 using BarRaider.SdTools.Wrappers;
 using Newtonsoft.Json.Linq;
+using ROBdk97.ScLocalTelemetry.Actions;
+using ROBdk97.ScLocalTelemetry.Fields;
 using SCStreamDeck.Infrastructure;
 using SCStreamDeck.Logging;
 using SCStreamDeck.Services.Core;
 using SCStreamDeck.Services.Telemetry;
 using SCStreamDeck.Services.UI;
-using ROBdk97.ScLocalTelemetry.Actions;
-using ROBdk97.ScLocalTelemetry.Fields;
 
 namespace SCStreamDeck.ActionKeys;
 
@@ -42,11 +42,12 @@ public abstract class TelemetryKey : KeypadBase
         _stateService = dependencies.StateService;
         _themeService = dependencies.ThemeService;
         _locale.LocaleChanged += OnLocaleChanged;
-        _telemetry.StatusChanged += OnLocaleChanged;
         Connection.OnPropertyInspectorDidAppear += OnInspectorAppeared;
         Connection.OnSendToPlugin += OnInspectorMessage;
         Connection.OnTitleParametersDidChange += OnTitleParametersChanged;
         _updates = new(WatchDisplayState, RenderAsync);
+        _telemetry.StatusChanged += OnLocaleChanged;
+        _stateService.ThemeChanged += OnThemeChanged;
     }
 
     public override void KeyPressed(KeyPayload payload)
@@ -132,9 +133,9 @@ public abstract class TelemetryKey : KeypadBase
             bool force = Interlocked.Exchange(ref _forceRender, 0) != 0;
             TelemetryDisplaySettings settings = Volatile.Read(ref _settings);
             string? selection = settings.Selection;
-            TelemetryOption? option = (_toggle ? TelemetryCatalog.Toggles : TelemetryCatalog.Stats)
-                .FirstOrDefault(item => item.Value == selection);
             TelemetrySnapshot snapshot = _telemetry.Snapshot;
+            TelemetryOption? option = (_toggle ? TelemetryCatalog.Toggles : _telemetry.StatOptions)
+                .FirstOrDefault(item => item.Value == selection);
             bool? state = _toggle ? TelemetryCatalog.GetToggle(selection, snapshot) : null;
             string value = _toggle ? TelemetryCatalog.GetToggleStateLabel(selection, state)
                 : TelemetryCatalog.GetStat(selection, snapshot, settings.FieldDisplay,
@@ -143,7 +144,8 @@ public abstract class TelemetryKey : KeypadBase
                 settings, option, _toggle, state, value, Volatile.Read(ref _titleParameters));
             TelemetryKeyFace? face = settings.InstrumentStyle
                 ? TelemetryKeyFace.Create(_toggle, state, value, _toggle ? null : TelemetryCatalog.GetStatFraction(selection, snapshot),
-                    _toggle ? TelemetrySeverity.Normal : TelemetryCatalog.GetStatSeverity(selection, snapshot, settings.FieldDisplay))
+                    _toggle ? TelemetrySeverity.Normal : TelemetryCatalog.GetStatSeverity(selection, snapshot, settings.FieldDisplay),
+                    await _themeService.GetPaletteAsync(_stateService, token).ConfigureAwait(false))
                 : null;
             if (force || display != _lastDisplay || face != _lastFace)
             {
@@ -185,7 +187,14 @@ public abstract class TelemetryKey : KeypadBase
     private void OnInspectorMessage(object? sender, SDEventReceivedEventArgs<SendToPlugin> e) =>
         _ = SendOptionsAsync();
 
-    private void OnLocaleChanged() => _ = SendOptionsAsync();
+    private void OnLocaleChanged()
+    {
+        Interlocked.Exchange(ref _forceRender, 1);
+        _updates.RequestUpdate();
+        _ = SendOptionsAsync();
+    }
+
+    private void OnThemeChanged() => _updates.RequestUpdate();
 
     private void OnTitleParametersChanged(object? sender, SDEventReceivedEventArgs<TitleParametersDidChange> e)
     {
@@ -199,7 +208,7 @@ public abstract class TelemetryKey : KeypadBase
         if (Volatile.Read(ref _disposed) != 0) return;
         try
         {
-            JArray options = new((_toggle ? TelemetryCatalog.Toggles : TelemetryCatalog.Stats).Select(item =>
+            JArray options = new((_toggle ? TelemetryCatalog.Toggles : _telemetry.StatOptions).Select(item =>
                 new JObject
                 {
                     ["value"] = item.Value,
@@ -209,9 +218,9 @@ public abstract class TelemetryKey : KeypadBase
                     ["field"] = item.Field == null ? null : new JObject
                     {
                         ["kind"] = item.Field.Kind.ToString(),
-                        ["unit"] = item.Field.Display.Unit,
-                        ["multiplier"] = item.Field.Display.Multiplier,
-                        ["precision"] = item.Field.Display.Precision
+                        ["unit"] = TelemetryCatalog.DisplayRules(item.Field, null).Unit,
+                        ["multiplier"] = TelemetryCatalog.DisplayRules(item.Field, null).Multiplier,
+                        ["precision"] = TelemetryCatalog.DisplayRules(item.Field, null).Precision
                     }
                 }));
             string selectedTheme = await ThemePayloadBuilder.GetSelectedThemeAsync(_stateService, _themeService)
@@ -243,6 +252,7 @@ public abstract class TelemetryKey : KeypadBase
         Connection.OnSendToPlugin -= OnInspectorMessage;
         Connection.OnTitleParametersDidChange -= OnTitleParametersChanged;
         _locale.LocaleChanged -= OnLocaleChanged;
+        _stateService.ThemeChanged -= OnThemeChanged;
         _telemetry.StatusChanged -= OnLocaleChanged;
         GC.SuppressFinalize(this);
     }

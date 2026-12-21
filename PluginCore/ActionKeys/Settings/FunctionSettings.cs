@@ -1,4 +1,5 @@
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace SCStreamDeck.ActionKeys.Settings;
 
@@ -21,4 +22,16 @@ public sealed class FunctionSettings
 
     [JsonProperty(PropertyName = "telemetrySelection")]
     public string? TelemetrySelection { get; set; }
+
+    [JsonProperty(PropertyName = "directTelemetryToggle")]
+    public bool DirectTelemetryToggle { get; set; }
+
+    [JsonProperty(PropertyName = "directTelemetryAction")]
+    public string? DirectTelemetryAction { get; set; }
+
+    [JsonProperty(PropertyName = "directTelemetryShowLabel")]
+    public bool? DirectTelemetryShowLabel { get; set; }
+
+    [JsonExtensionData]
+    public IDictionary<string, JToken>? AdditionalSettings { get; set; }
 }

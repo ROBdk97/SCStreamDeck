@@ -1,7 +1,10 @@
 using System.Net;
 using System.Net.Sockets;
 using FluentAssertions;
+using Google.Protobuf;
+using Google.Protobuf.Reflection;
 using ROBdk97.ScLocalTelemetry.Client;
+using ROBdk97.ScLocalTelemetry.Fields;
 using ROBdk97.ScLocalTelemetry.Streaming;
 using SCStreamDeck.Common;
 using SCStreamDeck.Models;
@@ -57,6 +60,57 @@ public sealed class TelemetryServiceTests : IDisposable
         (await source.ReadAsync(SCChannel.Live)).Should().BeNull();
         (await source.ReadAsync(SCChannel.Ptu)).Should().Be("ptu-profile");
         (await source.ReadAsync(SCChannel.Eptu)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task SchemaSourceUsesOnlyTheConfiguredChannelAndFallsBackForMissingInstallations()
+    {
+        string live = Path.Combine(_directory, "custom", "LIVE");
+        string ptu = Path.Combine(_directory, "custom", "PTU");
+        foreach ((string path, string field) in new[] { (live, "live_field"), (ptu, "ptu_field") })
+        {
+            string bin = Path.Combine(path, "Bin64");
+            Directory.CreateDirectory(bin);
+            FileDescriptorProto descriptor = new()
+            {
+                Name = "sc/game/telemetry/v1/test.proto",
+                Package = "sc.game.telemetry.v1",
+                Syntax = "proto3",
+                MessageType =
+                {
+                    new DescriptorProto
+                    {
+                        Name = "TelemetryStreamResponse",
+                        Field = { new FieldDescriptorProto { Name = field, Number = 500,
+                            Label = FieldDescriptorProto.Types.Label.Optional, Type = FieldDescriptorProto.Types.Type.String } }
+                    }
+                }
+            };
+            await File.WriteAllBytesAsync(Path.Combine(bin, "StarCitizen.exe"), descriptor.ToByteArray());
+        }
+        StateService state = new(new TestPathProvider(_directory), new SystemFileSystem());
+        await state.SaveStateAsync(PluginState.CreateDefault()
+            .WithInstallation(SCChannel.Live, new InstallationState(_directory, SCChannel.Live, live, true))
+            .WithInstallation(SCChannel.Ptu, new InstallationState(_directory, SCChannel.Ptu, ptu, true)));
+        TelemetrySchemaSource source = new(state);
+
+        TelemetryFieldCatalog liveCatalog = new(await source.LoadAsync(SCChannel.Live, CancellationToken.None));
+        TelemetryFieldCatalog ptuCatalog = new(await source.LoadAsync(SCChannel.Ptu, CancellationToken.None));
+        liveCatalog.Find("live_field").Should().NotBeNull();
+        liveCatalog.Find("ptu_field").Should().BeNull();
+        ptuCatalog.Find("ptu_field").Should().NotBeNull();
+        ptuCatalog.Find("live_field").Should().BeNull();
+        TelemetryFieldCatalog fallback = new(await source.LoadAsync(SCChannel.Eptu, CancellationToken.None));
+        fallback.Find("actor.vitals.heart_rate").Should().NotBeNull();
+        await File.WriteAllBytesAsync(Path.Combine(ptu, "Bin64", "StarCitizen.exe"), [1, 2, 3]);
+        var invalid = await source.LoadAsync(SCChannel.Ptu, CancellationToken.None);
+        invalid.IsFallback.Should().BeTrue();
+        new TelemetryFieldCatalog(invalid).Find("actor.vitals.heart_rate").Should().NotBeNull();
+
+        using CancellationTokenSource canceled = new();
+        await canceled.CancelAsync();
+        Func<Task> load = async () => await source.LoadAsync(SCChannel.Live, canceled.Token);
+        await load.Should().ThrowAsync<OperationCanceledException>();
     }
 
     [Fact]

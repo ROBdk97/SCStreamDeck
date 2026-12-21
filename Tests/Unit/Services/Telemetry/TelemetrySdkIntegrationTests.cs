@@ -1,10 +1,12 @@
 using FluentAssertions;
+using Google.Protobuf;
+using Google.Protobuf.Reflection;
 using ROBdk97.ScLocalTelemetry.Actions;
 using ROBdk97.ScLocalTelemetry.Client;
 using ROBdk97.ScLocalTelemetry.Dynamic;
-using ROBdk97.ScLocalTelemetry.Streaming;
-using ROBdk97.ScLocalTelemetry.Protocol;
 using ROBdk97.ScLocalTelemetry.Fields;
+using ROBdk97.ScLocalTelemetry.Protocol;
+using ROBdk97.ScLocalTelemetry.Streaming;
 using SCStreamDeck.Models;
 using SCStreamDeck.Services.Telemetry;
 using Proto = Sc.Game.Telemetry.V1;
@@ -19,6 +21,196 @@ public sealed class TelemetrySdkIntegrationTests
         new(Lights.OnAction, Lights.Category, false),
         new(Lights.OffAction, Lights.Category, false)
     ];
+
+    [Fact]
+    public async Task RuntimeSchemaDisplaysNewFieldsAndFollowsChannelAndPassphraseChanges()
+    {
+        DynamicTelemetrySchema live = RuntimeSchema("future_live");
+        DynamicTelemetrySchema ptu = RuntimeSchema("future_ptu");
+        using MemoryStream data = new();
+        using (CodedOutputStream wire = new(data, leaveOpen: true))
+        {
+            wire.WriteTag(500, WireFormat.WireType.LengthDelimited);
+            wire.WriteString("new value");
+        }
+        Proto.TelemetryStreamResponse frame = Proto.TelemetryStreamResponse.Parser.ParseFrom(data.ToArray());
+        await using TelemetryMockServer server = await TelemetryMockServer.StartAsync(new()
+        {
+            Frames = [frame],
+            AfterFrames = TelemetryMockStreamEnd.Hang
+        });
+        List<SCChannel> loads = [];
+        using TelemetryService service = new(new MemoryStore(null), SCChannel.Live,
+            passphrase => new TelemetrySessionSource(new TelemetrySession(
+                new StarCitizenTelemetryOptions { Address = server.Address, Passphrase = passphrase })),
+            loadSchema: (channel, token) =>
+            {
+                token.ThrowIfCancellationRequested();
+                lock (loads) loads.Add(channel);
+                return Task.FromResult(channel == SCChannel.Live ? live : ptu);
+            });
+
+        await Eventually(() => TelemetryCatalog.GetStat("field:future_live", service.Snapshot) == "new value");
+        service.StatOptions.Should().Contain(option => option.Value == "field:future_live");
+        service.StatOptions.Should().Contain(option => option.Value == "Vehicle.Flight.Instruments.Speed");
+        TelemetryCatalog.GetStat("field:future_ptu", service.Snapshot).Should().Be("--");
+
+        await service.SetChannelAsync(SCChannel.Ptu);
+        await Eventually(() => TelemetryCatalog.GetStat("field:future_ptu", service.Snapshot) == "new value");
+        service.StatOptions.Should().NotContain(option => option.Value == "field:future_live");
+        service.StatOptions.Should().Contain(option => option.Value == "field:future_ptu");
+
+        await service.SetPassphraseAsync(SCChannel.Ptu, "new-passphrase");
+        await Eventually(() => TelemetryCatalog.GetStat("field:future_ptu", service.Snapshot) == "new value");
+        lock (loads) loads.Should().ContainInOrder(SCChannel.Live, SCChannel.Ptu, SCChannel.Ptu);
+    }
+
+    [Fact]
+    public async Task NewNestedRuntimeFieldIsDisplayedAndExpiresWithItsSection()
+    {
+        int actorNumber = Proto.TelemetryStreamResponse.Descriptor.FindFieldByName("actor").FieldNumber;
+        DynamicTelemetrySchema schema = LoadSchema(new FileDescriptorProto
+        {
+            Name = "sc/game/telemetry/v1/runtime_nested.proto",
+            Package = "sc.game.telemetry.v1",
+            Syntax = "proto3",
+            MessageType =
+            {
+                new DescriptorProto
+                {
+                    Name = "TelemetryStreamResponse",
+                    Field =
+                    {
+                        new FieldDescriptorProto { Name = "actor", Number = actorNumber,
+                            Label = FieldDescriptorProto.Types.Label.Optional,
+                            Type = FieldDescriptorProto.Types.Type.Message, TypeName = ".sc.game.telemetry.v1.ActorFrame" }
+                    }
+                },
+                new DescriptorProto
+                {
+                    Name = "ActorFrame",
+                    Field =
+                    {
+                        new FieldDescriptorProto { Name = "new_reading", Number = 500,
+                            Label = FieldDescriptorProto.Types.Label.Optional, Type = FieldDescriptorProto.Types.Type.String }
+                    }
+                }
+            }
+        });
+        using MemoryStream data = new();
+        using (CodedOutputStream wire = new(data, leaveOpen: true))
+        {
+            wire.WriteTag(500, WireFormat.WireType.LengthDelimited);
+            wire.WriteString("nested");
+        }
+        Proto.TelemetryStreamResponse frame = new() { Actor = Proto.ActorFrame.Parser.ParseFrom(data.ToArray()) };
+        await using TelemetryMockServer server = await TelemetryMockServer.StartAsync(new()
+        {
+            Frames = [frame],
+            AfterFrames = TelemetryMockStreamEnd.Hang
+        });
+        using TelemetryService service = new(new MemoryStore(null), SCChannel.Live,
+            passphrase => new TelemetrySessionSource(new TelemetrySession(
+                new StarCitizenTelemetryOptions { Address = server.Address, Passphrase = passphrase })),
+            loadSchema: (_, _) => Task.FromResult(schema));
+        await Eventually(() => TelemetryCatalog.GetStat("field:actor.new_reading", service.Snapshot) == "nested");
+        service.Snapshot.Actor.Should().NotBeNull();
+        await Eventually(() => TelemetryCatalog.GetStat("field:actor.new_reading", service.Snapshot) == "--");
+    }
+
+    [Fact]
+    public void RuntimeSchemaFieldsUseGenericDisplayAndBundledFallbackKeepsKnownFields()
+    {
+        DynamicTelemetrySchema schema = RuntimeSchema("speed");
+        TelemetryFieldCatalog catalog = new(schema);
+        SCStreamDeck.Services.Telemetry.TelemetrySnapshot snapshot = SCStreamDeck.Services.Telemetry.TelemetrySnapshot.Empty with
+        {
+            Catalog = catalog,
+            Fields = new Dictionary<string, object?> { ["speed"] = 42f }
+        };
+        TelemetryCatalog.GetStats(catalog).Should().Contain(option => option.Value == "field:speed");
+        TelemetryCatalog.GetStat("field:speed", snapshot).Should().Be("42.0");
+        TelemetryCatalog.GetStat("field:missing", snapshot).Should().Be("--");
+        TelemetryFieldCatalog bytesCatalog = new(RuntimeSchema("payload"));
+        var bytesSnapshot = snapshot with
+        {
+            Catalog = bytesCatalog,
+            Fields = new Dictionary<string, object?> { ["payload"] = new byte[] { 0x01, 0xAF } }
+        };
+        TelemetryCatalog.GetStat("field:payload", bytesSnapshot).Should().Be("01AF");
+
+        DynamicTelemetrySchema fallback = DynamicTelemetrySchema.FromExecutable(
+            Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "StarCitizen.exe"));
+        fallback.IsFallback.Should().BeTrue();
+        TelemetryCatalog.GetStats(new TelemetryFieldCatalog(fallback))
+            .Should().Contain(option => option.Value == "field:actor.vitals.heart_rate");
+    }
+
+    [Fact]
+    public void UnknownTopLevelSectionsExpireAndAreClearedOnDisconnect()
+    {
+        TelemetryStateProjection projection = new() { Catalog = new TelemetryFieldCatalog(RuntimeSchema("future_live")) };
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        ROBdk97.ScLocalTelemetry.Streaming.TelemetrySnapshot source = new(
+            TelemetryStreamEventKind.Connected, null, now, null, null, null, null, null,
+            ROBdk97.ScLocalTelemetry.Models.ValueList<ROBdk97.ScLocalTelemetry.Models.GameEventType>.Empty)
+        { IsFrame = true };
+        var first = projection.Update(source, now,
+            new Dictionary<string, object?> { ["future_live"] = "value" });
+        TelemetryCatalog.GetStat("field:future_live", first).Should().Be("value");
+        var retained = projection.Update(source with { IsFrame = false }, now.AddSeconds(2));
+        TelemetryCatalog.GetStat("field:future_live", retained).Should().Be("value");
+        var expired = projection.Update(source with { IsFrame = false }, now.AddSeconds(3));
+        TelemetryCatalog.GetStat("field:future_live", expired).Should().Be("--");
+        projection.Update(source, now.AddSeconds(4), new Dictionary<string, object?> { ["future_live"] = "new" });
+        var disconnected = projection.Update(source with { Status = TelemetryStreamEventKind.Disconnected }, now.AddSeconds(5));
+        TelemetryCatalog.GetStat("field:future_live", disconnected).Should().Be("--");
+    }
+
+    private static DynamicTelemetrySchema RuntimeSchema(string name)
+    {
+        return LoadSchema(new FileDescriptorProto
+        {
+            Name = "sc/game/telemetry/v1/runtime_test.proto",
+            Package = "sc.game.telemetry.v1",
+            Syntax = "proto3",
+            MessageType =
+            {
+                new DescriptorProto
+                {
+                    Name = "TelemetryStreamResponse",
+                    Field =
+                    {
+                        new FieldDescriptorProto
+                        {
+                            Name = name,
+                            Number = 500,
+                            Label = FieldDescriptorProto.Types.Label.Optional,
+                            Type = name switch
+                            {
+                                "speed" => FieldDescriptorProto.Types.Type.Float,
+                                "payload" => FieldDescriptorProto.Types.Type.Bytes,
+                                _ => FieldDescriptorProto.Types.Type.String
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    private static DynamicTelemetrySchema LoadSchema(FileDescriptorProto descriptor)
+    {
+        string file = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(file, descriptor.ToByteArray());
+            DynamicTelemetrySchema schema = DynamicTelemetrySchema.FromExecutable(file);
+            schema.IsFallback.Should().BeFalse(schema.FallbackReason);
+            return schema;
+        }
+        finally { File.Delete(file); }
+    }
 
     [Fact]
     public async Task SdkCapturesReplayIntoTheRealPluginWithoutSendingGameActions()

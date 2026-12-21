@@ -1,2 +1,2 @@
 /* generated: sc-preload.js */
-(function(){try{const n=localStorage.getItem("scsd.selectedTheme"),i=typeof n=="string"&&n.trim().endsWith(".css")?n.trim():"default.css",t=document.getElementById("pi-theme-styles");t&&(t.href=`../css/themes/${i}`)}catch(n){}})()
+(function(){const n=document.documentElement;n&&(n.style.visibility="hidden");let t=!1;const i=()=>{t||(t=!0,n&&(n.style.visibility=""))};globalThis.SCPIRevealTheme=i;setTimeout(i,2e3);const r=document.getElementById("pi-theme-styles");if(!r)return;let u="default.css";try{const n=localStorage.getItem("scsd.selectedTheme");typeof n=="string"&&/^[a-z0-9_-]+\.css$/i.test(n)&&(u=n)}catch(f){}r.href=`../css/themes/${u}`})()

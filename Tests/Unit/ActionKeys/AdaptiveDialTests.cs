@@ -3,11 +3,176 @@ using Newtonsoft.Json.Linq;
 using SCStreamDeck.ActionKeys;
 using SCStreamDeck.ActionKeys.Settings;
 using SCStreamDeck.Models;
+using SCStreamDeck.Services.Telemetry;
 
 namespace Tests.Unit.ActionKeys;
 
 public sealed class AdaptiveDialTests
 {
+    [Theory]
+    [InlineData(true, true, "adaptiveDial.telemetry.json", false)]
+    [InlineData(false, true, "adaptiveDial.caption.json", true)]
+    [InlineData(false, false, "adaptiveDial.json", true)]
+    public void TelemetryCaptionUsesAReadableLayoutWithoutTheIcon(bool telemetry, bool text, string name, bool hasIcon)
+    {
+        string layout = SCDialActionBase.ResolveCaptionLayout(telemetry, text);
+        Path.GetFileName(layout).Should().Be(name);
+        JObject asset = JObject.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, layout)));
+        var items = (JArray)asset["items"]!;
+        items.Any(item => (string?)item["key"] == "icon").Should().Be(hasIcon);
+        if (telemetry)
+        {
+            JToken caption = items.Single(item => (string?)item["key"] == "caption");
+            caption["rect"]![3]!.Value<int>().Should().BeGreaterThan(20);
+        }
+    }
+
+    [Theory]
+    [InlineData(true, 1, true, false)]
+    [InlineData(true, 2, false, true)]
+    [InlineData(false, 1, true, true)]
+    [InlineData(true, 0, false, false)]
+    public void RotationWhilePressedKeepsTheCapturedMode(bool pressed, int activeMode, bool configuredMode, bool expected) =>
+        AdaptiveDial.UseTelemetryForRotation(pressed, activeMode, configuredMode).Should().Be(expected);
+
+    [Theory]
+    [InlineData(0, "left")]
+    [InlineData(66, "left")]
+    [InlineData(67, "middle")]
+    [InlineData(132, "middle")]
+    [InlineData(133, "right")]
+    [InlineData(199, "right")]
+    [InlineData(-1, null)]
+    [InlineData(200, null)]
+    public void TouchZonesSelectIndependentFunctions(int x, string? expected)
+    {
+        DialSettings settings = new()
+        {
+            TouchFunctionsEnabled = true,
+            PressFunction = "push",
+            TouchLeftFunction = "left",
+            TouchMiddleFunction = "middle",
+            TouchRightFunction = "right"
+        };
+        AdaptiveDial.ResolveTouchFunction(settings, [x, 50]).Should().Be(expected);
+        AdaptiveDial.ResolveTouchFunction(settings, [x, -1]).Should().BeNull();
+    }
+
+    [Fact]
+    public void TouchZonesAreOptInAndInvalidCoordinatesDoNotTriggerBindings()
+    {
+        DialSettings settings = new() { PressFunction = "push", TouchLeftFunction = "left" };
+        AdaptiveDial.ResolveTouchFunction(settings, null).Should().Be("push");
+        settings.TouchFunctionsEnabled = true;
+        AdaptiveDial.ResolveTouchFunction(settings, null).Should().BeNull();
+        AdaptiveDial.ResolveTouchFunction(settings, [0]).Should().BeNull();
+        AdaptiveDial.ResolveTouchFunction(settings, [0, 100]).Should().BeNull();
+        AdaptiveDial.ResolveTouchFunction(settings, [150, 50]).Should().BeNull();
+    }
+
+    [Fact]
+    public void UnconfiguredTouchZoneRemainsInactive()
+    {
+        DialSettings settings = new()
+        {
+            TouchFunctionsEnabled = true,
+            PressFunction = "push",
+            TouchLeftFunction = "left",
+            TouchMiddleFunction = " ",
+            TouchRightFunction = null
+        };
+
+        AdaptiveDial.ResolveTouchFunction(settings, [20, 50]).Should().Be("left");
+        AdaptiveDial.ResolveTouchFunction(settings, [100, 50]).Should().BeNull();
+        AdaptiveDial.ResolveTouchFunction(settings, [170, 50]).Should().BeNull();
+    }
+
+    [Fact]
+    public void TelemetryCaptionIsOptInAndPreservesDialAssignments()
+    {
+        JObject raw = JObject.Parse("""
+            {"rotateLeftFunction":"left","rotateRightFunction":"right","pressFunction":"push",
+             "telemetryDisplayEnabled":true,"selection":"field:vehicle.state.flight.instruments.speed",
+             "showLabel":false}
+            """);
+        DialSettings settings = raw.ToObject<DialSettings>()!;
+        settings.TelemetryDisplayEnabled.Should().BeTrue();
+        new DialSettings().TelemetryDisplayEnabled.Should().BeFalse();
+        AdaptiveDial.ResolveRotationFunction(settings, -1).Should().Be("left");
+        AdaptiveDial.ResolveRotationFunction(settings, 1).Should().Be("right");
+        JObject persisted = JObject.FromObject(settings);
+        persisted["selection"]!.Value<string>().Should().Be("field:vehicle.state.flight.instruments.speed");
+        persisted["pressFunction"]!.Value<string>().Should().Be("push");
+        SCDialActionBase.BuildTelemetryCaption(TelemetryDisplaySettings.From(raw), TelemetrySnapshot.Empty)
+            .Should().Be("--");
+        raw["showLabel"] = true;
+        SCDialActionBase.BuildTelemetryCaption(TelemetryDisplaySettings.From(raw), TelemetrySnapshot.Empty)
+            .Should().Contain("--").And.NotBe("--");
+    }
+
+    [Fact]
+    public void TelemetryCaptionAppliesSelectedFieldFormattingOverrides()
+    {
+        JObject raw = JObject.Parse("""
+            {"selection":"field:actor.vitals.heart_rate","showLabel":false,
+             "fieldDisplay":{"field":"field:actor.vitals.heart_rate","precision":0,"multiplier":2,"unit":"beats"}}
+            """);
+        TelemetrySnapshot snapshot = TelemetrySnapshot.Empty with
+        {
+            Fields = new Dictionary<string, object?> { ["actor.vitals.heart_rate"] = 90f }
+        };
+
+        SCDialActionBase.BuildTelemetryCaption(TelemetryDisplaySettings.From(raw), snapshot)
+            .Should().Be("180");
+
+        raw["showLabel"] = true;
+        SCDialActionBase.BuildTelemetryCaption(TelemetryDisplaySettings.From(raw), snapshot)
+            .Should().Be("Heart Rate: 180");
+    }
+
+    [Fact]
+    public void TelemetryCaptionIgnoresFieldOverridesForAnotherSelection()
+    {
+        JObject defaultSettings = JObject.Parse("""
+            {"selection":"field:actor.vitals.heart_rate","showLabel":false}
+            """);
+        JObject otherFieldSettings = JObject.Parse("""
+            {"selection":"field:actor.vitals.heart_rate","showLabel":false,
+             "fieldDisplay":{"field":"field:vehicle.state.health","precision":0,"multiplier":2,"unit":"wrong"}}
+            """);
+        TelemetrySnapshot snapshot = TelemetrySnapshot.Empty with
+        {
+            Fields = new Dictionary<string, object?> { ["actor.vitals.heart_rate"] = 90f }
+        };
+        string expected = SCDialActionBase.BuildTelemetryCaption(
+            TelemetryDisplaySettings.From(defaultSettings), snapshot);
+
+        SCDialActionBase.BuildTelemetryCaption(TelemetryDisplaySettings.From(otherFieldSettings), snapshot)
+            .Should().Be(expected);
+    }
+
+    [Fact]
+    public void TelemetryCaptionIgnoresMalformedOverridesAndKeepsUnavailableValuesUnavailable()
+    {
+        JObject malformedSettings = JObject.Parse("""
+            {"selection":"field:actor.vitals.heart_rate","showLabel":false,
+             "fieldDisplay":{"field":"field:actor.vitals.heart_rate","precision":-1,"multiplier":"bad",
+                             "unit":[],"numberFormat":"99"}}
+            """);
+        TelemetryDisplaySettings displaySettings = TelemetryDisplaySettings.From(malformedSettings);
+        TelemetrySnapshot snapshot = TelemetrySnapshot.Empty with
+        {
+            Fields = new Dictionary<string, object?> { ["actor.vitals.heart_rate"] = 90f }
+        };
+        string expected = SCDialActionBase.BuildTelemetryCaption(
+            TelemetryDisplaySettings.From(JObject.Parse("""
+                {"selection":"field:actor.vitals.heart_rate","showLabel":false}
+                """)), snapshot);
+
+        SCDialActionBase.BuildTelemetryCaption(displaySettings, snapshot).Should().Be(expected);
+        SCDialActionBase.BuildTelemetryCaption(displaySettings, TelemetrySnapshot.Empty).Should().Be("--");
+    }
+
     private static KeybindingAction CreateAction(
         string? keyboardBinding = null,
         string? mouseBinding = null) =>

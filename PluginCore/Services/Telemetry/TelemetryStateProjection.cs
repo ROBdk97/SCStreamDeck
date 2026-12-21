@@ -1,5 +1,5 @@
-using ROBdk97.ScLocalTelemetry.Models;
 using ROBdk97.ScLocalTelemetry.Fields;
+using ROBdk97.ScLocalTelemetry.Models;
 using ROBdk97.ScLocalTelemetry.Streaming;
 using SessionSnapshot = ROBdk97.ScLocalTelemetry.Streaming.TelemetrySnapshot;
 
@@ -14,9 +14,11 @@ internal sealed class TelemetryStateProjection
     private ulong? _sequence;
     private Content? _content;
     private readonly Dictionary<string, object?> _fieldSections = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, DateTimeOffset> _fieldTimes = new(StringComparer.Ordinal);
     private IReadOnlyDictionary<string, object?>? _fields;
 
     public bool IsFrozen { get; private set; }
+    public TelemetryFieldCatalog Catalog { get; set; } = TelemetryFieldCatalog.Bundled;
 
     public TelemetrySnapshot Update(SessionSnapshot source, DateTimeOffset now,
         IReadOnlyDictionary<string, object?>? dynamicFrame = null)
@@ -25,7 +27,7 @@ internal sealed class TelemetryStateProjection
             or TelemetryStreamEventKind.Faulted or TelemetryStreamEventKind.Unauthenticated)
         {
             Reset();
-            return TelemetrySnapshot.Empty;
+            return TelemetrySnapshot.Empty with { Catalog = Catalog };
         }
 
         bool actorReset = source.Events.Contains(GameEventType.ActorDead) ||
@@ -48,7 +50,8 @@ internal sealed class TelemetryStateProjection
             Header = source.Header,
             Game = source.Game,
             Life = source.Life,
-            Fields = UpdateFields(source, dynamicFrame)
+            Fields = UpdateFields(source, dynamicFrame, now),
+            Catalog = Catalog
         };
     }
 
@@ -60,20 +63,23 @@ internal sealed class TelemetryStateProjection
         _sequence = null;
         _content = null;
         _fieldSections.Clear();
+        _fieldTimes.Clear();
         _fields = null;
         IsFrozen = false;
     }
 
     private IReadOnlyDictionary<string, object?>? UpdateFields(
-        SessionSnapshot source, IReadOnlyDictionary<string, object?>? dynamicFrame)
+        SessionSnapshot source, IReadOnlyDictionary<string, object?>? dynamicFrame, DateTimeOffset now)
     {
         bool changed = dynamicFrame != null;
         if (dynamicFrame != null)
         {
             foreach ((string key, object? value) in dynamicFrame)
             {
-                if (key is "header" or "vehicle" or "weapons" or "actor" or "force_feedback" or "turret" or "game")
-                    _fieldSections[key] = value;
+                if (key is "events" or "$unknown") continue;
+                _fieldSections[key] = value;
+                if (key is not ("header" or "vehicle" or "weapons" or "actor" or "force_feedback" or "turret" or "game"))
+                    _fieldTimes[key] = now;
             }
         }
         if (source.Header == null) changed |= _fieldSections.Remove("header");
@@ -83,8 +89,14 @@ internal sealed class TelemetryStateProjection
         if (source.ForceFeedback == null) changed |= _fieldSections.Remove("force_feedback");
         if (source.Turret == null) changed |= _fieldSections.Remove("turret");
         if (source.Game == null) changed |= _fieldSections.Remove("game");
+        foreach (string key in _fieldTimes.Where(pair => now - pair.Value >= TimeSpan.FromSeconds(3))
+                     .Select(pair => pair.Key).ToArray())
+        {
+            _fieldTimes.Remove(key);
+            changed |= _fieldSections.Remove(key);
+        }
         if (changed)
-            _fields = _fieldSections.Count == 0 ? null : TelemetryFieldCatalog.Bundled.ReadValues(_fieldSections);
+            _fields = _fieldSections.Count == 0 ? null : Catalog.ReadValues(_fieldSections);
         return _fields;
     }
 

@@ -35,6 +35,16 @@
     }
   ];
 
+  for (const [name, label] of [['touchLeft', 'Touch left'], ['touchMiddle', 'Touch middle'], ['touchRight', 'Touch right']]) {
+    if (!document.getElementById(`${name}Dropdown`)) continue;
+    slotConfigs.push({
+      rootId: `${name}Dropdown`, settingsKey: `${name}Function`,
+      slotLabelKey: `PropertyInspector.DialAction.${name[0].toUpperCase()}${name.slice(1)}`,
+      slotLabelFallback: label, placeholderKey: 'PropertyInspector.FunctionAction.SearchPlaceholder',
+      placeholderFallback: 'Search functions...', idPrefix: name
+    });
+  }
+
   let allOptions = [];
 
   const slotStates = slotConfigs.map((config) => {
@@ -42,6 +52,8 @@
       rootId: config.rootId,
       placeholder: { key: config.placeholderKey, fallback: config.placeholderFallback },
       searchEnabled: true,
+      displaySelectedInInput: true,
+      searchGroups: true,
       minLoadingMs: 0,
       successFlashMs: 100,
       emptyText: {
@@ -88,6 +100,25 @@
   });
 
   const showTouchTextToggle = document.getElementById('showTouchTextToggle');
+  const touchFunctionsToggle = document.getElementById('touchFunctionsEnabled');
+  let touchFunctionsRevision = 0;
+  const [getTouchFunctions, setTouchFunctions] = touchFunctionsToggle
+    ? globalThis.SDPIComponents.useSettings('touchFunctionsEnabled', value => {
+      touchFunctionsRevision++;
+      touchFunctionsToggle.checked = value === true;
+    }) : [() => Promise.resolve(false), () => {}];
+  touchFunctionsToggle?.addEventListener('change', () => {
+    touchFunctionsRevision++;
+    setTouchFunctions(touchFunctionsToggle.checked);
+  });
+  for (const name of ['touchLeft', 'touchMiddle', 'touchRight']) {
+    document.getElementById(`${name}Clear`)?.addEventListener('click', () => {
+      const slot = slotStates.find(item => item.settingsKey === `${name}Function`);
+      if (!slot) return;
+      syncSelection(slot.settingsKey, '');
+      slot.setValue(null);
+    });
+  }
   let showTouchTextRevision = 0;
   function toBoolean(value, defaultValue = true) {
     if (typeof value === 'boolean') {
@@ -159,6 +190,7 @@
     slot.dropdown?.setSelectedValue?.(slot.currentValue, { rerender: false });
 
     const opt = allOptions.find((entry) => entry.value === slot.currentValue || entry.legacyValue === slot.currentValue);
+    updateSummary(slot, opt);
     if (!opt) {
       updateFunctionDetails(slot, null);
       return;
@@ -180,10 +212,17 @@
     slot.currentValue = opt.value;
     slot.dropdown?.setSelectedValue?.(opt.value, { rerender: true });
     updateFunctionDetails(slot, opt);
+    updateSummary(slot, opt);
 
     if (persist) {
       slot.setValue(opt.value);
     }
+  }
+
+  function updateSummary(slot, opt) {
+    const target = document.getElementById(`summary-${slot.idPrefix}`);
+    if (target) target.textContent = opt?.details?.label || opt?.text || slot.currentValue ||
+      SCPI?.i18n?.t?.('PropertyInspector.Common.Overview.NotSelected', 'Not selected') || 'Not selected';
   }
 
   function updateFunctionDetails(slot, opt) {
@@ -228,6 +267,7 @@
     }
 
     if (loaded === false) {
+      allOptions = [];
       slotStates.forEach((slot) => {
         document.getElementById(slot.rootId)?.classList.add('pi-dropdown--error');
         slot.dropdown?.setLoading?.(true, {
@@ -236,6 +276,7 @@
         });
         slot.dropdown?.setItems?.([]);
         updateFunctionDetails(slot, null);
+        updateSummary(slot, null);
       });
     }
   });
@@ -244,12 +285,18 @@
     slotStates.forEach((slot) => {
       const opt = allOptions.find((entry) => entry.value === slot.currentValue || entry.legacyValue === slot.currentValue) || null;
       updateFunctionDetails(slot, opt);
+      updateSummary(slot, opt);
     });
   });
 
   SCPI?.util?.onDocumentReady?.(async () => {
     const initialTouchTextRevision = showTouchTextRevision;
+    const initialTouchFunctionsRevision = touchFunctionsRevision;
     await Promise.all([
+      getTouchFunctions().then(value => {
+        if (touchFunctionsToggle && touchFunctionsRevision === initialTouchFunctionsRevision)
+          touchFunctionsToggle.checked = value === true;
+      }),
       getShowTouchText().then(value => {
         if (showTouchTextToggle && showTouchTextRevision === initialTouchTextRevision) {
           showTouchTextToggle.checked = toBoolean(value, true);

@@ -14,6 +14,8 @@
     rootId: 'functionDropdown',
     placeholder: {key: 'PropertyInspector.FunctionAction.SearchPlaceholder', fallback: 'Search functions...'},
     searchEnabled: true,
+    displaySelectedInInput: true,
+    searchGroups: true,
     minLoadingMs: 0,
     successFlashMs: 100,
     emptyText: {
@@ -64,6 +66,7 @@
 
   let telemetrySelection = '';
   let telemetrySelectionRevision = 0;
+  let telemetryItems = [];
   const telemetryDropdown = SCPI?.ui?.dropdown?.initDropdown?.({
     rootId: 'telemetryToggleDropdown',
     placeholder: {
@@ -83,6 +86,7 @@
       telemetrySelection = String(item?.value || '');
       telemetryDropdown?.setSelectedValue?.(telemetrySelection, {rerender: true});
       setTelemetrySelection(telemetrySelection);
+      updateToggleSummary();
     }
   });
   const [getTelemetrySelection, setTelemetrySelection] = globalThis.SDPIComponents.useSettings(
@@ -91,15 +95,141 @@
       telemetrySelectionRevision++;
       telemetrySelection = String(value || '');
       telemetryDropdown?.setSelectedValue?.(telemetrySelection, {rerender: true});
+      updateToggleSummary();
     }
   );
   telemetryDropdown?.setLoading?.(true);
 
+  function bindToggleCheckbox(id, key, defaultValue, changed) {
+    const element = document.getElementById(id);
+    if (!element) return () => Promise.resolve();
+    let revision = 0;
+    const apply = value => {
+      element.checked = typeof value === 'boolean' ? value : defaultValue;
+      changed?.(element.checked);
+    };
+    const [get, set] = globalThis.SDPIComponents.useSettings(key, value => {
+      revision++;
+      apply(value);
+    });
+    element.addEventListener('change', () => {
+      revision++;
+      changed?.(element.checked);
+      set(element.checked);
+    });
+    return async () => {
+      const current = revision;
+      const value = await get();
+      if (current === revision) apply(value);
+    };
+  }
+  const loadToggleControls = [
+    bindToggleCheckbox('directTelemetryToggle', 'directTelemetryToggle', false, enabled => {
+      const appearance = document.getElementById('toggleTelemetryAppearance');
+      if (appearance) appearance.hidden = !enabled;
+      updateToggleSummary();
+    }),
+    bindToggleCheckbox('toggleShowLabel', 'showLabel', true),
+    bindToggleCheckbox('toggleShowValue', 'showValue', true),
+    bindToggleCheckbox('toggleInstrumentStyle', 'instrumentStyle', false)
+  ];
+
+  const instrumentDesign = document.getElementById('instrumentDesign');
+  let instrumentDesignRevision = 0;
+  const designs = new Set(['automatic', 'panel', 'digital', 'bar', 'gauge']);
+  const [getInstrumentDesign, setInstrumentDesign] = instrumentDesign
+    ? globalThis.SDPIComponents.useSettings('instrumentDesign', value => {
+      instrumentDesignRevision++;
+      instrumentDesign.value = designs.has(value) ? value : 'automatic';
+    }) : [() => Promise.resolve(undefined), () => {}];
+  instrumentDesign?.addEventListener('change', () => {
+    instrumentDesignRevision++;
+    setInstrumentDesign(designs.has(instrumentDesign.value) ? instrumentDesign.value : 'automatic');
+  });
+
   const executionMode = document.getElementById('executionMode');
   let preferTelemetry = false;
   let telemetryActions = new Set();
+  let directSelection = '';
+  let directRevision = 0;
+  let directActions = null;
+  let directItems = [];
+  let directInputEdited = false;
+  const directRoot = document.getElementById('directTelemetryDropdown');
+  const directDropdown = directRoot && SCPI?.ui?.dropdown?.initDropdown?.({
+    rootId: 'directTelemetryDropdown',
+    placeholder: {key: 'PropertyInspector.Telemetry.DirectActionNone', fallback: 'None (use configured function)'},
+    searchEnabled: true,
+    displaySelectedInInput: true,
+    searchGroups: true,
+    minLoadingMs: 0,
+    maxResults: 50,
+    getText: item => String(item?.text ?? ''),
+    getValue: item => String(item?.value ?? ''),
+    getGroup: item => String(item?.group ?? ''),
+    onSelect: item => {
+      directInputEdited = false;
+      directRevision++;
+      directSelection = String(item?.value || '');
+      directDropdown?.setSelectedValue?.(directSelection, {rerender: true});
+      setDirectSelection(directSelection);
+      updateExecutionMode();
+    }
+  });
+  const [getDirectSelection, setDirectSelection] = directRoot ? globalThis.SDPIComponents.useSettings(
+    'directTelemetryAction', value => {
+      directRevision++;
+      directSelection = String(value || '');
+      directDropdown?.setSelectedValue?.(directSelection, {rerender: true});
+      updateExecutionMode();
+    }
+  ) : [() => Promise.resolve(undefined), () => {}];
+  directDropdown?.setLoading?.(true);
+  const directInput = directRoot?.querySelector?.('.pi-dropdown__search');
+  directInput?.addEventListener('input', () => { directInputEdited = true; });
+  directInput?.addEventListener('blur', () => { directInputEdited = false; });
+  function refreshDirectActions({preserveInput = false} = {}) {
+    if (!directActions) return;
+    const selectedText = directItems.find(item => item.value === directSelection)?.text || '';
+    const editing = preserveInput && directInput && (directInputEdited || directInput.value !== selectedText);
+    const noneText = SCPI?.i18n?.t?.('PropertyInspector.Telemetry.DirectActionNone', 'None (use configured function)')
+      || 'None (use configured function)';
+    const unavailable = SCPI?.i18n?.t?.('PropertyInspector.ControlPanel.Telemetry.ActionsUnavailable', 'Unavailable')
+      || 'Unavailable';
+    directItems = [
+      {value: '', text: noneText},
+      ...directActions.map(item => item.available === false
+        ? {...item, text: `${item.text} (${unavailable})`} : item)
+    ];
+    directDropdown?.setItems?.(directItems);
+    if (!editing) {
+      directInputEdited = false;
+      directDropdown?.setSelectedValue?.(directSelection, {rerender: true});
+    }
+    updateExecutionMode();
+  }
+  const directLabel = document.getElementById('directTelemetryShowLabel');
+  let directLabelRevision = 0;
+  const [getDirectLabel, setDirectLabel] = directLabel ? globalThis.SDPIComponents.useSettings(
+    'directTelemetryShowLabel', value => {
+      directLabelRevision++;
+      if (directLabel) directLabel.checked = value !== false;
+    }
+  ) : [() => Promise.resolve(undefined), () => {}];
+  directLabel?.addEventListener('change', () => {
+    directLabelRevision++;
+    setDirectLabel(directLabel.checked);
+  });
+
   function updateExecutionMode() {
     if (!executionMode) return;
+    if (directSelection) {
+      const mode = SCPI?.i18n?.t?.('PropertyInspector.Telemetry.DirectExecution',
+        'Direct telemetry (no fallback)') || 'Direct telemetry (no fallback)';
+      const name = directItems.find(item => item.value === directSelection)?.text || directSelection;
+      executionMode.textContent = `${mode}: ${name}`;
+      return;
+    }
     const selected = getSelectedOption();
     let text = '--';
     if (selected) {
@@ -115,6 +245,21 @@
       text = SCPI?.i18n?.t?.(`PropertyInspector.Telemetry.${key}`, fallback) || fallback;
     }
     executionMode.textContent = text;
+  }
+
+  function updateToggleSummary() {
+    const state = document.getElementById('summaryToggleState');
+    const mode = document.getElementById('summaryToggleMode');
+    const direct = document.getElementById('directTelemetryToggle')?.checked;
+    if (state) state.textContent = telemetryItems.find(item => item.value === telemetrySelection)?.text ||
+      (telemetrySelection || (direct
+        ? SCPI?.i18n?.t?.('PropertyInspector.Common.Overview.NotSelected', 'Not selected') || 'Not selected'
+        : SCPI?.i18n?.t?.('PropertyInspector.Common.Overview.LocalState', 'Local state') || 'Local state'));
+    if (mode) {
+      mode.textContent = direct
+        ? (SCPI?.i18n?.t?.('PropertyInspector.Telemetry.DirectExecution', 'Direct telemetry (no fallback)') || 'Direct telemetry (no fallback)')
+        : (SCPI?.i18n?.t?.('PropertyInspector.Telemetry.ExecutionKeybinding', 'Keybinding') || 'Keybinding');
+    }
   }
   updateExecutionMode();
 
@@ -291,6 +436,9 @@
    * @param {Object|null} opt - The option object (contains details), null for empty state
    */
   function updateFunctionDetails(opt) {
+    const summary = document.getElementById('summaryFunction');
+    if (summary) summary.textContent = opt?.details?.label || opt?.text || currentFunctionValue ||
+      SCPI?.i18n?.t?.('PropertyInspector.Common.Overview.NotSelected', 'Not selected') || 'Not selected';
     const detailsEl = document.querySelector('.pi-details');
     if (!detailsEl) {
       return;
@@ -330,7 +478,13 @@
       telemetryActions = new Set(payload.telemetryActions);
       updateExecutionMode();
     }
+    if (Array.isArray(payload?.directTelemetryActions)) {
+      directActions = payload.directTelemetryActions;
+      refreshDirectActions();
+      directDropdown?.setLoading?.(false);
+    }
     if (Array.isArray(payload?.telemetryToggles)) {
+      telemetryItems = payload.telemetryToggles;
       const noneText = SCPI?.i18n?.t?.(
         'PropertyInspector.ToggleAction.TelemetryNone',
         'None (use local state)'
@@ -341,6 +495,7 @@
       ]);
       telemetryDropdown?.setLoading?.(false);
       telemetryDropdown?.setSelectedValue?.(telemetrySelection, {rerender: true});
+      updateToggleSummary();
     }
 
     const loaded = payload?.functionsLoaded;
@@ -365,8 +520,10 @@
   });
 
   SCPI?.i18n?.onChange?.(() => {
+    refreshDirectActions({preserveInput: true});
     updateFunctionDetails(getSelectedOption());
     updateExecutionMode();
+    updateToggleSummary();
   });
 
   // #endregion
@@ -376,6 +533,9 @@
   SCPI?.util?.onDocumentReady?.(async () => {
     const initialFunctionRevision = functionRevision;
     const initialTelemetryRevision = telemetrySelectionRevision;
+    const initialDirectRevision = directRevision;
+    const initialDirectLabelRevision = directLabelRevision;
+    const initialInstrumentDesignRevision = instrumentDesignRevision;
     await Promise.all([
       getFunctionSetting().then(value => {
         if (functionRevision !== initialFunctionRevision) return;
@@ -386,7 +546,23 @@
         if (telemetrySelectionRevision !== initialTelemetryRevision) return;
         telemetrySelection = String(value || '');
         telemetryDropdown?.setSelectedValue?.(telemetrySelection, {rerender: false});
-      })
+        updateToggleSummary();
+      }),
+      getDirectSelection().then(value => {
+        if (directRevision !== initialDirectRevision) return;
+        directSelection = String(value || '');
+        directDropdown?.setSelectedValue?.(directSelection, {rerender: false});
+        updateExecutionMode();
+      }),
+      getDirectLabel().then(value => {
+        if (directLabelRevision !== initialDirectLabelRevision) return;
+        if (directLabel) directLabel.checked = value !== false;
+      }),
+      getInstrumentDesign().then(value => {
+        if (instrumentDesign && instrumentDesignRevision === initialInstrumentDesignRevision)
+          instrumentDesign.value = designs.has(value) ? value : 'automatic';
+      }),
+      ...loadToggleControls.map(load => load())
     ]);
     SCPI?.bus?.sendOnce?.('pi.connected', 'propertyInspectorConnected');
   });

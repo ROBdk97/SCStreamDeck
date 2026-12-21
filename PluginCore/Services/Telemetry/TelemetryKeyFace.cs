@@ -1,28 +1,57 @@
 using System.Globalization;
 using System.Text;
 using ROBdk97.ScLocalTelemetry.Fields;
+using SCStreamDeck.Services.UI;
 
 namespace SCStreamDeck.Services.Telemetry;
+
+internal enum InstrumentDesign
+{
+    Automatic,
+    Panel,
+    Digital,
+    Bar,
+    Gauge
+}
+
+internal static class InstrumentDesignParser
+{
+    public static InstrumentDesign Read(string? value) => value switch
+    {
+        "panel" => InstrumentDesign.Panel,
+        "digital" => InstrumentDesign.Digital,
+        "bar" => InstrumentDesign.Bar,
+        "gauge" => InstrumentDesign.Gauge,
+        _ => InstrumentDesign.Automatic
+    };
+}
 
 internal readonly record struct TelemetryKeyFace(bool Toggle, bool? State, bool Available, int? Percent,
     TelemetrySeverity Severity = TelemetrySeverity.Normal)
 {
+    public InstrumentPalette Palette { get; init; } = InstrumentPalette.Default;
+    public InstrumentDesign Design { get; init; }
     public static TelemetryKeyFace Create(bool toggle, bool? state, string value, double? fraction,
-        TelemetrySeverity severity = TelemetrySeverity.Normal)
+        TelemetrySeverity severity = TelemetrySeverity.Normal, InstrumentPalette? palette = null)
     {
         int? percent = fraction is { } number && double.IsFinite(number)
             ? (int)Math.Round(Math.Clamp(number, 0, 1) * 100)
             : null;
         return new(toggle, state, toggle ? state.HasValue :
-            !string.IsNullOrWhiteSpace(value) && value != "--" && severity != TelemetrySeverity.Unavailable, percent, severity);
+            !string.IsNullOrWhiteSpace(value) && value != "--" && severity != TelemetrySeverity.Unavailable, percent, severity)
+        { Palette = palette ?? InstrumentPalette.Default };
     }
 
-    public string Accent => !Available ? "#d7a65a" : Toggle ? State == true ? "#65e6be" : "#7f99ac" : Severity switch
+    public static TelemetryKeyFace Local(bool? state, InstrumentPalette palette, InstrumentDesign design,
+        TelemetrySeverity severity = TelemetrySeverity.Normal) =>
+        new(state.HasValue, state, true, null, severity) { Palette = palette, Design = design };
+
+    public string Accent => !Available ? "#d7a65a" : Toggle ? Palette.Accent : Severity switch
     {
-        TelemetrySeverity.Warning => "#f3ce67",
-        TelemetrySeverity.Danger => "#ff925c",
-        TelemetrySeverity.Critical => "#ff5d70",
-        _ => "#58c9ed"
+        TelemetrySeverity.Warning => Palette.Warning,
+        TelemetrySeverity.Danger => Palette.Danger,
+        TelemetrySeverity.Critical => Palette.Critical,
+        _ => Palette.Accent
     };
 
     public string ToSvg()
@@ -33,11 +62,30 @@ internal readonly record struct TelemetryKeyFace(bool Toggle, bool? State, bool 
         {
             footer = $"""<path d="M25 135H119" stroke="{accent}" stroke-width="2" stroke-dasharray="4 5" opacity=".55"/>""";
         }
+        else if (Design == InstrumentDesign.Panel)
+        {
+            footer = Toggle
+                ? $"""<circle cx="72" cy="134" r="3" fill="{accent}" opacity="{(State == true ? "1" : ".25")}"/>"""
+                : "";
+        }
+        else if (Design == InstrumentDesign.Digital)
+        {
+            string opacity = Toggle && State == false ? ".25" : ".8";
+            footer = $"""<path d="M20 134H47M54 134H90M97 134H124" stroke="{accent}" stroke-width="2" opacity="{opacity}"/>""";
+        }
         else if (Toggle)
         {
             footer = $"""
                 <rect x="44" y="130" width="56" height="10" rx="5" fill="#101b25" stroke="#304758"/>
                 <rect x="{(State == true ? 76 : 48)}" y="133" width="20" height="4" rx="2" fill="{accent}"/>
+                """;
+        }
+        else if (Percent is { } gaugePercent && Design == InstrumentDesign.Gauge)
+        {
+            string dash = (126 * gaugePercent / 100d).ToString("0.##", CultureInfo.InvariantCulture);
+            footer = $"""
+                <path d="M23 119 Q72 147 121 119" fill="none" stroke="#253541" stroke-width="4" pathLength="126"/>
+                <path d="M23 119 Q72 147 121 119" fill="none" stroke="{accent}" stroke-width="4" pathLength="126" stroke-dasharray="{dash} 126"/>
                 """;
         }
         else if (Percent is { } percent)

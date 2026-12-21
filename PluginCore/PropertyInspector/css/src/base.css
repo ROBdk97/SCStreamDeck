@@ -176,6 +176,7 @@ body {
 
 .pi-container {
   width: 100%;
+  min-width: 0;
   max-width: 600px;
   position: relative;
   z-index: 1;
@@ -246,6 +247,41 @@ body {
 .pi-section {
   padding: var(--space-lg);
   margin-top: var(--space-lg);
+}
+
+.pi-panel > .pi-section:first-child {
+  margin-top: 0;
+}
+
+details.pi-section[open] > summary {
+  margin-bottom: var(--space-md);
+}
+
+details.pi-section[open] > summary + .pi-section {
+  margin-top: 0;
+}
+
+.pi-section > :is(.pi-content-box, .pi-button-row, .checkable-container, .pi-picker-row, .pi-picker-grid, .pi-section) + .pi-content-box,
+.pi-section > .pi-content-box + :is(.pi-dropdown, .pi-button-row),
+.pi-section > .checkable-container + .pi-picker-row,
+.pi-section > .pi-section + .pi-dropdown,
+.pi-panel > .pi-content-box + .pi-dropdown,
+#telemetryCaptionOptions > .pi-section + .pi-content-box,
+#telemetryCaptionOptions + .pi-dropdown,
+#dialInstrumentOptions > .pi-picker-row + .pi-content-box,
+#telemetryDialOptions > .pi-content-box + .pi-button-row {
+  margin-top: var(--space-md);
+}
+
+.pi-section > .pi-picker-label + .pi-dropdown {
+  margin-top: var(--space-xs);
+}
+
+#agentReferenceMessage:empty,
+#migrationMessage:empty,
+#profileActionsMessage:empty,
+#telemetryPages:empty {
+  display: none;
 }
 
 /* === PAGE TITLE === */
@@ -657,7 +693,8 @@ body {
 
 /* === DROPDOWN MENU === */
 .pi-dropdown__menu {
-  position: static;
+  position: relative;
+  z-index: 1;
   margin-top: var(--space-xs);
   max-height: 300px;
   overflow-y: auto;
@@ -668,6 +705,10 @@ body {
   border: 1px solid var(--color-border);
   border-radius: 0 0 var(--radius-md) var(--radius-md);
   box-shadow: 0 4px 12px var(--color-dark-opacity-60), 0 0 8px var(--color-primary-glow);
+}
+
+#themeDropdown .pi-dropdown__menu {
+  max-height: none;
 }
 
 .pi-dropdown__menu::-webkit-scrollbar {
@@ -706,6 +747,7 @@ body {
   background: repeating-linear-gradient(var(--color-bg-darker), var(--color-primary-glow) 2px);
   border-bottom: 1px solid var(--color-border);
   color: var(--color-primary);
+  overflow-wrap: anywhere;
 }
 
 .pi-dropdown__option {
@@ -719,7 +761,7 @@ body {
   border-left: var(--space-sm) solid transparent;
 }
 
-.pi-dropdown__option:hover {
+.pi-dropdown__option:hover, .pi-dropdown__option--active {
   background: var(--color-primary-glow);
   border-left-color: var(--color-primary);
   box-shadow: -5px 0 10px var(--color-primary-glow);
@@ -732,6 +774,19 @@ body {
 
 .pi-dropdown__option-label {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pi-dropdown__selection-preview {
+  margin-top: var(--space-xs);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.pi-dropdown--open .pi-dropdown__selection-preview {
+  display: none;
 }
 
 .pi-dropdown__option-badge {
@@ -744,6 +799,7 @@ body {
   font-size: 12px;
   font-weight: 800;
   margin-left: var(--space-sm);
+  flex: none;
   user-select: none;
 }
 
@@ -786,9 +842,10 @@ body {
 /* === DETAILS BINDING === */
 .pi-details__binding {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: minmax(0, min(120px, 50%)) minmax(0, 1fr);
   align-items: center;
   font-size: var(--font-size-md);
+  max-height: none;
   margin: var(--space-xs);
   padding: var(--space-xs);
   gap: var(--space-md);
@@ -801,7 +858,8 @@ body {
 .pi-details__binding-label {
   font-weight: bold;
   text-align: left;
-  width: 120px;
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 0 0 0 8px;
   color: var(--color-text-secondary);
   border-right: 4px solid var(--color-border);
@@ -812,6 +870,23 @@ body {
   font-weight: bold;
   text-align: left;
   color: var(--color-text-primary);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 300px) {
+  .pi-details__binding {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xs);
+  }
+
+  .pi-details__binding-label {
+    border-right: 0;
+  }
+
+  .pi-details__binding-value {
+    padding-left: var(--space-md);
+  }
 }
 
 /* === CONTENT BOX (bordered/padded text area) === */
@@ -839,6 +914,27 @@ body {
   display: flex;
   gap: var(--space-sm);
   align-items: flex-start;
+}
+
+.pi-overview {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.pi-overview .pi-section__header {
+  margin-bottom: 0;
+}
+
+.pi-overview .pi-status-label {
+  flex: 0 1 42%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pi-overview .pi-status-value {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .pi-status-label {
@@ -950,7 +1046,8 @@ body {
 
 .pi-field-row input,
 #fieldSettings .pi-picker-row input,
-#fieldSettings .pi-picker-row select {
+#fieldSettings .pi-picker-row select,
+#instrumentDesign {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
@@ -962,11 +1059,13 @@ body {
   color: var(--color-text-primary);
 }
 
-#fieldSettings .pi-picker-row select {
+#fieldSettings .pi-picker-row select,
+#instrumentDesign {
   color-scheme: dark;
 }
 
-#fieldSettings .pi-picker-row select option {
+#fieldSettings .pi-picker-row select option,
+#instrumentDesign option {
   background-color: var(--color-bg-elevated);
   color: var(--color-text-primary);
 }
@@ -992,6 +1091,127 @@ body {
   overflow-wrap: anywhere;
 }
 
+#telemetryRules > .pi-section,
+#telemetryRules .pi-section > .pi-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-sm);
+}
+
+#telemetryRules > .pi-section > :not(button),
+#telemetryRules .pi-section > .pi-section > select[data-rule-field],
+#telemetryRules .pi-section > .pi-section > .pi-rule-picker {
+  grid-column: 1 / -1;
+}
+
+#telemetryRules .pi-section > details.pi-rule-sequence {
+  display: block;
+  min-width: 0;
+}
+
+#telemetryRules .pi-rule-sequence > .pi-section > select,
+#telemetryRules .pi-rule-sequence > .pi-section > label {
+  grid-column: 1 / -1;
+}
+
+#telemetryRules input,
+#telemetryRules select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 34px;
+  padding: 7px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-elevated);
+  color: var(--color-text-primary);
+}
+
+#telemetryRules select {
+  color-scheme: dark;
+}
+
+.pi-panel select,
+#fieldSettings .pi-picker-row select,
+#instrumentDesign,
+#telemetryRules select {
+  min-height: var(--dropdown-height);
+  font-size: var(--font-size-md);
+  background-color: var(--color-bg-elevated);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color-scheme: dark;
+}
+
+.pi-panel select:focus-visible {
+  outline: 1px solid var(--color-primary-light);
+  outline-offset: 1px;
+}
+
+#telemetryRules .pi-rule-picker {
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+#telemetryRules .pi-dropdown__input-wrapper input {
+  min-height: 0;
+  padding: 0 var(--space-md);
+  border: 0;
+  background: transparent;
+}
+
+#telemetryRules .pi-rule-blink {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+#telemetryRules input.pi-rule-blink__input {
+  appearance: none;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-darker);
+  cursor: pointer;
+}
+
+#telemetryRules input.pi-rule-blink__input:checked {
+  background: var(--color-primary);
+}
+
+#telemetryRules input.pi-rule-blink__input:checked::after {
+  content: '';
+  display: block;
+  width: 9px;
+  height: 5px;
+  margin: 4px 0 0 3px;
+  border-left: 2px solid var(--color-bg-darker);
+  border-bottom: 2px solid var(--color-bg-darker);
+  transform: rotate(-45deg);
+}
+
+#telemetryRules input.pi-rule-blink__input:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: 2px;
+}
+
+#telemetryRules button {
+  min-width: 0;
+  white-space: normal;
+}
+
+#addTelemetryRule {
+  margin-top: var(--space-md);
+}
+
 .pi-dial-inputs {
   display: grid;
   gap: 12px;
@@ -1000,6 +1220,10 @@ body {
 .pi-dial-input {
   display: grid;
   gap: 6px;
+}
+
+.pi-dial-input .pi-dropdown {
+  margin-bottom: 0;
 }
 
 .pi-dial-input__hint {

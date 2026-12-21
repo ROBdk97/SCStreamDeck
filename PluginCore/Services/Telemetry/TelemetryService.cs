@@ -5,6 +5,7 @@ using ROBdk97.ScLocalTelemetry;
 using ROBdk97.ScLocalTelemetry.Actions;
 using ROBdk97.ScLocalTelemetry.Client;
 using ROBdk97.ScLocalTelemetry.Dynamic;
+using ROBdk97.ScLocalTelemetry.Fields;
 using ROBdk97.ScLocalTelemetry.Models;
 using ROBdk97.ScLocalTelemetry.Streaming;
 using SCStreamDeck.Logging;
@@ -26,6 +27,7 @@ internal sealed record TelemetrySnapshot(
     public GameTelemetry? Game { get; init; }
     public TelemetryLifeEvents? Life { get; init; }
     public IReadOnlyDictionary<string, object?>? Fields { get; init; }
+    public TelemetryFieldCatalog Catalog { get; init; } = TelemetryFieldCatalog.Bundled;
 
     public TelemetrySnapshot Apply(TelemetryStreamEvent item) => item.Kind switch
     {
@@ -60,6 +62,7 @@ internal sealed class TelemetryService : IDisposable
     private readonly ITelemetryPassphraseStore _passphraseStore;
     private readonly Func<SCChannel, Task<string?>> _readProfilePassphrase;
     private readonly Func<string?, ITelemetrySessionSource> _createSession;
+    private readonly Func<SCChannel, CancellationToken, Task<DynamicTelemetrySchema>> _loadSchema;
     private readonly InitializationService? _initializationService;
     private readonly TimeProvider _time;
     private readonly TelemetryStateProjection _projection = new();
@@ -70,6 +73,7 @@ internal sealed class TelemetryService : IDisposable
     private TaskCompletionSource _sessionChanged = NewSignal();
     private SessionSnapshot? _sourceSnapshot;
     private TelemetrySnapshot _snapshot = TelemetrySnapshot.Empty;
+    private TelemetryFieldCatalog _catalog = TelemetryFieldCatalog.Bundled;
     private TelemetryConnectionState _connectionState = TelemetryConnectionState.Connecting;
     private TelemetryStreamEventKind? _transportState;
     private Dictionary<string, GameAction>? _actions;
@@ -85,7 +89,9 @@ internal sealed class TelemetryService : IDisposable
     private readonly Task _health;
 
     public TelemetryService(InitializationService initializationService, StateService stateService) : this(
-        new TelemetryPassphraseStore(initializationService.CurrentChannel), initializationService.CurrentChannel)
+        new TelemetryPassphraseStore(initializationService.CurrentChannel), initializationService.CurrentChannel,
+        passphrase => new TelemetrySessionSource(CreateSession(passphrase)),
+        loadSchema: new TelemetrySchemaSource(stateService).LoadAsync)
     {
         _readProfilePassphrase = new TelemetryProfileCredentialSource(stateService).ReadAsync;
         _initializationService = initializationService;
@@ -107,11 +113,13 @@ internal sealed class TelemetryService : IDisposable
         SCChannel initialChannel,
         Func<string?, ITelemetrySessionSource> createSession,
         TimeProvider? timeProvider = null,
-        Func<SCChannel, Task<string?>>? readProfilePassphrase = null)
+        Func<SCChannel, Task<string?>>? readProfilePassphrase = null,
+        Func<SCChannel, CancellationToken, Task<DynamicTelemetrySchema>>? loadSchema = null)
     {
         _passphraseStore = passphraseStore;
         _readProfilePassphrase = readProfilePassphrase ?? (_ => Task.FromResult<string?>(null));
         _createSession = createSession;
+        _loadSchema = loadSchema ?? ((_, _) => Task.FromResult(DynamicTelemetrySchema.Bundled));
         _time = timeProvider ?? TimeProvider.System;
         _dispatcher = new TelemetryActionDispatcher(_time);
         _channel = initialChannel;
@@ -124,6 +132,11 @@ internal sealed class TelemetryService : IDisposable
     }
 
     public event Action? StatusChanged;
+
+    public TelemetryOption[] StatOptions
+    {
+        get { lock (_sessionGate) return TelemetryCatalog.GetStats(_catalog); }
+    }
 
     public SCChannel Channel
     {
@@ -391,6 +404,8 @@ internal sealed class TelemetryService : IDisposable
             _passphrase = passphrase;
             _passphraseSource = source;
             _projection.Reset();
+            _catalog = TelemetryFieldCatalog.Bundled;
+            _projection.Catalog = _catalog;
             _sourceSnapshot = null;
             _transportState = null;
             _connectionState = TelemetryConnectionState.Connecting;
@@ -478,14 +493,29 @@ internal sealed class TelemetryService : IDisposable
             ITelemetrySessionSource session;
             CancellationToken sessionToken;
             Task changed;
+            SCChannel channel;
             lock (_sessionGate)
             {
                 session = _session;
                 sessionToken = _sessionStop.Token;
                 changed = _sessionChanged.Task;
+                channel = _channel;
             }
             try
             {
+                DynamicTelemetrySchema schema = await _loadSchema(channel, sessionToken).ConfigureAwait(false);
+                sessionToken.ThrowIfCancellationRequested();
+                TelemetryFieldCatalog catalog = schema.IsFallback || ReferenceEquals(schema, DynamicTelemetrySchema.Bundled)
+                    ? TelemetryFieldCatalog.Bundled : new(schema);
+                lock (_sessionGate)
+                {
+                    if (!ReferenceEquals(session, _session)) continue;
+                    session.SetSchema(schema);
+                    _catalog = catalog;
+                    _projection.Catalog = catalog;
+                    PublishLocked(TelemetrySnapshot.Empty with { Catalog = catalog });
+                }
+                StatusChanged?.Invoke();
                 TimeSpan delay;
                 lock (_sessionGate) delay = _nextConnectionAttempt - _time.GetUtcNow();
                 if (delay > TimeSpan.Zero) await Task.Delay(delay, _time, sessionToken).ConfigureAwait(false);
@@ -585,7 +615,8 @@ internal sealed class TelemetryService : IDisposable
             TelemetryStreamEventKind.Faulted => TelemetryConnectionState.Error,
             _ => TelemetryConnectionState.Disconnected
         };
-        PublishLocked(_connectionState == TelemetryConnectionState.Stale ? TelemetrySnapshot.Empty : projected);
+        PublishLocked(_connectionState == TelemetryConnectionState.Stale
+            ? TelemetrySnapshot.Empty with { Catalog = _catalog } : projected);
         return previous != _connectionState;
     }
 

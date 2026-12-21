@@ -73,12 +73,7 @@
   }
 
   function initDropdown(options = {}) {
-    const rootId = options.rootId;
-    if (!rootId) {
-      return null;
-    }
-
-    const rootEl = document.getElementById(rootId);
+    const rootEl = options.rootElement || (options.rootId && document.getElementById(options.rootId));
     if (!rootEl) {
       return null;
     }
@@ -93,6 +88,11 @@
     if (!inputEl || !toggleEl || !menuEl) {
       return null;
     }
+    if (options.ariaLabel) inputEl.setAttribute('aria-label', options.ariaLabel);
+    inputEl.setAttribute('role', 'combobox');
+    inputEl.setAttribute('aria-expanded', 'false');
+    inputEl.setAttribute('aria-autocomplete', options.searchEnabled === false ? 'none' : 'list');
+    menuEl.setAttribute('role', 'listbox');
 
     const searchEnabled = options.searchEnabled !== false;
     const maxResults = typeof options.maxResults === 'number' ? options.maxResults : 50;
@@ -115,12 +115,21 @@
     const displaySelectedInInput = options.displaySelectedInInput !== undefined
       ? !!options.displaySelectedInInput
       : !searchEnabled;
+    const selectionPreview = searchEnabled && displaySelectedInInput ? document.createElement('div') : null;
+    if (selectionPreview) {
+      selectionPreview.className = 'pi-dropdown__selection-preview';
+      selectionPreview.setAttribute('aria-hidden', 'true');
+      selectionPreview.hidden = true;
+      rootEl.appendChild(selectionPreview);
+    }
 
     const minLoadingMs = typeof options.minLoadingMs === 'number' ? options.minLoadingMs : 500;
     const successFlashMs = typeof options.successFlashMs === 'number' ? options.successFlashMs : 220;
 
     let items = [];
     let selectedValue = '';
+    let optionElements = [];
+    let activeIndex = -1;
     let isSelecting = false;
     let isBusy = false;
     let loadingStartedAt = 0;
@@ -186,8 +195,42 @@
       }
     }
 
+    function updateSelectionPreview() {
+      if (!selectionPreview) return;
+      const selectedItem = items.find(item => getValue(item) === selectedValue);
+      const label = selectedItem ? getText(selectedItem) : '';
+      selectionPreview.textContent = label;
+      selectionPreview.hidden = !label || inputEl.value !== label ||
+        !inputEl.clientWidth || inputEl.scrollWidth <= inputEl.clientWidth + 1;
+    }
+
+    function updateMenuWidth() {
+      if (!searchEnabled || !isOpen()) return;
+      const panel = rootEl.closest?.('.pi-panel');
+      if (!panel || typeof rootEl.getBoundingClientRect !== 'function') return;
+      const panelBounds = panel.getBoundingClientRect();
+      const dropdownBounds = rootEl.getBoundingClientRect();
+      const viewportWidth = document.documentElement?.clientWidth || panelBounds.right;
+      const left = Math.max(panelBounds.left + 8, 8);
+      const right = Math.min(panelBounds.right - 8, viewportWidth - 8);
+      if (right <= left || right - left <= dropdownBounds.width) {
+        menuEl.style.width = '';
+        menuEl.style.left = '';
+        return;
+      }
+      menuEl.style.width = `${right - left}px`;
+      menuEl.style.left = `${left - dropdownBounds.left}px`;
+    }
+
+    function handleResize() {
+      updateMenuWidth();
+      updateSelectionPreview();
+    }
+
     function render(list) {
       menuEl.textContent = '';
+      optionElements = [];
+      activeIndex = -1;
 
       if (!Array.isArray(list) || list.length === 0) {
         const emptyEl = document.createElement('div');
@@ -229,6 +272,8 @@
     function renderOption(item) {
       const optionEl = document.createElement('div');
       optionEl.className = 'pi-dropdown__option';
+      optionEl.setAttribute('role', 'option');
+      optionElements.push({item, element: optionEl});
 
       const isUnbound = !!item?.unbound;
 
@@ -251,7 +296,7 @@
       }
 
       optionEl.addEventListener('mousedown', () => {
-        isSelecting = true;
+        if (!disabled) isSelecting = true;
       });
 
       optionEl.addEventListener('click', () => {
@@ -279,6 +324,7 @@
         return;
       }
       rootEl.classList.add('pi-dropdown--open');
+      inputEl.setAttribute('aria-expanded', 'true');
       setArrowOpen(true);
 
       if (searchEnabled) {
@@ -288,11 +334,14 @@
       } else {
         render(items);
       }
+      updateMenuWidth();
     }
 
     function close() {
       rootEl.classList.remove('pi-dropdown--open');
+      inputEl.setAttribute('aria-expanded', 'false');
       setArrowOpen(false);
+      updateSelectionPreview();
     }
 
     function toggle() {
@@ -311,6 +360,7 @@
       if (isOpen()) {
         open();
       }
+      updateSelectionPreview();
     }
 
     function setSelectedValue(value, opts = {}) {
@@ -323,11 +373,13 @@
       if (opts.rerender && isOpen()) {
         open();
       }
+      updateSelectionPreview();
     }
 
     function restoreInput() {
       const selectedItem = displaySelectedInInput && items.find((item) => getValue(item) === selectedValue);
       inputEl.value = selectedItem ? getText(selectedItem) : '';
+      updateSelectionPreview();
     }
 
     function selectItem(item) {
@@ -397,6 +449,39 @@
       }
       e?.stopPropagation?.();
       toggle();
+    }
+
+    function handleKeyDown(event) {
+      if (isBusy) return;
+      if (event.key === 'Escape') {
+        if (isOpen()) { event.preventDefault(); close(); restoreInput(); }
+        return;
+      }
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        if (!isOpen()) open();
+        const enabled = optionElements.filter(entry => !isDisabled(entry.item));
+        if (!enabled.length) return;
+        const step = event.key === 'ArrowDown' ? 1 : -1;
+        activeIndex = activeIndex < 0 ? (step > 0 ? 0 : enabled.length - 1)
+          : (activeIndex + step + enabled.length) % enabled.length;
+        for (const entry of optionElements) entry.element.classList.remove('pi-dropdown__option--active');
+        enabled[activeIndex].element.classList.add('pi-dropdown__option--active');
+        enabled[activeIndex].element.scrollIntoView?.({block: 'nearest'});
+        return;
+      }
+      if (event.key === 'Enter' && !isOpen()) {
+        event.preventDefault();
+        open();
+        return;
+      }
+      if (event.key === 'Enter' && isOpen()) {
+        const enabled = optionElements.filter(entry => !isDisabled(entry.item));
+        if (activeIndex >= 0 && enabled[activeIndex]) {
+          event.preventDefault();
+          selectItem(enabled[activeIndex].item);
+        }
+      }
     }
 
     const initialReadOnly = inputEl.readOnly;
@@ -503,15 +588,20 @@
 
     // Wire listeners
     updatePlaceholder();
-    root.SCPI?.i18n?.onChange?.(() => {
+    const unsubscribeI18n = root.SCPI?.i18n?.onChange?.(() => {
       refreshI18n();
     });
+    inputEl.addEventListener('keydown', handleKeyDown);
 
     if (searchEnabled) {
       const debouncer = root.SCPI?.util?.debounce || root.debounce;
       const debounced = typeof debouncer === 'function' ? debouncer(handleInput, 150) : handleInput;
       inputEl.addEventListener('input', debounced);
       inputEl.addEventListener('blur', handleBlur);
+      inputEl.addEventListener('focus', () => {
+        const selected = items.find(item => getValue(item) === selectedValue);
+        if (selected && inputEl.value === getText(selected)) inputEl.select?.();
+      });
     } else {
       inputEl.addEventListener('click', handleInputClick);
     }
@@ -521,7 +611,7 @@
       toggle();
     });
 
-    document.addEventListener('click', (event) => {
+    function handleDocumentClick(event) {
       if (!rootEl.contains(event.target)) {
         if (isOpen()) {
           close();
@@ -530,12 +620,25 @@
           restoreInput();
         }
       }
-    }, true);
+    }
+    document.addEventListener('click', handleDocumentClick, true);
+    root.addEventListener?.('resize', handleResize);
+    const resizeObserver = typeof root.ResizeObserver === 'function' && searchEnabled
+      ? new root.ResizeObserver(handleResize) : null;
+    resizeObserver?.observe(inputEl);
 
     return {
       setItems,
       setSelectedValue,
-      setLoading
+      setLoading,
+      isOpen,
+      dispose() {
+        if (pendingTimer) clearTimeout(pendingTimer);
+        document.removeEventListener('click', handleDocumentClick, true);
+        root.removeEventListener?.('resize', handleResize);
+        resizeObserver?.disconnect();
+        if (typeof unsubscribeI18n === 'function') unsubscribeI18n();
+      }
     };
   }
 

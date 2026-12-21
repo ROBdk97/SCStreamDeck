@@ -1,8 +1,10 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using FluentAssertions;
 using Newtonsoft.Json.Linq;
 using ROBdk97.ScLocalTelemetry.Models;
+using SCStreamDeck.ActionKeys;
 using SCStreamDeck.Services.Telemetry;
 
 namespace Tests.Unit.Services.Telemetry;
@@ -29,6 +31,148 @@ public sealed class TelemetryDialTests
         settings.Pages.Should().Equal("field:vehicle.state.health", "Actor.Vitals.HeartRate");
         settings.AllowActions.Should().BeFalse();
         TelemetryDialSettings.From(null).Pages.Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData("digital", "Digital")]
+    [InlineData("bar", "Bar")]
+    [InlineData("gauge", "Gauge")]
+    [InlineData("vertical", "Vertical")]
+    [InlineData("compass", "Compass")]
+    [InlineData("unknown", "Classic")]
+    public void DialDesignRestoresWithACompatibleFallback(string value, string expected)
+    {
+        TelemetryDialSettings.From(new JObject { ["dialInstrumentDesign"] = value }).Design.ToString().Should().Be(expected);
+        TelemetryDialSettings.From(null).Design.Should().Be(DialInstrumentDesign.Classic);
+        TelemetryDialSettings.From(new JObject { ["dialInstrumentDesign"] = new JArray() })
+            .Design.Should().Be(DialInstrumentDesign.Classic);
+    }
+
+    [Theory]
+    [InlineData("bar", "width=\"88\"")]
+    [InlineData("gauge", "stroke-dasharray=\"50 100\"")]
+    [InlineData("vertical", "height=\"20\"")]
+    public void RangedCockpitInstrumentsUseRealFractionsOnly(string design, string marker)
+    {
+        TelemetryDialSettings settings = TelemetryDialSettings.From(new JObject
+        {
+            ["pages"] = new JArray("field:actor.vitals.health"), ["dialInstrumentDesign"] = design
+        });
+        TelemetrySnapshot snapshot = TelemetrySnapshot.Empty with
+        {
+            Fields = new Dictionary<string, object?> { ["actor.vitals.health"] = new Gauge(50, 100) }
+        };
+        Svg(TelemetryDialDisplay.Create(settings, snapshot, 0, false)).Should().Contain(marker);
+        Svg(TelemetryDialDisplay.Create(settings, TelemetrySnapshot.Empty, 0, false)).Should().NotContain(marker);
+        TelemetryDialSettings speed = TelemetryDialSettings.From(new JObject
+        {
+            ["pages"] = new JArray("field:vehicle.state.flight.instruments.speed"), ["dialInstrumentDesign"] = design
+        });
+        snapshot = snapshot with { Fields = new Dictionary<string, object?> { ["vehicle.state.flight.instruments.speed"] = 50f } };
+        Svg(TelemetryDialDisplay.Create(speed, snapshot, 0, false)).Should().NotContain(marker);
+    }
+
+    [Fact]
+    public void GaugeArcStaysBelowTheValueAndCaptionAreas()
+    {
+        TelemetryDialSettings settings = TelemetryDialSettings.From(JObject.Parse("""
+            {"pages":["field:actor.vitals.health"],"dialInstrumentDesign":"gauge"}
+            """));
+        TelemetrySnapshot snapshot = TelemetrySnapshot.Empty with
+        {
+            Fields = new Dictionary<string, object?> { ["actor.vitals.health"] = new Gauge(50, 100) }
+        };
+        string svg = Svg(TelemetryDialDisplay.Create(settings, snapshot, 0, false));
+        Match arc = Regex.Match(svg, @"d=""M\d+ (?<start>\d+) Q\d+ (?<control>\d+) \d+ (?<end>\d+)""");
+        arc.Success.Should().BeTrue();
+        int start = int.Parse(arc.Groups["start"].Value);
+        int control = int.Parse(arc.Groups["control"].Value);
+        int end = int.Parse(arc.Groups["end"].Value);
+        Math.Min(Math.Min(start, end), (start + 2.0 * control + end) / 4).Should().BeGreaterThan(89);
+    }
+
+    [Fact]
+    public void CompassUsesOnlyTheActualHeadingAndWrapsAroundNorth()
+    {
+        TelemetryDialSettings settings = TelemetryDialSettings.From(new JObject
+        {
+            ["pages"] = new JArray("field:vehicle.state.flight.instruments.heading", "field:actor.vitals.heart_rate"),
+            ["dialInstrumentDesign"] = "compass"
+        });
+        TelemetrySnapshot snapshot = TelemetrySnapshot.Empty with
+        {
+            Fields = new Dictionary<string, object?>
+            {
+                ["vehicle.state.flight.instruments.heading"] = 360f, ["actor.vitals.heart_rate"] = 90f
+            }
+        };
+        TelemetryDialDisplay north = TelemetryDialDisplay.Create(settings, snapshot, 0, false);
+        north.Heading.Should().Be(0);
+        string svg = Svg(north);
+        svg.Should().Contain(">N</text>");
+        XNamespace ns = "http://www.w3.org/2000/svg";
+        XElement northLabel = XDocument.Parse(svg).Descendants(ns + "text").Single(text => text.Value == "N");
+        int.Parse(northLabel.Attribute("y")!.Value).Should().BeGreaterThanOrEqualTo(96);
+        Svg(TelemetryDialDisplay.Create(settings, snapshot, 1, false)).Should().NotContain(">N</text>");
+        Svg(TelemetryDialDisplay.Create(settings, TelemetrySnapshot.Empty, 0, false)).Should().NotContain(">N</text>");
+    }
+
+    [Fact]
+    public void CaptionInstrumentUsesSelectedFieldInsteadOfDialPages()
+    {
+        TelemetryDialSettings settings = TelemetryDialSettings.From(JObject.Parse("""
+            {"selection":"field:actor.vitals.health","showLabel":false,"dialInstrumentDesign":"bar",
+             "pages":["field:actor.vitals.heart_rate"]}
+            """));
+        TelemetrySnapshot snapshot = TelemetrySnapshot.Empty with
+        {
+            Fields = new Dictionary<string, object?>
+            {
+                ["actor.vitals.health"] = new Gauge(50, 100), ["actor.vitals.heart_rate"] = 90f
+            }
+        };
+        TelemetryDialDisplay display = SCDialActionBase.CreateCaptionInstrument(settings, snapshot);
+        display.Value.Should().Be("50.0");
+        display.Label.Should().BeEmpty();
+        display.Caption.Should().BeEmpty();
+        display.Face.Percent.Should().Be(50);
+        Svg(display).Should().Contain("width=\"88\"");
+    }
+
+    [Fact]
+    public void ExplicitRawScaleAppliesOnlyToTheSelectedFieldAndRequiresValidBounds()
+    {
+        TelemetryDialSettings settings = TelemetryDialSettings.From(JObject.Parse("""
+            {"selection":"field:vehicle.state.flight.instruments.speed","dialInstrumentDesign":"gauge",
+             "pages":["field:vehicle.state.flight.instruments.speed","field:actor.vitals.heart_rate"],
+             "fieldDisplay":{"field":"field:vehicle.state.flight.instruments.speed","dialMinimum":0,"dialMaximum":200,"multiplier":3.6}}
+            """));
+        TelemetrySnapshot snapshot = TelemetrySnapshot.Empty with
+        {
+            Fields = new Dictionary<string, object?>
+            {
+                ["vehicle.state.flight.instruments.speed"] = 100f, ["actor.vitals.heart_rate"] = 100f
+            }
+        };
+        TelemetryDialDisplay speed = TelemetryDialDisplay.Create(settings, snapshot, 0, false);
+        speed.Face.Percent.Should().Be(50);
+        speed.Value.Should().StartWith("360");
+        TelemetryDialDisplay.Create(settings, snapshot, 1, false).Face.Percent.Should().BeNull();
+        TelemetryDialSettings invalid = TelemetryDialSettings.From(JObject.Parse("""
+            {"selection":"field:vehicle.state.flight.instruments.speed",
+             "fieldDisplay":{"field":"field:vehicle.state.flight.instruments.speed","dialMinimum":200,"dialMaximum":0}}
+            """));
+        SCDialActionBase.CreateCaptionInstrument(invalid, snapshot).Face.Percent.Should().BeNull();
+    }
+
+    [Fact]
+    public void DialKeepsRuntimeFieldPagesWhenTheCurrentSchemaDoesNotContainThem()
+    {
+        TelemetryDialSettings settings = TelemetryDialSettings.From(JObject.Parse("""
+            {"pages":["field:future.reading","field:actor.vitals.heart_rate"]}
+            """));
+        settings.Pages.Should().Equal("field:future.reading", "field:actor.vitals.heart_rate");
+        TelemetryDialDisplay.Create(settings, TelemetrySnapshot.Empty, 0, false).Value.Should().Be("--");
     }
 
     [Fact]
@@ -245,10 +389,15 @@ public sealed class TelemetryDialTests
 
     private static string[] ReadText(TelemetryDialDisplay display)
     {
-        string background = display.ToFeedback()["background"]!.Value<string>()!;
-        XDocument svg = XDocument.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(background.Split(',')[1])));
+        XDocument svg = XDocument.Parse(Svg(display));
         return svg.Descendants(XName.Get("text", "http://www.w3.org/2000/svg"))
             .Select(element => element.Value).ToArray();
+    }
+
+    private static string Svg(TelemetryDialDisplay display)
+    {
+        string background = display.ToFeedback()["background"]!.Value<string>()!;
+        return Encoding.UTF8.GetString(Convert.FromBase64String(background.Split(',')[1]));
     }
 
     private static TelemetrySnapshot ContractSnapshot(TrackedContractTelemetry? tracked) =>
