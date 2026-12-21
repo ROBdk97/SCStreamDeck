@@ -1,0 +1,14 @@
+:root {
+  --theme-accent-rgb: 127, 0, 255;
+  --theme-accent-hi-rgb: 225, 203, 255;
+  --instrument-warning-rgb: 243, 206, 103;
+  --instrument-danger-rgb: 255, 146, 92;
+  --instrument-critical-rgb: 255, 93, 112;
+
+  --theme-surface-0-rgb: 23, 16, 29;
+  --theme-surface-1-rgb: 18, 12, 24;
+  --theme-surface-2-rgb: 34, 24, 42;
+  --theme-border-rgb: 77, 52, 94;
+
+  --color-primary: rgb(195, 159, 255);
+}

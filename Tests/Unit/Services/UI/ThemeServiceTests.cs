@@ -1,4 +1,6 @@
 using FluentAssertions;
+using SCStreamDeck.Common;
+using SCStreamDeck.Services.Core;
 using SCStreamDeck.Services.Installation;
 using SCStreamDeck.Services.UI;
 
@@ -6,6 +8,64 @@ namespace Tests.Unit.Services.UI;
 
 public sealed class ThemeServiceTests
 {
+    [Theory]
+    [InlineData("origin-starlight.css", "#ffffff")]
+    [InlineData("terra-verdant.css", "#00ff00")]
+    [InlineData("crimson-corsair.css", "#ff0000")]
+    [InlineData("banu-amethyst.css", "#7f00ff")]
+    [InlineData("pyro-ember.css", "#ff7f00")]
+    [InlineData("concierge-gold.css", "#ffff00")]
+    [InlineData("default.css", "#00ffff")]
+    public void BuiltInThemeProvidesRequestedInstrumentAccent(string file, string expected)
+    {
+        string css = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "PropertyInspector", "css", "themes", file));
+        ThemeService.ParsePalette(css).Accent.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(":root { --theme-accent-rgb: 220, 38, 55; }", "#dc2637")]
+    [InlineData(":root { --theme-accent-rgb: 78, 156, 255; }", "#4e9cff")]
+    [InlineData("/* --theme-accent-rgb: 0, 0, 0; */ :root { --theme-accent-rgb: 1, 2, 3; --theme-accent-rgb: 4, 5, 6; }", "#040506")]
+    [InlineData(":root { --theme-accent-rgb: 999, 0, 0; }", "#5ec3ca")]
+    [InlineData(":root { --theme-accent-rgb: invalid; }", "#5ec3ca")]
+    public void InstrumentAccentUsesTheThemePaletteOrSafeDefault(string css, string expected) =>
+        ThemeService.ParsePalette(css).Accent.Should().Be(expected);
+
+    [Fact]
+    public void CustomAndExplicitStatusColorsFollowTheTheme()
+    {
+        InstrumentPalette blue = ThemeService.ParsePalette(":root { --theme-accent-rgb: 78, 156, 255; }");
+        InstrumentPalette red = ThemeService.ParsePalette(":root { --theme-accent-rgb: 220, 38, 55; }");
+        blue.Warning.Should().NotBe(red.Warning);
+        blue.Danger.Should().NotBe(red.Danger);
+        blue.Critical.Should().NotBe(red.Critical);
+        InstrumentPalette explicitColors = ThemeService.ParsePalette("""
+            :root { --theme-accent-rgb: 1, 2, 3; --instrument-warning-rgb: 10, 20, 30;
+                    --instrument-danger-rgb: 20, 30, 40; --instrument-critical-rgb: 30, 40, 50; }
+            """);
+        explicitColors.Should().Be(new InstrumentPalette("#010203", "#0a141e", "#141e28", "#1e2832"));
+    }
+
+    [Fact]
+    public async Task InstrumentAccentFollowsPersistedThemeAndFallsBackForMissingThemes()
+    {
+        using TempDir temp = new();
+        TestPathProviderService paths = new(temp.Path);
+        ThemeService themes = new(paths);
+        Directory.CreateDirectory(themes.ThemesDirectory);
+        await File.WriteAllTextAsync(Path.Combine(themes.ThemesDirectory, "default.css"),
+            ":root { --theme-accent-rgb: 94, 195, 202; }");
+        await File.WriteAllTextAsync(Path.Combine(themes.ThemesDirectory, "red.css"),
+            ":root { --theme-accent-rgb: 220, 38, 55; }");
+        StateService state = new(paths, new SystemFileSystem());
+
+        (await themes.GetPaletteAsync(state, CancellationToken.None)).Accent.Should().Be("#5ec3ca");
+        await state.UpdateSelectedThemeAsync("red.css");
+        (await themes.GetPaletteAsync(state, CancellationToken.None)).Accent.Should().Be("#dc2637");
+        await state.UpdateSelectedThemeAsync("missing.css");
+        (await themes.GetPaletteAsync(state, CancellationToken.None)).Accent.Should().Be("#5ec3ca");
+    }
+
     [Fact]
     public void GetAvailableThemes_ReturnsEmpty_WhenThemesDirectoryMissing()
     {

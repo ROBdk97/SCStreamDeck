@@ -1,17 +1,76 @@
-using SCStreamDeck.Logging;
-using SCStreamDeck.Services.Installation;
+using System.Collections.Concurrent;
 using System.Globalization;
+using System.Text.RegularExpressions;
+using SCStreamDeck.Logging;
+using SCStreamDeck.Services.Core;
+using SCStreamDeck.Services.Installation;
 
 namespace SCStreamDeck.Services.UI;
 
 public sealed record ThemeInfo(string File, string Name);
 
+internal sealed record InstrumentPalette(string Accent, string Warning, string Danger, string Critical)
+{
+    public static readonly InstrumentPalette Default = new("#5ec3ca", "#f3ce67", "#ff925c", "#ff5d70");
+}
+
 public sealed class ThemeService(PathProviderService pathProvider)
 {
     private readonly PathProviderService _pathProvider =
         pathProvider ?? throw new ArgumentNullException(nameof(pathProvider));
+    private readonly ConcurrentDictionary<string, (DateTime Modified, InstrumentPalette Palette)> _palettes = new();
 
     public string ThemesDirectory => Path.Combine(_pathProvider.BaseDirectory, "PropertyInspector", "css", "themes");
+
+    internal async Task<InstrumentPalette> GetPaletteAsync(StateService state, CancellationToken token)
+    {
+        string? theme = await state.GetSelectedThemeAsync(token).ConfigureAwait(false);
+        if (!IsValidThemeFile(theme)) theme = "default.css";
+        try
+        {
+            string path = Path.Combine(ThemesDirectory, theme!);
+            DateTime modified = File.GetLastWriteTimeUtc(path);
+            if (_palettes.TryGetValue(path, out var cached) && cached.Modified == modified) return cached.Palette;
+            string css = await File.ReadAllTextAsync(path, token).ConfigureAwait(false);
+            InstrumentPalette palette = ParsePalette(css);
+            _palettes[path] = (modified, palette);
+            return palette;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return InstrumentPalette.Default;
+        }
+    }
+
+    internal static InstrumentPalette ParsePalette(string css)
+    {
+        string source = Regex.Replace(css, @"/\*.*?\*/", "", RegexOptions.Singleline | RegexOptions.CultureInvariant);
+        string accent = ParseColor(source, "theme-accent-rgb") ?? InstrumentPalette.Default.Accent;
+        return new InstrumentPalette(accent,
+            ParseColor(source, "instrument-warning-rgb") ?? Blend(InstrumentPalette.Default.Warning, accent),
+            ParseColor(source, "instrument-danger-rgb") ?? Blend(InstrumentPalette.Default.Danger, accent),
+            ParseColor(source, "instrument-critical-rgb") ?? Blend(InstrumentPalette.Default.Critical, accent));
+    }
+
+    private static string? ParseColor(string source, string variable)
+    {
+        MatchCollection matches = Regex.Matches(source,
+            $@"--{Regex.Escape(variable)}\s*:\s*(\d{{1,3}})\s*,\s*(\d{{1,3}})\s*,\s*(\d{{1,3}})\s*;",
+            RegexOptions.CultureInvariant);
+        if (matches.Count == 0) return null;
+        Match match = matches[^1];
+        int[] rgb = Enumerable.Range(1, 3).Select(i => int.Parse(match.Groups[i].Value, CultureInfo.InvariantCulture)).ToArray();
+        return rgb.All(component => component <= 255)
+            ? $"#{rgb[0]:x2}{rgb[1]:x2}{rgb[2]:x2}" : null;
+    }
+
+    private static string Blend(string semantic, string accent)
+    {
+        int[] rgb = Enumerable.Range(0, 3).Select(i =>
+            (int)Math.Round(Convert.ToInt32(semantic.Substring(1 + i * 2, 2), 16) * 0.85 +
+                            Convert.ToInt32(accent.Substring(1 + i * 2, 2), 16) * 0.15)).ToArray();
+        return $"#{rgb[0]:x2}{rgb[1]:x2}{rgb[2]:x2}";
+    }
 
     public IReadOnlyList<ThemeInfo> GetAvailableThemes()
     {

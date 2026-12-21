@@ -1,6 +1,9 @@
 :root {
   --theme-accent-rgb: 78, 156, 255;
   --theme-accent-hi-rgb: 150, 205, 255;
+  --instrument-warning-rgb: 246, 208, 113;
+  --instrument-danger-rgb: 255, 157, 105;
+  --instrument-critical-rgb: 255, 108, 129;
 
   --theme-surface-0-rgb: 12, 18, 28;
   --theme-surface-1-rgb: 10, 16, 23;
