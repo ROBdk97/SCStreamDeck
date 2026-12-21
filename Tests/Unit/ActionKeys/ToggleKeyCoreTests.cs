@@ -1,10 +1,39 @@
 using FluentAssertions;
+using Newtonsoft.Json.Linq;
 using SCStreamDeck.ActionKeys;
 
 namespace Tests.Unit.ActionKeys;
 
 public sealed class ToggleKeyCoreTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PressRouteStaysFixedUntilRelease(bool direct)
+    {
+        TogglePressRoute route = new();
+        route.TryBegin(direct).Should().BeTrue();
+        route.TryBegin(!direct).Should().BeFalse();
+        route.End().Should().Be(direct ? TogglePressKind.DirectTelemetry : TogglePressKind.Binding);
+        route.End().Should().Be(TogglePressKind.None);
+        route.TryBegin(!direct).Should().BeTrue();
+    }
+
+    [Fact]
+    public void DirectTelemetryDisplayUsesToggleSelectionAndSafeDefaults()
+    {
+        var defaults = ToggleKey.ReadTelemetryDisplay(JObject.Parse("""{"telemetrySelection":"lights"}"""));
+        defaults.Selection.Should().Be("lights");
+        defaults.ShowLabel.Should().BeTrue();
+        defaults.ShowValue.Should().BeTrue();
+        defaults.InstrumentStyle.Should().BeFalse();
+        var configured = ToggleKey.ReadTelemetryDisplay(JObject.Parse(
+            """{"telemetrySelection":"lights","showLabel":false,"showValue":false,"instrumentStyle":false}"""));
+        configured.ShowLabel.Should().BeFalse();
+        configured.ShowValue.Should().BeFalse();
+        configured.InstrumentStyle.Should().BeFalse();
+    }
+
     [Fact]
     public void ExternalState_KeyUp_BeforeThreshold_RequestsExecution()
     {

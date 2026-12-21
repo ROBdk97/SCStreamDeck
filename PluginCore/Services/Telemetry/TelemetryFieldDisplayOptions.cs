@@ -15,17 +15,24 @@ internal sealed record TelemetryFieldDisplayOptions
     public bool WarningColors { get; init; } = true;
     public bool HighThresholds { get; init; }
     public TelemetryLimits? Limits { get; init; }
+    public double? DialMinimum { get; init; }
+    public double? DialMaximum { get; init; }
 
-    public TelemetryDisplayRules Apply(TelemetryField field) => field.Display with
+    public TelemetryDisplayRules Apply(TelemetryField field, bool generic = false)
     {
-        Precision = Precision ?? field.Display.Precision,
-        CompactPrecision = Precision ?? field.Display.CompactPrecision,
-        Multiplier = Multiplier ?? field.Display.Multiplier,
-        Unit = Unit ?? field.Display.Unit,
-        NumberFormat = NumberFormat ?? field.Display.NumberFormat,
-        Low = Limits == null ? field.Display.Low : HighThresholds ? null : Limits,
-        High = Limits == null ? field.Display.High : HighThresholds ? Limits : null
-    };
+        TelemetryDisplayRules defaults = generic ? new TelemetryDisplayRules()
+            : TelemetryFieldCatalog.Bundled.Find(field.Id)?.Display ?? field.Display;
+        return defaults with
+        {
+            Precision = Precision ?? defaults.Precision,
+            CompactPrecision = Precision ?? defaults.CompactPrecision,
+            Multiplier = Multiplier ?? defaults.Multiplier,
+            Unit = Unit ?? defaults.Unit,
+            NumberFormat = NumberFormat ?? defaults.NumberFormat,
+            Low = Limits == null ? defaults.Low : HighThresholds ? null : Limits,
+            High = Limits == null ? defaults.High : HighThresholds ? Limits : null
+        };
+    }
 
     public static TelemetryFieldDisplayOptions From(JToken? value, string? selection)
     {
@@ -38,6 +45,9 @@ internal sealed record TelemetryFieldDisplayOptions
             .OfType<double>().ToArray();
         bool ordered = thresholds.Zip(thresholds.Skip(1)).All(pair =>
             high ? pair.First <= pair.Second : pair.First >= pair.Second);
+        double? dialMinimum = Number(data["dialMinimum"]);
+        double? dialMaximum = Number(data["dialMaximum"]);
+        bool validDialScale = dialMinimum.HasValue && dialMaximum.HasValue && dialMinimum < dialMaximum;
         string? unit = data["unit"]?.Type == JTokenType.String ? data.Value<string>("unit")?.Trim() : null;
         return new()
         {
@@ -49,7 +59,9 @@ internal sealed record TelemetryFieldDisplayOptions
                     ? format : null,
             WarningColors = data["warningColors"]?.Type != JTokenType.Boolean || data.Value<bool>("warningColors"),
             HighThresholds = high,
-            Limits = thresholds.Length > 0 && ordered ? limits : null
+            Limits = thresholds.Length > 0 && ordered ? limits : null,
+            DialMinimum = validDialScale ? dialMinimum : null,
+            DialMaximum = validDialScale ? dialMaximum : null
         };
     }
 

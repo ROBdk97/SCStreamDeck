@@ -1,0 +1,7 @@
+{
+  "id": "scsd-adaptive-dial-telemetry-caption",
+  "items": [
+    { "key": "background", "type": "pixmap", "rect": [0, 0, 200, 100], "zOrder": 0, "value": "" },
+    { "key": "caption", "type": "text", "rect": [8, 24, 184, 52], "zOrder": 1, "alignment": "center", "text-overflow": "ellipsis", "font": { "size": 20, "weight": 600 }, "color": "#ffffff", "value": "" }
+  ]
+}

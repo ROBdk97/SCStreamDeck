@@ -10,6 +10,7 @@
       "SupportedInMultiActions": false,
       "Tooltip": "Trigger a game action directly through telemetry",
       "UUID": "com.robdk97.scstreamdeck.telemetryaction",
+      "VisibleInActionsList": false,
       "PropertyInspectorPath": "PropertyInspector/Keys/TelemetryAction.html"
     },
     {
@@ -28,6 +29,7 @@
       "SupportedInMultiActions": false,
       "Tooltip": "Navigate live telemetry on the touch display",
       "UUID": "com.robdk97.scstreamdeck.telemetrydial",
+      "VisibleInActionsList": false,
       "PropertyInspectorPath": "PropertyInspector/Dials/TelemetryDial.html"
     },
     {
@@ -42,6 +44,7 @@
       "SupportedInMultiActions": false,
       "Tooltip": "Control and monitor a telemetry action",
       "UUID": "com.robdk97.scstreamdeck.telemetrytoggle",
+      "VisibleInActionsList": false,
       "PropertyInspectorPath": "PropertyInspector/Keys/TelemetryToggle.html"
     },
     {
@@ -54,6 +57,7 @@
       "SupportedInMultiActions": false,
       "Tooltip": "Display a telemetry statistic",
       "UUID": "com.robdk97.scstreamdeck.telemetrystat",
+      "VisibleInActionsList": false,
       "PropertyInspectorPath": "PropertyInspector/Keys/TelemetryStat.html"
     },
     {

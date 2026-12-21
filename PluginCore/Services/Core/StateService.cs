@@ -26,6 +26,7 @@ public sealed class StateService(PathProviderService pathProvider, IFileSystem f
     private bool _cacheInitialized;
 
     public event Action? TelemetryPreferenceChanged;
+    internal event Action? ThemeChanged;
 
     public async Task<bool> GetPreferTelemetryAsync(CancellationToken cancellationToken = default) =>
         (await LoadStateAsync(cancellationToken).ConfigureAwait(false))?.PreferTelemetry ?? true;
@@ -110,12 +111,15 @@ public sealed class StateService(PathProviderService pathProvider, IFileSystem f
         return state?.SelectedTheme;
     }
 
-    public async Task UpdateSelectedThemeAsync(string? themeFile, CancellationToken cancellationToken = default) =>
+    public async Task UpdateSelectedThemeAsync(string? themeFile, CancellationToken cancellationToken = default)
+    {
         await MutateStateAsync(
                 currentState => currentState.WithSelectedTheme(themeFile),
                 true,
                 cancellationToken: cancellationToken)
             .ConfigureAwait(false);
+        ThemeChanged?.Invoke();
+    }
 
     public async Task DeleteStateFileAsync(CancellationToken cancellationToken = default)
     {
@@ -148,6 +152,7 @@ public sealed class StateService(PathProviderService pathProvider, IFileSystem f
         if (notifyPreferenceChanged)
         {
             TelemetryPreferenceChanged?.Invoke();
+            ThemeChanged?.Invoke();
         }
     }
 

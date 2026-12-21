@@ -13,13 +13,26 @@
       !themeFile.includes('/') && !themeFile.includes('\\');
   }
 
-  function applyTheme(themeFile, linkEl) {
+  function applyTheme(themeFile, linkEl, reveal = false) {
     if (!isThemeFile(themeFile)) {
       return;
     }
 
     if (linkEl) {
-      linkEl.href = `../css/themes/${themeFile}`;
+      const href = `../css/themes/${themeFile}`;
+      if (reveal && typeof linkEl.addEventListener === 'function') {
+        const showWhenLoaded = () => {
+          if (linkEl.getAttribute('href') === href) root.SCPIRevealTheme?.();
+        };
+        linkEl.addEventListener('load', showWhenLoaded, {once: true});
+        linkEl.addEventListener('error', showWhenLoaded, {once: true});
+        if (linkEl.getAttribute('href') === href && linkEl.sheet) showWhenLoaded();
+      } else if (reveal) {
+        root.SCPIRevealTheme?.();
+      }
+      if (linkEl.getAttribute?.('href') !== href) linkEl.href = href;
+    } else if (reveal) {
+      root.SCPIRevealTheme?.();
     }
 
     try {
@@ -31,7 +44,7 @@
 
   SCPI.bus?.on?.((payload) => {
     if (isThemeFile(payload?.selectedTheme)) {
-      applyTheme(payload.selectedTheme, document.getElementById('pi-theme-styles'));
+      applyTheme(payload.selectedTheme, document.getElementById('pi-theme-styles'), true);
     }
   });
 
@@ -64,7 +77,7 @@
           return;
         }
 
-        applyTheme(file, themeLinkEl);
+        applyTheme(file, themeLinkEl, true);
         (SCPI.bus?.send || SCPI.util?.sendToPlugin || root.sendToPlugin)?.('setTheme', {themeFile: file});
       }
     });
@@ -88,7 +101,7 @@
 
       if (typeof payload.selectedTheme === 'string' && payload.selectedTheme.length > 0) {
         const file = payload.selectedTheme;
-        applyTheme(file, themeLinkEl);
+        applyTheme(file, themeLinkEl, true);
         dropdown?.setSelectedValue?.(file, {rerender: true});
       }
     });

@@ -1,21 +1,28 @@
 //// ****************************************************************
 // * SC PI Preload
-// * Runs before paint to apply last-used theme (prevents flash)
+// * Holds the first paint until the plugin confirms the theme.
 //// ****************************************************************
 
 (function () {
-  try {
-    const key = 'scsd.selectedTheme';
-    const cached = localStorage.getItem(key);
-    const file = (typeof cached === 'string' && cached.trim().endsWith('.css'))
-      ? cached.trim()
-      : 'default.css';
+  const root = document.documentElement;
+  if (root) root.style.visibility = 'hidden';
+  let revealed = false;
+  const reveal = () => {
+    if (revealed) return;
+    revealed = true;
+    if (root) root.style.visibility = '';
+  };
+  globalThis.SCPIRevealTheme = reveal;
+  setTimeout(reveal, 2000);
 
-    const link = document.getElementById('pi-theme-styles');
-    if (link) {
-      link.href = `../css/themes/${file}`;
-    }
+  const link = document.getElementById('pi-theme-styles');
+  if (!link) return;
+  let file = 'default.css';
+  try {
+    const cached = localStorage.getItem('scsd.selectedTheme');
+    if (typeof cached === 'string' && /^[a-z0-9_-]+\.css$/i.test(cached)) file = cached;
   } catch (_) {
-    // Ignore storage errors.
+    // The plugin will supply the selected theme.
   }
+  link.href = `../css/themes/${file}`;
 })();

@@ -14,6 +14,18 @@ namespace Tests.Unit.Services.Telemetry;
 public sealed class TelemetryCatalogTests
 {
     [Fact]
+    public void MasterModeIsAToggleRatherThanADirectionalCycle()
+    {
+        var field = TelemetryCatalog.FindField("field:vehicle.state.master_mode.mode");
+        field.Should().NotBeNull();
+        field!.Toggle.Should().NotBeNull();
+        field.Toggle!.OnAction.Should().Be("v_master_mode_set_nav");
+        field.Toggle.OffAction.Should().Be("v_master_mode_set_scm");
+        field.CycleForward.Should().BeNull();
+        field.CycleBackward.Should().BeNull();
+    }
+
+    [Fact]
     public void SchemaFieldsAddFormattedAndDerivedReadingsWithoutReplacingSavedModelPaths()
     {
         TelemetryCatalog.Stats.Should().Contain(option => option.Value == "field:vehicle.state.health");

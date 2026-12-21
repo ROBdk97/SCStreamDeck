@@ -1,10 +1,10 @@
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using BarRaider.SdTools;
 using BarRaider.SdTools.Payloads;
 using SCStreamDeck.Common;
 using SCStreamDeck.Logging;
 using SCStreamDeck.Models;
-using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 
 namespace SCStreamDeck.ActionKeys;
 
@@ -16,11 +16,18 @@ namespace SCStreamDeck.ActionKeys;
 [PluginActionId("com.robdk97.scstreamdeck.adaptivedial")]
 public sealed class AdaptiveDial(SDConnection connection, InitialPayload payload) : SCDialActionBase(connection, payload)
 {
+    private int _dialPressMode;
+
     public override async void DialRotate(DialRotatePayload payload)
     {
         try
         {
-            await ProcessDialRotateAsync(payload.Ticks).ConfigureAwait(false);
+            int pressedMode = Volatile.Read(ref _dialPressMode);
+            bool telemetry = UseTelemetryForRotation(payload.IsDialPressed, pressedMode, Settings.TelemetryDialMode);
+            if (telemetry)
+                await TelemetryDialRotateAsync(payload.Ticks, payload.IsDialPressed).ConfigureAwait(false);
+            else
+                await ProcessDialRotateAsync(payload.Ticks).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -32,11 +39,19 @@ public sealed class AdaptiveDial(SDConnection connection, InitialPayload payload
     {
         try
         {
-            PlayClickSoundIfConfigured();
-            await ProcessPressEventAsync(true).ConfigureAwait(false);
+            bool telemetry = Settings.TelemetryDialMode;
+            if (Interlocked.CompareExchange(ref _dialPressMode, telemetry ? 2 : 1, 0) != 0) return;
+            if (telemetry)
+                TelemetryDialDown();
+            else
+            {
+                PlayClickSoundIfConfigured();
+                await ProcessPressEventAsync(true).ConfigureAwait(false);
+            }
         }
         catch (Exception ex)
         {
+            Interlocked.Exchange(ref _dialPressMode, 0);
             Log.Err($"{GetType().Name}: {ex.Message}", ex);
         }
     }
@@ -45,7 +60,11 @@ public sealed class AdaptiveDial(SDConnection connection, InitialPayload payload
     {
         try
         {
-            await ProcessPressEventAsync(false).ConfigureAwait(false);
+            int mode = Interlocked.Exchange(ref _dialPressMode, 0);
+            if (mode == 2)
+                await TelemetryDialUpAsync().ConfigureAwait(false);
+            else if (mode == 1)
+                await ProcessPressEventAsync(false).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -57,6 +76,24 @@ public sealed class AdaptiveDial(SDConnection connection, InitialPayload payload
     {
         try
         {
+            if (Settings.TelemetryDialMode)
+            {
+                TelemetryDialChangeView();
+                return;
+            }
+            if (Settings.TouchFunctionsEnabled)
+            {
+                string? actionId = ResolveTouchFunction(Settings, payload.TapPosition);
+                (KeybindingAction, string)? resolved = ValidateAndResolve(actionId);
+                if (resolved != null && !string.IsNullOrWhiteSpace(actionId))
+                {
+                    PlayClickSoundIfConfigured();
+                    await KeybindingService.ExecutePressNoRepeatAsync(actionId, resolved.Value.Item2)
+                        .ConfigureAwait(false);
+                }
+                return;
+            }
+
             // SDK versions may differ on TouchpadPressPayload shape; read pressed-state defensively.
             bool isKeyDown = true;
             object? pressedValue = payload.GetType().GetProperty("Pressed")?.GetValue(payload);
@@ -137,6 +174,24 @@ public sealed class AdaptiveDial(SDConnection connection, InitialPayload payload
             < 0 => settings.RotateLeftFunction,
             _ => null
         };
+    }
+
+    internal static bool UseTelemetryForRotation(bool pressed, int activeMode, bool configuredMode) =>
+        pressed && activeMode != 0 ? activeMode == 2 : configuredMode;
+
+    internal static string? ResolveTouchFunction(Settings.DialSettings settings, int[]? position)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        if (!settings.TouchFunctionsEnabled) return settings.PressFunction;
+        if (position is not { Length: >= 2 } || position[0] is < 0 or >= 200 || position[1] is < 0 or >= 100)
+            return null;
+        string? zoneFunction = position[0] switch
+        {
+            < 67 => settings.TouchLeftFunction,
+            < 133 => settings.TouchMiddleFunction,
+            _ => settings.TouchRightFunction
+        };
+        return string.IsNullOrWhiteSpace(zoneFunction) ? null : zoneFunction;
     }
 
     [ExcludeFromCodeCoverage]

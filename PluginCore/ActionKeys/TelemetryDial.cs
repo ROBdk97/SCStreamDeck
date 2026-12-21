@@ -44,6 +44,8 @@ public sealed class TelemetryDial : EncoderBase
         Connection.OnSendToPlugin += OnMessage;
         _locale.LocaleChanged += OnLocale;
         _updates = new(token => _telemetry.WatchStateAsync(ReadDisplay, token), RenderAsync);
+        _telemetry.StatusChanged += OnLocale;
+        _stateService.ThemeChanged += OnThemeChanged;
     }
 
     private TelemetryDialDisplay ReadDisplay(TelemetrySnapshot snapshot) =>
@@ -115,7 +117,9 @@ public sealed class TelemetryDial : EncoderBase
 
     private async Task RenderAsync(CancellationToken token)
     {
-        TelemetryDialDisplay display = ReadDisplay(_telemetry.Snapshot);
+        var palette = await _themeService.GetPaletteAsync(_stateService, token).ConfigureAwait(false);
+        TelemetryDialDisplay display = TelemetryDialDisplay.Create(Volatile.Read(ref _settings), _telemetry.Snapshot,
+            Volatile.Read(ref _page), Volatile.Read(ref _details) != 0, palette);
         if (display == _lastDisplay) return;
         token.ThrowIfCancellationRequested();
         await Connection.SetFeedbackAsync(display.ToFeedback()).ConfigureAwait(false);
@@ -132,7 +136,12 @@ public sealed class TelemetryDial : EncoderBase
 
     private void OnInspector(object? sender, SDEventReceivedEventArgs<PropertyInspectorDidAppear> e) => OnLocale();
     private void OnMessage(object? sender, SDEventReceivedEventArgs<SendToPlugin> e) => OnLocale();
-    private void OnLocale() => _ = SendOptionsAsync();
+    private void OnLocale()
+    {
+        _updates.RequestUpdate();
+        _ = SendOptionsAsync();
+    }
+    private void OnThemeChanged() => _updates.RequestUpdate();
     private async Task SendOptionsAsync()
     {
         if (Volatile.Read(ref _disposed) != 0) return;
@@ -142,7 +151,7 @@ public sealed class TelemetryDial : EncoderBase
                 .ConfigureAwait(false);
             await Connection.SendToPropertyInspectorAsync(new JObject
             {
-                ["options"] = new JArray(TelemetryCatalog.Stats.Select(option => new JObject
+                ["options"] = new JArray(_telemetry.StatOptions.Select(option => new JObject
                 {
                     ["value"] = option.Value,
                     ["text"] = option.Text,
@@ -150,9 +159,9 @@ public sealed class TelemetryDial : EncoderBase
                     ["field"] = option.Field == null ? null : new JObject
                     {
                         ["kind"] = option.Field.Kind.ToString(),
-                        ["unit"] = option.Field.Display.Unit,
-                        ["precision"] = option.Field.Display.Precision,
-                        ["multiplier"] = option.Field.Display.Multiplier
+                        ["unit"] = TelemetryCatalog.DisplayRules(option.Field, null).Unit,
+                        ["precision"] = TelemetryCatalog.DisplayRules(option.Field, null).Precision,
+                        ["multiplier"] = TelemetryCatalog.DisplayRules(option.Field, null).Multiplier
                     }
                 })),
                 ["selectedTheme"] = selectedTheme,
@@ -169,6 +178,8 @@ public sealed class TelemetryDial : EncoderBase
         Connection.OnPropertyInspectorDidAppear -= OnInspector;
         Connection.OnSendToPlugin -= OnMessage;
         _locale.LocaleChanged -= OnLocale;
+        _telemetry.StatusChanged -= OnLocale;
+        _stateService.ThemeChanged -= OnThemeChanged;
         _updates.Dispose();
         _stop.Cancel();
         _stop.Dispose();

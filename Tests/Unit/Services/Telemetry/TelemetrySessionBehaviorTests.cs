@@ -6,6 +6,7 @@ using Moq;
 using ROBdk97.ScLocalTelemetry;
 using ROBdk97.ScLocalTelemetry.Actions;
 using ROBdk97.ScLocalTelemetry.Client;
+using ROBdk97.ScLocalTelemetry.Dynamic;
 using ROBdk97.ScLocalTelemetry.Models;
 using ROBdk97.ScLocalTelemetry.Streaming;
 using SCStreamDeck.Models;
@@ -16,6 +17,31 @@ namespace Tests.Unit.Services.Telemetry;
 
 public sealed class TelemetrySessionBehaviorTests
 {
+    [Fact]
+    public async Task ChangingChannelCancelsPendingSchemaLoadBeforeStartingTheOldSession()
+    {
+        FakeSource first = new();
+        FakeSource second = new();
+        TaskCompletionSource loading = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<DynamicTelemetrySchema> blocked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        int created = 0;
+        using TelemetryService service = new(new MemoryStore(), SCChannel.Live, _ => ++created == 1 ? first : second,
+            loadSchema: async (channel, token) =>
+            {
+                if (channel != SCChannel.Live) return DynamicTelemetrySchema.Bundled;
+                loading.TrySetResult();
+                return await blocked.Task.WaitAsync(token);
+            });
+
+        await loading.Task.WaitAsync(TimeSpan.FromSeconds(4));
+        first.StartCount.Should().Be(0);
+        await service.SetChannelAsync(SCChannel.Ptu);
+        await second.Started.Task.WaitAsync(TimeSpan.FromSeconds(4));
+        first.StartCount.Should().Be(0);
+        first.Schema.Should().BeNull();
+        second.Schema.Should().BeSameAs(DynamicTelemetrySchema.Bundled);
+    }
+
     [Fact]
     public async Task OneShotEmoteRequiresDiscoveryAndSendsExactlyOneRequestWithoutHold()
     {
@@ -415,6 +441,8 @@ public sealed class TelemetrySessionBehaviorTests
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public int StartCount { get; private set; }
         public int ReconnectCount { get; private set; }
+        public DynamicTelemetrySchema? Schema { get; private set; }
+        public void SetSchema(DynamicTelemetrySchema schema) => Schema = schema;
         public void ReconnectNow() => ReconnectCount++;
 
         public Task StartAsync(CancellationToken token)

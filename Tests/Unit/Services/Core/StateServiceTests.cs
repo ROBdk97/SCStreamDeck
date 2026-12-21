@@ -11,6 +11,21 @@ namespace Tests.Unit.Services.Core;
 public sealed class StateServiceTests
 {
     [Fact]
+    public async Task ThemeChangesNotifyDisplaysAfterTheNewSelectionIsSaved()
+    {
+        using TestStateFile testState = new();
+        StateService state = new(new TestPathProvider(testState.CacheDirectory), new SystemFileSystem());
+        int changes = 0;
+        state.ThemeChanged += () => changes++;
+
+        await state.UpdateSelectedThemeAsync("crimson-corsair.css");
+        changes.Should().Be(1);
+        (await state.GetSelectedThemeAsync()).Should().Be("crimson-corsair.css");
+        await state.DeleteStateFileAsync();
+        changes.Should().Be(2);
+    }
+
+    [Fact]
     public async Task InitialLoadCannotOverwriteAGlobalPreferenceSavedWhileItWasLoading()
     {
         using TestStateFile testState = new();

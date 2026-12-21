@@ -1,7 +1,9 @@
 using System.Text;
 using System.Xml.Linq;
 using FluentAssertions;
+using Newtonsoft.Json.Linq;
 using SCStreamDeck.Services.Telemetry;
+using SCStreamDeck.Services.UI;
 
 namespace Tests.Unit.Services.Telemetry;
 
@@ -48,5 +50,43 @@ public sealed class TelemetryKeyFaceTests
         missing.ToSvg().Should().NotBe(zero.ToSvg());
         missing.Available.Should().BeFalse();
         zero.Available.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("automatic")]
+    [InlineData("panel")]
+    [InlineData("digital")]
+    [InlineData("bar")]
+    [InlineData("gauge")]
+    public void LocalToggleStylesDistinguishStatesWithoutTelemetry(string designName)
+    {
+        InstrumentDesign design = InstrumentDesignParser.Read(designName);
+        TelemetryKeyFace off = TelemetryKeyFace.Local(false, InstrumentPalette.Default, design);
+        TelemetryKeyFace on = TelemetryKeyFace.Local(true, InstrumentPalette.Default, design);
+        off.Available.Should().BeTrue();
+        on.ToSvg().Should().NotBe(off.ToSvg());
+        XDocument.Parse(on.ToSvg());
+    }
+
+    [Fact]
+    public void GaugeUsesOnlyKnownFractionsAndLocalStyleHasNoSyntheticProgress()
+    {
+        TelemetryKeyFace gauge = TelemetryKeyFace.Create(false, null, "50", .5) with { Design = InstrumentDesign.Gauge };
+        TelemetryKeyFace missing = TelemetryKeyFace.Create(false, null, "--", null) with { Design = InstrumentDesign.Gauge };
+        TelemetryKeyFace local = TelemetryKeyFace.Local(null, InstrumentPalette.Default, InstrumentDesign.Gauge);
+        gauge.ToSvg().Should().Contain("stroke-dasharray=\"63 126\"");
+        missing.ToSvg().Should().NotContain("63 126");
+        local.ToSvg().Should().NotContain("pathLength=\"126\"");
+        local.Available.Should().BeTrue();
+    }
+
+    [Fact]
+    public void InstrumentDesignDefaultsAndInvalidSettingsAreSafe()
+    {
+        TelemetryDisplaySettings.From(null).InstrumentDesign.Should().Be(InstrumentDesign.Automatic);
+        TelemetryDisplaySettings.From(JObject.Parse("""{"instrumentDesign":{}}""")).InstrumentDesign
+            .Should().Be(InstrumentDesign.Automatic);
+        TelemetryDisplaySettings.From(JObject.Parse("""{"instrumentDesign":"gauge"}""")).InstrumentDesign
+            .Should().Be(InstrumentDesign.Gauge);
     }
 }
