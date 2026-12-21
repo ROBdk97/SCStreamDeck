@@ -9,8 +9,22 @@ internal static class LegacyManifestConverter
     private const string NewPlugin = "com.robdk97.scstreamdeck";
     private const string OldStatic = OldPlugin + ".static";
     private const string NewAdaptive = NewPlugin + ".adaptivekey";
+    private const string TelemetryStat = NewPlugin + ".telemetrystat";
+    private const string TelemetryAction = NewPlugin + ".telemetryaction";
+    private const string TelemetryToggle = NewPlugin + ".telemetrytoggle";
+    private const string TelemetryDial = NewPlugin + ".telemetrydial";
+    private const string NewToggle = NewPlugin + ".togglekey";
+    private const string NewDial = NewPlugin + ".adaptivedial";
+    private static readonly IReadOnlyDictionary<string, ControlActionUpdater> s_controlActionUpdates =
+        new Dictionary<string, ControlActionUpdater>(StringComparer.Ordinal)
+        {
+            [TelemetryStat] = ConvertTelemetryStat,
+            [TelemetryAction] = ConvertTelemetryAction,
+            [TelemetryToggle] = ConvertTelemetryToggle,
+            [TelemetryDial] = ConvertTelemetryDial
+        };
 
-    internal static Conversion Convert(byte[] original, IReadOnlyDictionary<string, string> catalog)
+    internal static Conversion Convert(byte[] original, IReadOnlyDictionary<string, string> catalog, bool updateControls = false)
     {
         int bomLength = original.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
         ReadOnlySpan<byte> json = original.AsSpan(bomLength);
@@ -41,6 +55,10 @@ internal static class LegacyManifestConverter
                 OldStatic => "static",
                 OldPlugin + ".macro" => "macro",
                 OldPlugin + ".dial" => "dial",
+                TelemetryStat => "telemetry-stat",
+                TelemetryAction => "telemetry-action",
+                TelemetryToggle => "telemetry-toggle",
+                TelemetryDial => "telemetry-dial",
                 _ => "other"
             };
             string? function = action.Properties.TryGetValue("Settings", out Node? node) && node is ObjectNode actionSettings &&
@@ -56,12 +74,22 @@ internal static class LegacyManifestConverter
 
         foreach (ObjectNode action in objects)
         {
-            if (!action.Properties.TryGetValue("UUID", out Node? uuidNode) || uuidNode is not StringNode uuid ||
-                !uuid.Value.StartsWith(OldPlugin + ".", StringComparison.Ordinal))
+            if (!action.Properties.TryGetValue("UUID", out Node? uuidNode) || uuidNode is not StringNode uuid)
             {
                 continue;
             }
 
+            if (updateControls)
+            {
+                if (s_controlActionUpdates.TryGetValue(uuid.Value, out ControlActionUpdater? update) &&
+                    update(action, uuid, edits, Skip))
+                {
+                    converted++;
+                }
+                continue;
+            }
+
+            if (!uuid.Value.StartsWith(OldPlugin + ".", StringComparison.Ordinal)) continue;
             if (uuid.Value != OldStatic)
             {
                 Skip(SkipReason.UnsupportedAction, action, uuid.Value);
@@ -158,6 +186,155 @@ internal static class LegacyManifestConverter
         return new Conversion(output.ToArray(), converted, skipped, skipReasons, skippedActions);
     }
 
+    internal static bool HasControlUpdates(string manifest) =>
+        s_controlActionUpdates.Keys.Any(uuid => manifest.Contains(uuid, StringComparison.Ordinal));
+
+    private static bool ConvertTelemetryStat(ObjectNode action, StringNode uuid, List<Edit> edits,
+        Action<SkipReason, ObjectNode, string> skip) =>
+        ConvertTelemetryControl(action, uuid, edits, skip, isStat: true);
+
+    private static bool ConvertTelemetryAction(ObjectNode action, StringNode uuid, List<Edit> edits,
+        Action<SkipReason, ObjectNode, string> skip) =>
+        ConvertTelemetryControl(action, uuid, edits, skip, isStat: false);
+
+    private static bool ConvertTelemetryToggle(ObjectNode action, StringNode uuid, List<Edit> edits,
+        Action<SkipReason, ObjectNode, string> skip)
+    {
+        if (!action.Properties.TryGetValue("Settings", out Node? node) || node is not ObjectNode settings)
+        {
+            skip(SkipReason.MissingSettings, action, uuid.Value);
+            return false;
+        }
+        if (settings.Properties.Keys.Any(key => key is not ("selection" or "showLabel" or "showValue" or "instrumentStyle")) ||
+            !settings.Properties.TryGetValue("selection", out Node? selection) ||
+            selection is not StringNode selected || string.IsNullOrWhiteSpace(selected.Value) ||
+            settings.Properties.Any(pair => pair.Key is "showLabel" or "showValue" or "instrumentStyle" &&
+                pair.Value is not ScalarNode { Type: JsonTokenType.True or JsonTokenType.False }))
+        {
+            skip(SkipReason.UnsupportedSettings, action, uuid.Value);
+            return false;
+        }
+        if (action.Properties.TryGetValue("Plugin", out Node? owner) && owner != null &&
+            (owner is not ObjectNode ownerObject ||
+             !ownerObject.Properties.TryGetValue("UUID", out Node? ownerUuid) ||
+             ownerUuid is not StringNode { Value: NewPlugin }))
+        {
+            skip(SkipReason.PluginMismatch, action, uuid.Value);
+            return false;
+        }
+
+        edits.Add(Replace(uuid, NewToggle));
+        if (action.Properties.TryGetValue("Name", out Node? nameNode) &&
+            nameNode is StringNode { Value: "Telemetry Toggle" } name)
+            edits.Add(Replace(name, "Toggle Key"));
+        string extra = ",\"directTelemetryToggle\":true,\"telemetrySelection\":" +
+            JsonSerializer.Serialize(selected.Value) +
+            (settings.Properties.ContainsKey("instrumentStyle") ? "" : ",\"instrumentStyle\":true");
+        edits.Add(new Edit(settings.End, 0, Encoding.UTF8.GetBytes(extra)));
+        return true;
+    }
+
+    private static bool ConvertTelemetryDial(ObjectNode action, StringNode uuid, List<Edit> edits,
+        Action<SkipReason, ObjectNode, string> skip)
+    {
+        if (!action.Properties.TryGetValue("Settings", out Node? node) || node is not ObjectNode settings)
+        {
+            skip(SkipReason.MissingSettings, action, uuid.Value);
+            return false;
+        }
+        bool invalid = settings.Properties.Keys.Any(key => key is not ("selection" or "pages" or "allowActions" or
+                "fieldDisplay" or "showLabel" or "showValue" or "instrumentStyle" or "compactDisplay")) ||
+            settings.Properties.Any(pair => pair.Key switch
+            {
+                "selection" => pair.Value is not StringNode,
+                "pages" => pair.Value is not ScalarNode { Type: JsonTokenType.StartArray },
+                "fieldDisplay" => pair.Value is not ObjectNode,
+                "allowActions" or "showLabel" or "showValue" or "instrumentStyle" or "compactDisplay" =>
+                    pair.Value is not ScalarNode { Type: JsonTokenType.True or JsonTokenType.False },
+                _ => false
+            });
+        if (invalid)
+        {
+            skip(SkipReason.UnsupportedSettings, action, uuid.Value);
+            return false;
+        }
+        if (action.Properties.TryGetValue("Plugin", out Node? owner) && owner != null &&
+            (owner is not ObjectNode ownerObject ||
+             !ownerObject.Properties.TryGetValue("UUID", out Node? ownerUuid) ||
+             ownerUuid is not StringNode { Value: NewPlugin }))
+        {
+            skip(SkipReason.PluginMismatch, action, uuid.Value);
+            return false;
+        }
+
+        edits.Add(Replace(uuid, NewDial));
+        if (action.Properties.TryGetValue("Name", out Node? nameNode) &&
+            nameNode is StringNode { Value: "Telemetry Dial" } name)
+            edits.Add(Replace(name, "Adaptive Dial"));
+        string prefix = settings.Properties.Count == 0 ? "" : ",";
+        edits.Add(new Edit(settings.End, 0, Encoding.UTF8.GetBytes(prefix + "\"telemetryDialMode\":true")));
+        return true;
+    }
+
+    private static bool ConvertTelemetryControl(ObjectNode action, StringNode uuid, List<Edit> edits,
+        Action<SkipReason, ObjectNode, string> skip, bool isStat)
+    {
+        if (!action.Properties.TryGetValue("Settings", out Node? statNode) || statNode is not ObjectNode stat)
+        {
+            skip(SkipReason.MissingSettings, action, uuid.Value);
+            return false;
+        }
+
+        bool unsupported = isStat
+            ? stat.Properties.Keys.Any(key => key is not ("selection" or "showLabel" or "showValue" or
+                    "instrumentStyle" or "compactDisplay" or "fieldDisplay")) ||
+              (stat.Properties.TryGetValue("instrumentStyle", out Node? style) &&
+               style is not ScalarNode { Type: JsonTokenType.True or JsonTokenType.False })
+            : stat.Properties.Keys.Any(key => key is not ("selection" or "showLabel")) ||
+              !stat.Properties.TryGetValue("selection", out Node? selection) ||
+              selection is not StringNode selectedAction || string.IsNullOrWhiteSpace(selectedAction.Value) ||
+              (stat.Properties.TryGetValue("showLabel", out Node? label) &&
+               label is not ScalarNode { Type: JsonTokenType.True or JsonTokenType.False });
+        if (unsupported)
+        {
+            skip(SkipReason.UnsupportedSettings, action, uuid.Value);
+            return false;
+        }
+        if (action.Properties.TryGetValue("Plugin", out Node? statOwner) && statOwner != null &&
+            (statOwner is not ObjectNode statOwnerObject ||
+             !statOwnerObject.Properties.TryGetValue("UUID", out Node? statOwnerUuid) ||
+             statOwnerUuid is not StringNode { Value: NewPlugin }))
+        {
+            skip(SkipReason.PluginMismatch, action, uuid.Value);
+            return false;
+        }
+
+        edits.Add(Replace(uuid, NewAdaptive));
+        if (action.Properties.TryGetValue("Name", out Node? statNameNode) &&
+            statNameNode is StringNode { Value: "Telemetry Stat" or "Telemetry Action" } statName)
+        {
+            edits.Add(Replace(statName, "Adaptive Key"));
+        }
+
+        string prefix = stat.Properties.Count == 0 ? "" : ",";
+        string extra;
+        if (isStat)
+        {
+            string instrument = stat.Properties.ContainsKey("instrumentStyle") ? "" : ",\"instrumentStyle\":true";
+            extra = "\"telemetryDisplayEnabled\":true" + instrument;
+        }
+        else
+        {
+            StringNode selected = (StringNode)stat.Properties["selection"]!;
+            string labelValue = stat.Properties.TryGetValue("showLabel", out Node? node) &&
+                           node is ScalarNode { Type: JsonTokenType.False } ? "false" : "true";
+            extra = "\"directTelemetryAction\":" + JsonSerializer.Serialize(selected.Value) +
+                    ",\"directTelemetryShowLabel\":" + labelValue;
+        }
+        edits.Add(new Edit(stat.End, 0, Encoding.UTF8.GetBytes(prefix + extra)));
+        return true;
+    }
+
     private static bool IsSafeFunctionId(string value) =>
         value.Length <= 160 && value.Contains('-', StringComparison.Ordinal) &&
         value.All(character => char.IsAsciiLetterOrDigit(character) || character is '_' or '-');
@@ -204,14 +381,14 @@ internal static class LegacyManifestConverter
                 {
                     throw new JsonException("Unclosed array.");
                 }
-                return new ScalarNode();
+                return new ScalarNode(JsonTokenType.StartArray);
             case JsonTokenType.String:
                 int start = checked((int)reader.TokenStartIndex);
                 return new StringNode(reader.GetString()!, start, checked((int)reader.BytesConsumed) - start);
             case JsonTokenType.Null:
                 return null;
             default:
-                return new ScalarNode();
+                return new ScalarNode(reader.TokenType);
         }
     }
 
@@ -230,7 +407,7 @@ internal static class LegacyManifestConverter
     internal sealed record Conversion(byte[] Bytes, int Converted, int Skipped, IReadOnlyDictionary<SkipReason, int> SkipReasons,
         IReadOnlyDictionary<SkippedAction, int> SkippedActions);
     private abstract record Node;
-    private sealed record ScalarNode : Node;
+    private sealed record ScalarNode(JsonTokenType Type) : Node;
     private sealed record ObjectNode : Node
     {
         internal Dictionary<string, Node?> Properties { get; } = new(StringComparer.Ordinal);
@@ -238,4 +415,6 @@ internal static class LegacyManifestConverter
     }
     private sealed record StringNode(string Value, int Start, int Length) : Node;
     private sealed record Edit(int Start, int Length, byte[] Replacement);
+    private delegate bool ControlActionUpdater(ObjectNode action, StringNode uuid, List<Edit> edits,
+        Action<SkipReason, ObjectNode, string> skip);
 }

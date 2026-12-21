@@ -13,10 +13,9 @@ internal static class Program
 {
     private static async Task Main(string[] args)
     {
-        if (args.Length == 4 && args[0] == LegacyMigrationHelper.Argument &&
-            Enum.TryParse(args[3], true, out SCChannel channel) && Enum.IsDefined(channel))
+        if (TryParseMigrationArguments(args, out SCChannel channel, out bool updateControls))
         {
-            await LegacyMigrationHelper.RunAsync(args[1], args[2], channel);
+            await LegacyMigrationHelper.RunAsync(args[1], args[2], channel, updateControls: updateControls);
             return;
         }
 
@@ -60,6 +59,21 @@ internal static class Program
         await using RunningGameChannelService runningGame = ServiceLocator.GetService<RunningGameChannelService>();
         runningGame.Start();
         SDWrapper.Run(args);
+    }
+
+    internal static bool TryParseMigrationArguments(string[] args, out SCChannel channel, out bool updateControls)
+    {
+        channel = default;
+        updateControls = false;
+        if (args.Length != 4 ||
+            args[0] is not (LegacyMigrationHelper.Argument or LegacyMigrationHelper.ControlUpdateArgument or LegacyMigrationHelper.TelemetryStatsArgument) ||
+            !Enum.TryParse(args[3], true, out channel) || !Enum.IsDefined(channel))
+        {
+            return false;
+        }
+
+        updateControls = args[0] is LegacyMigrationHelper.ControlUpdateArgument or LegacyMigrationHelper.TelemetryStatsArgument;
+        return true;
     }
 
     internal static string StartupSummary()

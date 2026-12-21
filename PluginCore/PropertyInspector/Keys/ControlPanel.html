@@ -167,6 +167,20 @@
     </div>
 
     <div class="pi-section">
+      <div class="pi-section__header" data-i18n-text="PropertyInspector.ControlPanel.AgentExport.Title">Profile reference</div>
+      <div class="pi-content-box" data-i18n-text="PropertyInspector.ControlPanel.AgentExport.Help">
+        Export grouped game functions, telemetry values and action candidates. A connected game provides action availability.
+      </div>
+      <div class="pi-content-box" data-i18n-text="PropertyInspector.ControlPanel.AgentExport.PathHelp">
+        Choose where to save the .md file.
+      </div>
+      <div class="pi-button-row">
+        <button class="pi-button" data-i18n-text="PropertyInspector.ControlPanel.AgentExport.Button" id="exportAgentReferenceBtn" type="button">Export profile reference</button>
+      </div>
+      <div class="pi-content-box" id="agentReferenceMessage" aria-live="polite"></div>
+    </div>
+
+    <div class="pi-section">
       <div class="pi-section__header" data-i18n-text="PropertyInspector.ControlPanel.Migration.Title">Profiles and logs</div>
       <div class="pi-content-box" data-i18n-text="PropertyInspector.ControlPanel.Migration.Help">
         Convert legacy plugin actions in all Stream Deck profiles. You will be asked to quit Stream Deck; backups are created before conversion.
@@ -176,6 +190,11 @@
         <button class="pi-button" data-i18n-text="PropertyInspector.ControlPanel.Migration.OpenFolder" id="openPluginFolderBtn" type="button">Open plugin folder</button>
       </div>
       <div class="pi-content-box" id="migrationMessage" aria-live="polite"></div>
+      <div class="pi-content-box" data-i18n-text="PropertyInspector.ControlPanel.Migration.ProfileActions.Help">Updates supported profile actions only. Other actions are left unchanged. Existing images are retained; an automatic backup is created before changes.</div>
+      <div class="pi-button-row">
+        <button class="pi-button" data-i18n-text="PropertyInspector.ControlPanel.Migration.ProfileActions.Button" id="updateProfileActionsBtn" type="button">Update profile actions</button>
+      </div>
+      <div class="pi-content-box" id="profileActionsMessage" aria-live="polite"></div>
     </div>
   </div>
 </div>

@@ -8,6 +8,8 @@ namespace SCStreamDeck.Services.UI;
 internal static partial class LegacyMigrationHelper
 {
     internal const string Argument = "--migrate-legacy-profiles";
+    internal const string ControlUpdateArgument = "--update-profile-actions";
+    internal const string TelemetryStatsArgument = "--migrate-telemetry-stats";
     private const uint OkCancel = 0x00000001;
     private const uint YesNo = 0x00000004;
     private const uint IconError = 0x00000010;
@@ -18,7 +20,7 @@ internal static partial class LegacyMigrationHelper
     [LibraryImport("user32.dll", EntryPoint = "MessageBoxW", StringMarshalling = StringMarshalling.Utf16)]
     private static partial int MessageBox(nint window, string text, string caption, uint type);
 
-    internal static void Start(string locale, string executable, SCChannel channel)
+    internal static void Start(string locale, string executable, SCChannel channel, bool updateControls = false)
     {
         string normalizedLocale = locale is "de" or "fr" or "es" ? locale : "en";
         string eventName = @"Local\SCStreamDeck.MigrationReady." + Guid.NewGuid().ToString("N");
@@ -37,7 +39,8 @@ internal static partial class LegacyMigrationHelper
             throw new InvalidOperationException("The Windows desktop is unavailable.");
         }
 
-        desktop.Document.Application.ShellExecute(executable, $"{Argument} {normalizedLocale} {eventName} {channel}",
+        string argument = updateControls ? ControlUpdateArgument : Argument;
+        desktop.Document.Application.ShellExecute(executable, $"{argument} {normalizedLocale} {eventName} {channel}",
             Path.GetDirectoryName(executable), "open", 1);
         if (!ready.WaitOne(TimeSpan.FromSeconds(15)))
         {
@@ -45,7 +48,7 @@ internal static partial class LegacyMigrationHelper
         }
     }
 
-    internal static async Task RunAsync(string locale, string eventName, SCChannel channel)
+    internal static async Task RunAsync(string locale, string eventName, SCChannel channel, bool updateControls = false)
     {
         if (!EventWaitHandle.TryOpenExisting(eventName, out EventWaitHandle? ready))
         {
@@ -56,7 +59,9 @@ internal static partial class LegacyMigrationHelper
             ready.Set();
         }
         JObject messages = LoadMessages(locale);
-        string title = Text(messages, "HelperTitle", "Legacy profile conversion");
+        string title = updateControls
+            ? Text(messages, "StatHelperTitle", "Update profile actions")
+            : Text(messages, "HelperTitle", "Legacy profile conversion");
         using Semaphore gate = new(1, 1, @"Local\SCStreamDeck.LegacyProfileMigration.Gate");
         if (!gate.WaitOne(0))
         {
@@ -67,7 +72,7 @@ internal static partial class LegacyMigrationHelper
         string logPath = LegacyMigrationLog.PathName;
         string stage = "waiting for Stream Deck";
         LegacyProfileMigrator.MigrationProgress progress = new();
-        LegacyMigrationLog.WriteEvent(logPath, "Started; waiting for Stream Deck to close.");
+        LegacyMigrationLog.WriteEvent(logPath, $"Started; mode={(updateControls ? "profile-action-update" : "legacy-conversion")}; waiting for Stream Deck to close.");
         try
         {
             string? streamDeckPath = FindStreamDeckPath();
@@ -82,8 +87,10 @@ internal static partial class LegacyMigrationHelper
             }
 
             stage = "loading action catalog";
-            IReadOnlyDictionary<string, string> catalog = await LegacyActionCatalog.LoadVerifiedAsync(
-                Path.Combine(AppContext.BaseDirectory, "cache"), channel).ConfigureAwait(false);
+            IReadOnlyDictionary<string, string> catalog = updateControls
+                ? new Dictionary<string, string>()
+                : await LegacyActionCatalog.LoadVerifiedAsync(
+                    Path.Combine(AppContext.BaseDirectory, "cache"), channel).ConfigureAwait(false);
             using Mutex mutex = new(true, @"Local\SCStreamDeck.LegacyProfileMigration", out bool ownsMutex);
             if (!ownsMutex)
             {
@@ -95,12 +102,14 @@ internal static partial class LegacyMigrationHelper
                 stage = "converting profiles";
                 LegacyMigrationLog.WriteEvent(logPath, "Stream Deck closed; starting conversion.");
                 LegacyProfileMigrator.MigrationResult result = LegacyProfileMigrator.Migrate(
-                    LegacyProfileMigrator.ProfilesPath, LegacyProfileMigrator.BackupsPath, StreamDeckIsRunning, catalog, progress);
-                LegacyMigrationLog.WriteResult(logPath, result);
+                    LegacyProfileMigrator.ProfilesPath, LegacyProfileMigrator.BackupsPath, StreamDeckIsRunning, catalog, progress,
+                    updateControls);
+                LegacyMigrationLog.WriteResult(logPath, result, updateControls);
 
                 stage = "showing result";
                 string summary = result.Profiles == 0
-                    ? Text(messages, "NothingFound", "No legacy profiles were found.")
+                    ? updateControls ? Text(messages, "StatNothingFound", "No supported profile actions to update were found.")
+                        : Text(messages, "NothingFound", "No legacy profiles were found.")
                     : Text(messages, "Completed", "Converted {count} profiles.\n\nBackup: {path}")
                         .Replace("{count}", result.Profiles.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
                         .Replace("{path}", result.BackupPath, StringComparison.Ordinal);

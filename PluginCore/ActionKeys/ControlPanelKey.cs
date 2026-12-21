@@ -8,6 +8,7 @@ using SCStreamDeck.Infrastructure;
 using SCStreamDeck.Logging;
 using SCStreamDeck.Models;
 using SCStreamDeck.Services.Core;
+using SCStreamDeck.Services.Keybinding;
 using SCStreamDeck.Services.Telemetry;
 using SCStreamDeck.Services.UI;
 
@@ -30,8 +31,14 @@ public sealed class ControlPanelKey : KeypadBase
     private const string PiEventSetPluginLocale = "setPluginLocale";
     private const string PiEventTelemetryStatus = "getTelemetryStatus";
     private const string PiEventTelemetryPassphrase = "setTelemetryPassphrase";
+    private const string PiEventScanProfileActions = "scanProfileActions";
+    private const string PiEventUpdateProfileActions = "updateProfileActions";
+    private const string LegacyPiEventScanTelemetryStats = "scanTelemetryStatProfiles";
+    private const string LegacyPiEventMigrateTelemetryStats = "migrateTelemetryStatProfiles";
     private readonly SemaphoreSlim _telemetryUpdateGate = new(1, 1);
+    private readonly SemaphoreSlim _exportGate = new(1, 1);
     private SCChannel? _legacyScannedChannel;
+    private bool _profileActionsScanned;
 
     [ExcludeFromCodeCoverage]
     public ControlPanelKey(SDConnection connection, InitialPayload payload) : base(connection, payload)
@@ -42,6 +49,7 @@ public sealed class ControlPanelKey : KeypadBase
         ThemeService = deps.ThemeService;
         PluginLocaleService = deps.PluginLocaleService;
         KeybindingsJsonCache = deps.KeybindingsJsonCache;
+        KeybindingService = deps.KeybindingService;
         TelemetryService = deps.TelemetryService;
         TelemetryService.StatusChanged += OnTelemetryStatusChanged;
         StateService.TelemetryPreferenceChanged += OnTelemetryStatusChanged;
@@ -58,6 +66,7 @@ public sealed class ControlPanelKey : KeypadBase
     private ThemeService ThemeService { get; }
     private PluginLocaleService PluginLocaleService { get; }
     private IKeybindingsJsonCache KeybindingsJsonCache { get; }
+    private KeybindingService KeybindingService { get; }
     private TelemetryService TelemetryService { get; }
 
     public override void KeyPressed(KeyPayload payload)
@@ -164,11 +173,24 @@ public sealed class ControlPanelKey : KeypadBase
                 case "scanLegacyProfiles":
                     _ = ScanLegacyProfilesAsync();
                     return;
+                case PiEventScanProfileActions:
+                case LegacyPiEventScanTelemetryStats:
+                    _ = ScanLegacyProfilesAsync(updateProfileActions: true, requestEvent: piEvent);
+                    return;
                 case "migrateLegacyProfiles":
                     _ = StartLegacyMigrationAsync(e.Event.Payload.Value<string>("locale") ?? "en");
                     return;
+                case PiEventUpdateProfileActions:
+                case LegacyPiEventMigrateTelemetryStats:
+                    _ = StartLegacyMigrationAsync(
+                        e.Event.Payload.Value<string>("locale") ?? "en",
+                        updateProfileActions: true, requestEvent: piEvent);
+                    return;
                 case "openPluginFolder":
                     _ = OpenPluginFolderAsync();
+                    return;
+                case "exportAgentReference":
+                    _ = ExportAgentReferenceAsync();
                     return;
                 default:
                     return;
@@ -183,53 +205,68 @@ public sealed class ControlPanelKey : KeypadBase
     private static string? GetPiEventName(JObject payload) =>
         payload.Value<string>("event") ?? payload.Value<string>("property_inspector");
 
-    private async Task ScanLegacyProfilesAsync()
+    private async Task ScanLegacyProfilesAsync(bool updateProfileActions = false, string? requestEvent = null)
     {
+        if (updateProfileActions) _profileActionsScanned = false;
+        else _legacyScannedChannel = null;
         try
         {
-            SCChannel channel = await GetMigrationChannelAsync().ConfigureAwait(false);
-            IReadOnlyDictionary<string, string> catalog = await LegacyActionCatalog.LoadVerifiedAsync(
-                Path.Combine(AppContext.BaseDirectory, "cache"), channel).ConfigureAwait(false);
+            SCChannel channel = updateProfileActions ? SCChannel.Live : await GetMigrationChannelAsync().ConfigureAwait(false);
+            IReadOnlyDictionary<string, string> catalog = updateProfileActions
+                ? new Dictionary<string, string>()
+                : await LegacyActionCatalog.LoadVerifiedAsync(
+                    Path.Combine(AppContext.BaseDirectory, "cache"), channel).ConfigureAwait(false);
             LegacyProfileMigrator.ScanResult scan = await Task.Run(() =>
-                LegacyProfileMigrator.Scan(LegacyProfileMigrator.ProfilesPath, catalog)).ConfigureAwait(false);
-            _legacyScannedChannel = channel;
+                LegacyProfileMigrator.Scan(
+                    LegacyProfileMigrator.ProfilesPath, catalog, updateControls: updateProfileActions)).ConfigureAwait(false);
+            if (updateProfileActions) _profileActionsScanned = true;
+            else _legacyScannedChannel = channel;
             await Connection.SendToPropertyInspectorAsync(new JObject
             {
                 ["migrationStatus"] = new JObject
                 {
-                    ["phase"] = "scanned", ["count"] = scan.Profiles,
-                    ["converted"] = scan.Converted, ["skipped"] = scan.Skipped
+                    ["phase"] = "scanned",
+                    ["kind"] = GetMigrationStatusKind(updateProfileActions, requestEvent),
+                    ["count"] = scan.Profiles,
+                    ["converted"] = scan.Converted,
+                    ["skipped"] = scan.Skipped
                 }
             }).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
             Log.Err($"[{nameof(ControlPanelKey)}] Profile scan failed: {ex.Message}", ex);
-            await SendUtilityErrorAsync("scanFailed").ConfigureAwait(false);
+            await SendUtilityErrorAsync("scanFailed", updateProfileActions, requestEvent).ConfigureAwait(false);
         }
     }
 
-    private async Task StartLegacyMigrationAsync(string locale)
+    private async Task StartLegacyMigrationAsync(
+        string locale, bool updateProfileActions = false, string? requestEvent = null)
     {
         try
         {
             string executable = Environment.ProcessPath
                 ?? throw new InvalidOperationException("The plugin executable could not be located.");
-            SCChannel channel = await GetMigrationChannelAsync().ConfigureAwait(false);
-            if (_legacyScannedChannel != channel)
+            SCChannel channel = updateProfileActions ? SCChannel.Live : await GetMigrationChannelAsync().ConfigureAwait(false);
+            if (updateProfileActions ? !_profileActionsScanned : _legacyScannedChannel != channel)
             {
                 throw new InvalidOperationException("The selected game channel changed; scan the profiles again.");
             }
-            await Task.Run(() => LegacyMigrationHelper.Start(locale, executable, channel)).ConfigureAwait(false);
+            await Task.Run(() => LegacyMigrationHelper.Start(
+                locale, executable, channel, updateControls: updateProfileActions)).ConfigureAwait(false);
             await Connection.SendToPropertyInspectorAsync(new JObject
             {
-                ["migrationStatus"] = new JObject { ["phase"] = "started" }
+                ["migrationStatus"] = new JObject
+                {
+                    ["phase"] = "started",
+                    ["kind"] = GetMigrationStatusKind(updateProfileActions, requestEvent)
+                }
             }).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
             Log.Err($"[{nameof(ControlPanelKey)}] Could not start profile conversion: {ex.Message}", ex);
-            await SendUtilityErrorAsync("startFailed").ConfigureAwait(false);
+            await SendUtilityErrorAsync("startFailed", updateProfileActions, requestEvent).ConfigureAwait(false);
         }
     }
 
@@ -241,6 +278,12 @@ public sealed class ControlPanelKey : KeypadBase
 
     internal static SCChannel SelectMigrationChannel(bool initialized, SCChannel current, SCChannel preferred) =>
         initialized ? current : preferred;
+
+    internal static string GetMigrationStatusKind(bool updateProfileActions, string? requestEvent) =>
+        !updateProfileActions ? "legacy"
+        : requestEvent is LegacyPiEventScanTelemetryStats or LegacyPiEventMigrateTelemetryStats
+            ? "telemetryStats"
+            : "profileActions";
 
     private async Task OpenPluginFolderAsync()
     {
@@ -255,13 +298,59 @@ public sealed class ControlPanelKey : KeypadBase
         }
     }
 
-    private async Task SendUtilityErrorAsync(string phase)
+    private async Task ExportAgentReferenceAsync()
+    {
+        await _exportGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            PluginLocaleResolution locale = await PluginLocaleService.GetCurrentAsync().ConfigureAwait(false);
+            string dialogTitle = SaveReferenceDialog.LoadDialogTitle(locale.Effective);
+            string? requestedPath = await SaveReferenceDialog.ChooseAsync(dialogTitle).ConfigureAwait(false);
+            if (requestedPath == null)
+            {
+                await Connection.SendToPropertyInspectorAsync(new JObject
+                {
+                    ["agentReferenceExport"] = new JObject { ["cancelled"] = true }
+                }).ConfigureAwait(false);
+                return;
+            }
+            IReadOnlyList<KeybindingAction> actions = KeybindingService.GetAllActions();
+            TelemetryOption[] options = TelemetryService.GetActionOptions(null, actions);
+            string content = ReferenceExporter.Build(
+                TelemetryService.Channel, KeybindingService.IsLoaded, actions, TelemetryService.StatOptions,
+                options.Select(option => (option, TelemetryService.IsActionAvailable(option.Value))), DateTimeOffset.UtcNow);
+            string path = await ReferenceExporter.SaveAsync(content, requestedPath).ConfigureAwait(false);
+            await Connection.SendToPropertyInspectorAsync(new JObject
+            {
+                ["agentReferenceExport"] = new JObject { ["success"] = true, ["path"] = path }
+            }).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Log.Err($"[{nameof(ControlPanelKey)}] Reference export failed: {ex.Message}", ex);
+            await Connection.SendToPropertyInspectorAsync(new JObject
+            {
+                ["agentReferenceExport"] = new JObject { ["success"] = false }
+            }).ConfigureAwait(false);
+        }
+        finally
+        {
+            _exportGate.Release();
+        }
+    }
+
+    private async Task SendUtilityErrorAsync(
+        string phase, bool updateProfileActions = false, string? requestEvent = null)
     {
         try
         {
             await Connection.SendToPropertyInspectorAsync(new JObject
             {
-                ["migrationStatus"] = new JObject { ["phase"] = phase }
+                ["migrationStatus"] = new JObject
+                {
+                    ["phase"] = phase,
+                    ["kind"] = GetMigrationStatusKind(updateProfileActions, requestEvent)
+                }
             }).ConfigureAwait(false);
         }
         catch (Exception ex)
