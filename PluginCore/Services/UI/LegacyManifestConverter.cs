@@ -8,6 +8,7 @@ internal static class LegacyManifestConverter
     private const string OldPlugin = "com.mhwlng.starcitizen";
     private const string NewPlugin = "com.robdk97.scstreamdeck";
     private const string OldStatic = OldPlugin + ".static";
+    private const string OldDial = OldPlugin + ".dial";
     private const string NewAdaptive = NewPlugin + ".adaptivekey";
     private const string TelemetryStat = NewPlugin + ".telemetrystat";
     private const string TelemetryAction = NewPlugin + ".telemetryaction";
@@ -90,6 +91,11 @@ internal static class LegacyManifestConverter
             }
 
             if (!uuid.Value.StartsWith(OldPlugin + ".", StringComparison.Ordinal)) continue;
+            if (uuid.Value == OldDial)
+            {
+                if (ConvertMhwlngDial(action, uuid, catalog, edits, Skip)) converted++;
+                continue;
+            }
             if (uuid.Value != OldStatic)
             {
                 Skip(SkipReason.UnsupportedAction, action, uuid.Value);
@@ -188,6 +194,86 @@ internal static class LegacyManifestConverter
 
     internal static bool HasControlUpdates(string manifest) =>
         s_controlActionUpdates.Keys.Any(uuid => manifest.Contains(uuid, StringComparison.Ordinal));
+
+    private static bool ConvertMhwlngDial(ObjectNode action, StringNode uuid, IReadOnlyDictionary<string, string> catalog,
+        List<Edit> edits, Action<SkipReason, ObjectNode, string> skip)
+    {
+        if (!action.Properties.TryGetValue("Settings", out Node? node) || node is not ObjectNode settings)
+        {
+            skip(SkipReason.MissingSettings, action, uuid.Value);
+            return false;
+        }
+        string[] fields = ["functioncw", "functionccw", "functionpress", "functiontouchpress", "functiontouchlongpress", "delay"];
+        if (settings.Properties.Any(pair => !fields.Contains(pair.Key, StringComparer.Ordinal) ||
+            pair.Value is not (null or StringNode)))
+        {
+            skip(SkipReason.UnsupportedSettings, action, uuid.Value);
+            return false;
+        }
+        if (action.Properties.TryGetValue("Plugin", out Node? owner) && owner != null &&
+            (owner is not ObjectNode ownerObject ||
+             !ownerObject.Properties.TryGetValue("UUID", out Node? ownerUuid) ||
+             ownerUuid is not StringNode { Value: OldPlugin }))
+        {
+            skip(SkipReason.PluginMismatch, action, uuid.Value);
+            return false;
+        }
+
+        string Value(string key) => (settings.Properties.GetValueOrDefault(key) as StringNode)?.Value ?? "";
+        string delay = Value("delay");
+        if (!string.IsNullOrWhiteSpace(Value("functiontouchlongpress")) ||
+            (!string.IsNullOrWhiteSpace(delay) && delay != "40"))
+        {
+            skip(SkipReason.UnsupportedSettings, action, uuid.Value);
+            return false;
+        }
+        string[] source = [Value("functionccw"), Value("functioncw"), Value("functionpress"), Value("functiontouchpress")];
+        if (source.All(string.IsNullOrWhiteSpace))
+        {
+            skip(SkipReason.MissingFunction, action, uuid.Value);
+            return false;
+        }
+        if (string.IsNullOrWhiteSpace(source[3]) && source.Take(3).Any(value => !string.IsNullOrWhiteSpace(value)))
+        {
+            skip(SkipReason.UnsupportedSettings, action, uuid.Value);
+            return false;
+        }
+        string?[] mapped = new string?[source.Length];
+        for (int i = 0; i < source.Length; i++)
+        {
+            if (string.IsNullOrWhiteSpace(source[i])) continue;
+            if (!catalog.TryGetValue(source[i], out string? target))
+            {
+                skip(SkipReason.UnavailableFunction, action, uuid.Value);
+                return false;
+            }
+            mapped[i] = target;
+        }
+        edits.Add(Replace(uuid, NewDial));
+        if (action.Properties.TryGetValue("Name", out Node? nameNode) && nameNode is StringNode { Value: "Dial Button" } name)
+            edits.Add(Replace(name, "Adaptive Dial"));
+        if (owner is ObjectNode plugin && plugin.Properties.TryGetValue("UUID", out Node? pluginUuidNode) &&
+            pluginUuidNode is StringNode pluginUuid)
+        {
+            edits.Add(Replace(pluginUuid, NewPlugin));
+            if (plugin.Properties.TryGetValue("Name", out Node? pluginNameNode) &&
+                pluginNameNode is StringNode { Value: "Star Citizen" } pluginName)
+                edits.Add(Replace(pluginName, "Star Citizen Stream Deck"));
+        }
+        string prefix = settings.Properties.Count == 0 ? "" : ",";
+        string extra = JsonSerializer.Serialize(new
+        {
+            rotateLeftFunction = mapped[0],
+            rotateRightFunction = mapped[1],
+            pressFunction = mapped[2],
+            touchFunctionsEnabled = true,
+            touchLeftFunction = mapped[3],
+            touchMiddleFunction = mapped[3],
+            touchRightFunction = mapped[3]
+        });
+        edits.Add(new Edit(settings.End, 0, Encoding.UTF8.GetBytes(prefix + extra[1..^1])));
+        return true;
+    }
 
     private static bool ConvertTelemetryStat(ObjectNode action, StringNode uuid, List<Edit> edits,
         Action<SkipReason, ObjectNode, string> skip) =>
