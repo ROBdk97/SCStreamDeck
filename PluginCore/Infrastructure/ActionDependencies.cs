@@ -1,8 +1,8 @@
 using SCStreamDeck.Services.Audio;
 using SCStreamDeck.Services.Core;
 using SCStreamDeck.Services.Keybinding;
-using SCStreamDeck.Services.UI;
 using SCStreamDeck.Services.Telemetry;
+using SCStreamDeck.Services.UI;
 
 namespace SCStreamDeck.Infrastructure;
 
@@ -28,6 +28,7 @@ internal static class ActionDependencies
         ServiceLocator.GetService<ThemeService>(),
         ServiceLocator.GetService<PluginLocaleService>(),
         ServiceLocator.GetService<IKeybindingsJsonCache>(),
+        ServiceLocator.GetService<KeybindingService>(),
         ServiceLocator.GetService<TelemetryService>());
 }
 
@@ -48,6 +49,7 @@ internal sealed class ControlPanelKeyDependencies
         ThemeService themeService,
         PluginLocaleService pluginLocaleService,
         IKeybindingsJsonCache keybindingsJsonCache,
+        KeybindingService keybindingService,
         TelemetryService telemetryService)
     {
         ArgumentNullException.ThrowIfNull(initializationService);
@@ -55,6 +57,7 @@ internal sealed class ControlPanelKeyDependencies
         ArgumentNullException.ThrowIfNull(themeService);
         ArgumentNullException.ThrowIfNull(pluginLocaleService);
         ArgumentNullException.ThrowIfNull(keybindingsJsonCache);
+        ArgumentNullException.ThrowIfNull(keybindingService);
         ArgumentNullException.ThrowIfNull(telemetryService);
 
         InitializationService = initializationService;
@@ -62,6 +65,7 @@ internal sealed class ControlPanelKeyDependencies
         ThemeService = themeService;
         PluginLocaleService = pluginLocaleService;
         KeybindingsJsonCache = keybindingsJsonCache;
+        KeybindingService = keybindingService;
         TelemetryService = telemetryService;
     }
 
@@ -70,5 +74,6 @@ internal sealed class ControlPanelKeyDependencies
     public ThemeService ThemeService { get; }
     public PluginLocaleService PluginLocaleService { get; }
     public IKeybindingsJsonCache KeybindingsJsonCache { get; }
+    public KeybindingService KeybindingService { get; }
     public TelemetryService TelemetryService { get; }
 }

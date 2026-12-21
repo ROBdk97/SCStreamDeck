@@ -23,11 +23,12 @@ internal static class LegacyMigrationLog
         }
     }
 
-    internal static void WriteResult(string path, LegacyProfileMigrator.MigrationResult result)
+    internal static void WriteResult(string path, LegacyProfileMigrator.MigrationResult result, bool updateControls = false)
     {
+        string convertedLabel = updateControls ? "profileActionsUpdated" : "mhwlngActionsConverted";
         StringBuilder message = new();
         _ = message.Append(CultureInfo.InvariantCulture,
-            $"Completed: profiles={result.Profiles}, jarexUuidReferencesConverted={result.JarexReferences}, mhwlngActionsConverted={result.Converted}, skipped={result.Skipped}");
+            $"Completed: mode={(updateControls ? "profile-action-update" : "legacy-conversion")}, profiles={result.Profiles}, jarexUuidReferencesConverted={result.JarexReferences}, {convertedLabel}={result.Converted}, skipped={result.Skipped}");
         foreach ((LegacyManifestConverter.SkipReason reason, int count) in result.SkipReasons.OrderBy(item => item.Key))
         {
             _ = message.Append(CultureInfo.InvariantCulture, $"; {reason}={count}");
@@ -42,7 +43,7 @@ internal static class LegacyMigrationLog
             }
             StringBuilder details = new();
             _ = details.Append(CultureInfo.InvariantCulture,
-                $"Profile name={JsonSerializer.Serialize(name)}; changed={profile.Changed}; jarexUuidReferencesConverted={profile.JarexReferences}; mhwlngActionsConverted={profile.Converted}; skipped={profile.Skipped}");
+                $"Profile name={JsonSerializer.Serialize(name)}; changed={profile.Changed}; jarexUuidReferencesConverted={profile.JarexReferences}; {convertedLabel}={profile.Converted}; skipped={profile.Skipped}");
             foreach ((LegacyManifestConverter.SkipReason reason, int count) in profile.SkipReasons.OrderBy(item => item.Key))
             {
                 _ = details.Append(CultureInfo.InvariantCulture, $"; {reason}={count}");

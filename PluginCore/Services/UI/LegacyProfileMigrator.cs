@@ -20,19 +20,19 @@ internal static partial class LegacyProfileMigrator
     [GeneratedRegex("(\"UUID\"\\s*:\\s*\")com\\.jarex985\\.scstreamdeck(?=\"|\\.)", RegexOptions.CultureInvariant)]
     private static partial Regex LegacyUuidPattern();
 
-    internal static ScanResult Scan(string profilesPath, IReadOnlyDictionary<string, string> catalog)
+    internal static ScanResult Scan(string profilesPath, IReadOnlyDictionary<string, string> catalog, bool updateControls = false)
     {
-        ScanData data = FindChanges(profilesPath, catalog);
+        ScanData data = FindChanges(profilesPath, catalog, updateControls);
         return new ScanResult(data.Profiles.Count, data.Converted, data.Skipped);
     }
 
     internal static MigrationResult Migrate(string profilesPath, string backupsPath, Func<bool> streamDeckIsRunning,
-        IReadOnlyDictionary<string, string> catalog, MigrationProgress? progress = null)
+        IReadOnlyDictionary<string, string> catalog, MigrationProgress? progress = null, bool updateControls = false)
     {
         ArgumentNullException.ThrowIfNull(streamDeckIsRunning);
         EnsureStopped(streamDeckIsRunning);
         progress?.SetStage(MigrationStage.Scanning);
-        ScanData data = FindChanges(profilesPath, catalog);
+        ScanData data = FindChanges(profilesPath, catalog, updateControls);
         List<ProfileChanges> profiles = data.Profiles;
         if (profiles.Count == 0)
         {
@@ -105,7 +105,7 @@ internal static partial class LegacyProfileMigrator
         return new MigrationResult(profiles.Count, backupPath, data.Converted, data.Skipped, data.JarexReferences, data.SkipReasons, data.ProfileSummaries);
     }
 
-    private static ScanData FindChanges(string profilesPath, IReadOnlyDictionary<string, string> catalog)
+    private static ScanData FindChanges(string profilesPath, IReadOnlyDictionary<string, string> catalog, bool updateControls)
     {
         List<ProfileChanges> result = [];
         int converted = 0;
@@ -145,10 +145,11 @@ internal static partial class LegacyProfileMigrator
                         // Profile names are optional diagnostics and must not affect migration.
                     }
                 }
-                int jarexMatches = LegacyUuidPattern().Count(text);
+                int jarexMatches = updateControls ? 0 : LegacyUuidPattern().Count(text);
                 bool hasJarex = jarexMatches > 0;
-                bool hasMhwlng = text.Contains("com.mhwlng.starcitizen", StringComparison.Ordinal);
-                if (!hasJarex && !hasMhwlng)
+                bool hasMhwlng = !updateControls && text.Contains("com.mhwlng.starcitizen", StringComparison.Ordinal);
+                bool hasControlUpdates = updateControls && LegacyManifestConverter.HasControlUpdates(text);
+                if (!hasJarex && !hasMhwlng && !hasControlUpdates)
                 {
                     continue;
                 }
@@ -161,9 +162,9 @@ internal static partial class LegacyProfileMigrator
                 profileJarexReferences += jarexMatches;
                 byte[] body = s_utf8.GetBytes(updated);
                 byte[] bytes = bom ? [.. Encoding.UTF8.Preamble, .. body] : body;
-                if (hasMhwlng)
+                if (hasMhwlng || hasControlUpdates)
                 {
-                    LegacyManifestConverter.Conversion conversion = LegacyManifestConverter.Convert(bytes, catalog);
+                    LegacyManifestConverter.Conversion conversion = LegacyManifestConverter.Convert(bytes, catalog, updateControls);
                     bytes = conversion.Bytes;
                     converted += conversion.Converted;
                     skipped += conversion.Skipped;

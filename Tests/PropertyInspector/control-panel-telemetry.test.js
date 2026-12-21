@@ -4,10 +4,11 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 
-function createControlPanel(generated, confirm = () => true) {
+function createControlPanel(generated, confirm = () => true, translations = {}) {
     const elements = new Map();
     const dropdowns = new Map();
     const sent = [];
+    const translationCalls = [];
     const document = {
       getElementById(id) {
         if (!elements.has(id)) elements.set(id, {
@@ -25,17 +26,39 @@ function createControlPanel(generated, confirm = () => true) {
         dropdowns.set(options.rootId, options);
         return {setItems() {}, setSelectedValue() {}, setLoading() {}};
       }}},
-      i18n: {t: (_, fallback, values = {}) => fallback.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '')}
+      i18n: {t: (key, fallback, values = {}) => {
+        translationCalls.push(key);
+        return translations[key] ?? fallback.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '');
+      }}
     };
     const script = path.join(__dirname, '..', '..', 'PluginCore', 'PropertyInspector', 'js',
       ...(generated ? ['pi-control-panel.js'] : ['src', 'pi-control-panel.js']));
     vm.runInNewContext(fs.readFileSync(script, 'utf8'), {
       SCPI, document, confirm, setInterval() {}, setTimeout, clearTimeout
     });
-    return {elements, dropdowns, sent, receive: payload => receive(payload)};
+    return {elements, dropdowns, sent, translationCalls, receive: payload => receive(payload)};
 }
 
 for (const generated of [false, true]) {
+  test(`${generated ? 'generated' : 'source'} exports a reference and shows success or failure`, () => {
+    const {elements, receive, sent} = createControlPanel(generated);
+    const button = elements.get('exportAgentReferenceBtn');
+    button.click();
+    assert.equal(button.disabled, true);
+    assert.equal(sent.at(-1).event, 'exportAgentReference');
+    receive({agentReferenceExport: {cancelled: true}});
+    assert.equal(button.disabled, false);
+    assert.equal(elements.get('agentReferenceMessage').textContent, '');
+    button.click();
+    receive({agentReferenceExport: {success: true, path: 'C:\\Documents\\reference.md'}});
+    assert.equal(button.disabled, false);
+    assert.match(elements.get('agentReferenceMessage').textContent, /reference\.md/);
+    button.click();
+    receive({agentReferenceExport: {success: false}});
+    assert.equal(button.disabled, false);
+    assert.match(elements.get('agentReferenceMessage').textContent, /failed/i);
+  });
+
   test(`${generated ? 'generated' : 'source'} scans profiles and asks before launching conversion`, () => {
     let confirmedMessage = '';
     const {elements, receive, sent} = createControlPanel(generated, message => {
@@ -58,6 +81,44 @@ for (const generated of [false, true]) {
     assert.equal(button.disabled, false);
     elements.get('openPluginFolderBtn').click();
     assert.equal(sent.at(-1).event, 'openPluginFolder');
+  });
+
+  test(`${generated ? 'generated' : 'source'} explicitly confirms profile action updates`, () => {
+    let message = '';
+    const {elements, receive, sent} = createControlPanel(generated, value => {
+      message = value;
+      return true;
+    });
+    elements.get('updateProfileActionsBtn').click();
+    assert.equal(sent.at(-1).event, 'scanProfileActions');
+    assert.equal(elements.get('migrateProfilesBtn').disabled, true);
+    receive({migrationStatus: {phase: 'scanned', kind: 'profileActions', count: 2, converted: 3, skipped: 1}});
+    assert.match(message, /3 supported profile actions in 2 profiles/);
+    assert.match(message, /Other or unsupported actions are left unchanged/);
+    assert.match(message, /existing images are retained/i);
+    assert.match(message, /automatic backup is created before changes/);
+    assert.match(message, /1 unsupported/);
+    assert.doesNotMatch(message, /Telemetry Stat|Telemetry Action/i);
+    assert.equal(sent.at(-1).event, 'updateProfileActions');
+    receive({migrationStatus: {phase: 'started', kind: 'profileActions'}});
+    assert.equal(elements.get('updateProfileActionsBtn').disabled, false);
+    assert.match(elements.get('profileActionsMessage').textContent, /conversion window/);
+  });
+
+  test(`${generated ? 'generated' : 'source'} accepts legacy status aliases when declined`, () => {
+    const {elements, receive, sent} = createControlPanel(generated, () => false);
+    elements.get('updateProfileActionsBtn').click();
+    receive({migrationStatus: {phase: 'scanned', kind: 'telemetryStats', count: 1, converted: 1}});
+    assert.equal(sent.some(message => message.event === 'updateProfileActions'), false);
+    assert.equal(elements.get('updateProfileActionsBtn').disabled, false);
+  });
+
+  test(`${generated ? 'generated' : 'source'} reports an empty scan in generic profile-action terms`, () => {
+    const {elements, receive} = createControlPanel(generated);
+    receive({migrationStatus: {phase: 'scanned', kind: 'profileActions', count: 0}});
+    const message = elements.get('profileActionsMessage').textContent;
+    assert.match(message, /No supported profile actions to update were found/);
+    assert.doesNotMatch(message, /Telemetry Stat|Telemetry Action/i);
   });
 
   test(`${generated ? 'generated' : 'source'} does not convert when no profiles are found or confirmation is declined`, () => {
@@ -99,6 +160,17 @@ for (const generated of [false, true]) {
     preference.checked = false;
     preference.change();
     assert.equal(sent.at(-1).payload.enabled, false);
+  });
+
+  test(`${generated ? 'generated' : 'source'} localizes an unknown telemetry connection`, () => {
+    const unknownLabel = 'Localized unknown status';
+    const {elements, receive, translationCalls} = createControlPanel(generated, undefined, {
+      'PropertyInspector.ControlPanel.Telemetry.Unknown': unknownLabel
+    });
+    receive({telemetryStatus: {channel: 'Live', connection: 'Unknown'}});
+    assert.equal(elements.get('telemetryConnection').textContent, unknownLabel);
+    assert.ok(translationCalls.includes('PropertyInspector.ControlPanel.Telemetry.Unknown'));
+    assert.ok(!translationCalls.includes('PropertyInspector.ControlPanel.Telemetry.ConnectionUnknown'));
   });
 
   test(`${generated ? 'generated' : 'source'} hides empty messages and gates retry by connection state`, () => {
@@ -196,3 +268,25 @@ for (const generated of [false, true]) {
     assert.match(elements.get('telemetryMessage').textContent, /128 printable ASCII/);
   });
 }
+
+test('Control Panel describes updates with general profile-action wording', () => {
+  const markup = fs.readFileSync(path.join(__dirname, '..', '..', 'PluginCore', 'PropertyInspector', 'Keys', 'ControlPanel.html'), 'utf8');
+  assert.match(markup, /data-i18n-text="PropertyInspector\.ControlPanel\.Migration\.ProfileActions\.Button" id="updateProfileActionsBtn"[^>]*>Update profile actions</);
+  assert.match(markup, /Updates supported profile actions only/);
+  assert.match(markup, /Other actions are left unchanged/);
+  assert.match(markup, /Existing images are retained/);
+  assert.match(markup, /automatic backup is created before changes/);
+  assert.doesNotMatch(markup, /Telemetry Stat|Telemetry Action/i);
+});
+
+test('profile-action locale keys retain aliases used by the migration helper', () => {
+  for (const locale of ['en', 'de', 'fr', 'es']) {
+    const messages = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'PluginCore', `${locale}.json`), 'utf8'))
+      .Localization.PropertyInspector.ControlPanel.Migration;
+    assert.ok(messages.ProfileActions.Help);
+    assert.ok(messages.ProfileActions.Button);
+    assert.ok(messages.ProfileActions.Confirm);
+    assert.equal(messages.StatNothingFound, messages.ProfileActions.NothingFound);
+    assert.equal(messages.StatHelperTitle, messages.ProfileActions.HelperTitle);
+  }
+});

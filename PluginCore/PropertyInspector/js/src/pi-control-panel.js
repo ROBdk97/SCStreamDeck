@@ -429,14 +429,18 @@
       if (telemetryRetryBtn) telemetryRetryBtn.disabled = !canEdit
         || !['Connecting', 'Disconnected', 'Error', 'AuthenticationFailed'].includes(connection);
       setText('telemetryChannel', state?.channel ? getChannelLabel(state.channel) : '--');
-      setText('telemetryConnection', t(`PropertyInspector.ControlPanel.Telemetry.Connection${connection}`, {
+      const connectionLabels = {
         Connecting: 'Connecting',
         Connected: 'Connected',
         Disconnected: 'Disconnected',
         Error: 'Connection error',
         AuthenticationFailed: 'Authentication failed - check the passphrase',
         Stale: 'Telemetry frozen'
-      }[connection] || 'Unknown'));
+      };
+      const connectionKey = Object.prototype.hasOwnProperty.call(connectionLabels, connection)
+        ? `PropertyInspector.ControlPanel.Telemetry.Connection${connection}`
+        : 'PropertyInspector.ControlPanel.Telemetry.Unknown';
+      setText('telemetryConnection', t(connectionKey, connectionLabels[connection] || 'Unknown'));
       setText('telemetryActions', state?.actionsAvailable === true
         ? t('PropertyInspector.ControlPanel.Telemetry.ActionsAvailable', 'Available')
         : state?.actionsAvailable === false
@@ -517,23 +521,50 @@
     });
 
     const migrateProfilesBtn = document.getElementById('migrateProfilesBtn');
+    const updateProfileActionsBtn = document.getElementById('updateProfileActionsBtn');
+    function setMigrationBusy(busy) {
+      if (migrateProfilesBtn) migrateProfilesBtn.disabled = busy;
+      if (updateProfileActionsBtn) updateProfileActionsBtn.disabled = busy;
+    }
     migrateProfilesBtn?.addEventListener('click', () => {
-      migrateProfilesBtn.disabled = true;
+      setMigrationBusy(true);
       setText('migrationMessage', t('PropertyInspector.ControlPanel.Migration.Scanning', 'Scanning profiles...'));
       send?.('scanLegacyProfiles');
     });
+    updateProfileActionsBtn?.addEventListener('click', () => {
+      setMigrationBusy(true);
+      setText('profileActionsMessage', t('PropertyInspector.ControlPanel.Migration.Scanning', 'Scanning profiles...'));
+      send?.('scanProfileActions');
+    });
     document.getElementById('openPluginFolderBtn')?.addEventListener('click', () => send?.('openPluginFolder'));
+    const exportButton = document.getElementById('exportAgentReferenceBtn');
+    exportButton?.addEventListener('click', () => {
+      exportButton.disabled = true;
+      setText('agentReferenceMessage', t('PropertyInspector.ControlPanel.AgentExport.Working', 'Creating reference...'));
+      send?.('exportAgentReference');
+    });
 
     SCPI?.bus?.on?.((payload) => {
+      if (payload?.agentReferenceExport) {
+        if (exportButton) exportButton.disabled = false;
+        const status = payload.agentReferenceExport;
+        setText('agentReferenceMessage', status.cancelled ? '' : status.success
+          ? t('PropertyInspector.ControlPanel.AgentExport.Success', 'Saved: {path}', {path: status.path || ''})
+          : t('PropertyInspector.ControlPanel.AgentExport.Failed', 'Export failed. Check the destination and the plugin log.'));
+      }
       if (payload?.migrationStatus) {
         const status = payload.migrationStatus;
-        if (migrateProfilesBtn && status.phase !== 'folderFailed') migrateProfilesBtn.disabled = false;
+        const updateProfileActions = status.kind === 'profileActions' || status.kind === 'telemetryStats';
+        const messageId = updateProfileActions ? 'profileActionsMessage' : 'migrationMessage';
+        if (status.phase !== 'folderFailed') setMigrationBusy(false);
         if (status.phase === 'scanned' && status.count > 0) {
-          setText('migrationMessage', '');
+          setText(messageId, '');
           let message = t(
-            'PropertyInspector.ControlPanel.Migration.Confirm',
-            'Found {count} profiles. If you want an export backup, first use Stream Deck Settings > Profiles > select the device > right-click each profile > Export. Double-click an exported file to import it later.\n\nAn automatic backup is also created. Continue?',
-            {count: status.count}
+            `PropertyInspector.ControlPanel.Migration.${updateProfileActions ? 'ProfileActions.Confirm' : 'Confirm'}`,
+            updateProfileActions
+              ? 'Update {converted} supported profile actions in {count} profiles? Other or unsupported actions are left unchanged; existing images are retained. Quit Stream Deck before continuing; an automatic backup is created before changes.'
+              : 'Found {count} profiles. If you want an export backup, first use Stream Deck Settings > Profiles > select the device > right-click each profile > Export. Double-click an exported file to import it later.\n\nAn automatic backup is also created. Continue?',
+            {count: status.count, converted: status.converted}
           );
           if (status.skipped > 0) message += '\n\n' + t(
             'PropertyInspector.ControlPanel.Migration.Skipped',
@@ -542,21 +573,21 @@
           );
           const ok = globalThis.confirm?.(message);
           if (ok) {
-            if (migrateProfilesBtn) migrateProfilesBtn.disabled = true;
-            send?.('migrateLegacyProfiles', {locale: pluginLocaleState.effective});
+            setMigrationBusy(true);
+            send?.(updateProfileActions ? 'updateProfileActions' : 'migrateLegacyProfiles', {locale: pluginLocaleState.effective});
           }
         } else {
           const messages = {
-            scanned: ['NothingFound', 'No legacy profiles were found.'],
+            scanned: updateProfileActions ? ['ProfileActions.NothingFound', 'No supported profile actions to update were found.'] : ['NothingFound', 'No legacy profiles were found.'],
             started: ['Started', 'Follow the conversion window to finish.'],
             scanFailed: ['ScanFailed', 'Could not scan profiles. Check the plugin log.'],
             startFailed: ['StartFailed', 'Could not start conversion. Check the plugin log.'],
             folderFailed: ['FolderFailed', 'Could not open the plugin folder. Check the plugin log.']
           };
           const message = messages[status.phase];
-          if (message) setText('migrationMessage', t(`PropertyInspector.ControlPanel.Migration.${message[0]}`, message[1]));
+          if (message) setText(messageId, t(`PropertyInspector.ControlPanel.Migration.${message[0]}`, message[1]));
           if (status.phase === 'scanned' && status.skipped > 0) {
-            setText('migrationMessage', t(
+            setText(messageId, t(
               'PropertyInspector.ControlPanel.Migration.Skipped',
               '{count} unsupported, unconfigured or unavailable actions were left unchanged.',
               {count: status.skipped}
