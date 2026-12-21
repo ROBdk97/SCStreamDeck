@@ -417,6 +417,75 @@ public sealed class LegacyProfileMigratorTests : IDisposable
     }
 
     [Fact]
+    public void Migrate_MhwlngDial_MapsBindingsAndPreservesBackup()
+    {
+        const string original = """
+            {"Name":"Dial Button","UUID":"com.mhwlng.starcitizen.dial","Plugin":{"Name":"Star Citizen","UUID":"com.mhwlng.starcitizen"},"Settings":{"functioncw":"player-right","functionccw":"player-left","functionpress":"player-push","functiontouchpress":"player-touch","functiontouchlongpress":"","delay":"40"},"States":[{"Image":"dial.png","Title":"Dial"}]}
+            """;
+        string manifest = WriteManifest("dial.sdProfile", original);
+        Dictionary<string, string> catalog = new()
+        {
+            ["player-left"] = "v2|left|player",
+            ["player-right"] = "v2|right|player",
+            ["player-push"] = "v2|push|player",
+            ["player-touch"] = "v2|touch|player"
+        };
+        LegacyProfileMigrator.MigrationResult result = LegacyProfileMigrator.Migrate(Profiles, Backups, () => false, catalog);
+        result.Converted.Should().Be(1);
+        JObject converted = JObject.Parse(File.ReadAllText(manifest));
+        converted["UUID"]!.Value<string>().Should().Be("com.robdk97.scstreamdeck.adaptivedial");
+        converted["Plugin"]!["UUID"]!.Value<string>().Should().Be("com.robdk97.scstreamdeck");
+        converted["Settings"]!["rotateLeftFunction"]!.Value<string>().Should().Be("v2|left|player");
+        converted["Settings"]!["rotateRightFunction"]!.Value<string>().Should().Be("v2|right|player");
+        converted["Settings"]!["pressFunction"]!.Value<string>().Should().Be("v2|push|player");
+        converted["Settings"]!["touchFunctionsEnabled"]!.Value<bool>().Should().BeTrue();
+        foreach (string zone in new[] { "touchLeftFunction", "touchMiddleFunction", "touchRightFunction" })
+            converted["Settings"]![zone]!.Value<string>().Should().Be("v2|touch|player");
+        converted["States"]![0]!["Image"]!.Value<string>().Should().Be("dial.png");
+        File.ReadAllText(Path.Combine(result.BackupPath!, "dial.sdProfile", "manifest.json")).Should().Be(original);
+        LegacyProfileMigrator.Scan(Profiles, catalog).Profiles.Should().Be(0);
+    }
+
+    [Fact]
+    public void Migrate_MixedJarexAndMhwlngDial_ConvertsBothAndKeepsBackup()
+    {
+        const string original = """
+            {"Actions":[{"UUID":"com.jarex985.scstreamdeck.adaptivekey","Plugin":{"UUID":"com.jarex985.scstreamdeck"}},{"UUID":"com.mhwlng.starcitizen.dial","Settings":{"functiontouchpress":"player-touch"}}]}
+            """;
+        string manifest = WriteManifest("mixed.sdProfile", original);
+        Dictionary<string, string> catalog = new() { ["player-touch"] = "v2|touch|player" };
+        LegacyProfileMigrator.MigrationResult result = LegacyProfileMigrator.Migrate(Profiles, Backups, () => false, catalog);
+        JObject converted = JObject.Parse(File.ReadAllText(manifest));
+        result.JarexReferences.Should().Be(2);
+        result.Converted.Should().Be(1);
+        converted["Actions"]![0]!["UUID"]!.Value<string>().Should().Be("com.robdk97.scstreamdeck.adaptivekey");
+        converted["Actions"]![1]!["UUID"]!.Value<string>().Should().Be("com.robdk97.scstreamdeck.adaptivedial");
+        File.ReadAllText(Path.Combine(result.BackupPath!, "mixed.sdProfile", "manifest.json")).Should().Be(original);
+        LegacyProfileMigrator.Scan(Profiles, catalog).Profiles.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData("{\"functiontouchlongpress\":\"player-touch\"}")]
+    [InlineData("{\"functioncw\":\"player-right\",\"functiontouchpress\":\"player-touch\",\"delay\":\"100\"}")]
+    [InlineData("{\"functioncw\":\"player-right\"}")]
+    [InlineData("{\"functiontouchpress\":\"player-unknown\"}")]
+    [InlineData("{\"functiontouchpress\":\"player-touch\",\"future\":true}")]
+    public void Migrate_MhwlngDial_LeavesUnsupportedOrUnresolvedBindingsUnchanged(string settings)
+    {
+        string original = $"{{\"UUID\":\"com.mhwlng.starcitizen.dial\",\"Settings\":{settings}}}";
+        string manifest = WriteManifest("dial.sdProfile", original);
+        Dictionary<string, string> catalog = new()
+        {
+            ["player-right"] = "v2|right|player",
+            ["player-touch"] = "v2|touch|player"
+        };
+        LegacyProfileMigrator.MigrationResult result = LegacyProfileMigrator.Migrate(Profiles, Backups, () => false, catalog);
+        result.Converted.Should().Be(0);
+        result.Skipped.Should().Be(1);
+        File.ReadAllText(manifest).Should().Be(original);
+    }
+
+    [Fact]
     public void LoadCatalog_RejectsAmbiguousLegacyIds()
     {
         string cache = Path.Combine(_root, "cache");
