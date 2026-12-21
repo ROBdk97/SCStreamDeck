@@ -286,6 +286,11 @@
         "ClearTouch": "Überschreibung löschen"
       },
       "ControlPanel": {
+        "Privacy": {
+          "Title": "Datenschutz und Sicherheit",
+          "Help": "Die Telemetrie verbindet sich lokal. Prüfe Logs, Exporte und Aufzeichnungen vor dem Teilen. Veröffentliche niemals Passphrasen oder Zugangsdaten.",
+          "Contact": "Support und allgemeine Datenschutzfragen: GitHub Issues. Für Sicherheits- oder sensible Datenschutzvorfälle: Security → Report a vulnerability für eine private Meldung wählen."
+        },
         "AgentExport": {
           "Title": "Profil-Referenz",
           "DialogTitle": "Profil-Referenz exportieren",

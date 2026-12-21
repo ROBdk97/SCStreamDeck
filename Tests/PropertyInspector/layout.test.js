@@ -3,6 +3,21 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 
+test('Control Panel provides localized privacy and private security guidance', () => {
+  const plugin = path.join(__dirname, '..', '..', 'PluginCore');
+  const html = fs.readFileSync(path.join(plugin, 'PropertyInspector', 'Keys', 'ControlPanel.html'), 'utf8');
+  assert.match(html, /<details class="pi-section">\s*<summary data-i18n-text="PropertyInspector\.ControlPanel\.Privacy\.Title">/);
+  assert.match(html, /PropertyInspector\.ControlPanel\.Privacy\.Help/);
+  assert.match(html, /PropertyInspector\.ControlPanel\.Privacy\.Contact/);
+  assert.match(html, /github\.com\/ROBdk97\/SCStreamDeck/);
+  for (const locale of ['en', 'de', 'fr', 'es']) {
+    const strings = JSON.parse(fs.readFileSync(path.join(plugin, locale + '.json'), 'utf8'));
+    const privacy = strings.Localization.PropertyInspector.ControlPanel.Privacy;
+    for (const key of ['Title', 'Help', 'Contact']) assert.ok(privacy[key], `${locale}: ${key}`);
+    assert.match(privacy.Contact, /Report a vulnerability/);
+  }
+});
+
 for (const page of ['Keys\\AdaptiveKey.html', 'Keys\\ToggleKey.html', 'Dials\\AdaptiveDial.html']) {
   test(`${page} places the sound picker last in the inspector`, () => {
     const html = fs.readFileSync(path.join(__dirname, '..', '..', 'PluginCore', 'PropertyInspector', ...page.split('\\')), 'utf8');

@@ -9,6 +9,8 @@ Thank you for your interest in contributing to the Star Citizen Stream Deck plug
 ### Reporting Issues
 - Use the [issue forms](https://github.com/ROBdk97/SCStreamDeck/issues/new/choose) to report bugs or suggest features.
 - Include as much detail as possible: steps to reproduce, expected behavior, and your environment (OS, Stream Deck software version, etc.).
+- Public issues, pull requests and test fixtures must not contain passphrases, credentials, sensitive telemetry, full profiles or unredacted logs. Use synthetic data for tests.
+- Report security vulnerabilities or sensitive privacy incidents privately as described in [SECURITY.md](SECURITY.md). For general privacy questions, use an issue without personal details; see the [privacy notice](docs/privacy.md).
 
 ### Submitting Changes
 1. Fork the repository.

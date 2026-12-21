@@ -32,6 +32,7 @@ Notes:
 - Newly selected rule images are embedded in action settings for profile exports.
 - Expanded searchable dropdown menus that adapt to available space and make long selected entries easier to read. Large searchable selections, including bindings and telemetry fields and actions, can be cleared individually; binding hints and a Control Panel file status are also available without a profile name.
 - Reorganized Property Inspectors with settings summaries, collapsible keybindings, and consistent searchable pickers. New controls use a neutral placeholder except Control Panel; custom images retain priority.
+- Set a transparent default for the dial icon shown in the Stream Deck application's circular dial view. User-selected icons remain supported.
 - Hid the older separate telemetry actions from the action list while keeping existing profile instances supported. Control Panel can optionally update supported instances to the adaptive controls, with a backup and unsupported settings left unchanged.
 - Legacy profile conversion supports compatible mhwlng dials, with behavior differences and unsupported configurations explained before conversion.
 
@@ -40,7 +41,13 @@ Notes:
 - Read the active game channel's telemetry schema when available, falling back to the bundled schema, and expose additional fields with generic formatting.
 - Added a Control Panel export of function, telemetry, and profile identifiers for reference and automation, including generated base settings and documented telemetry and Dial options without personal keybindings.
 - Improved telemetry state projection and action handling used by the adaptive controls.
+- Updated `ROBdk97.ScLocalTelemetry` to 1.0.2.
 - Updated documentation and example images for adaptive controls, rules, themes, and dial instruments.
+
+### Privacy and security
+
+- Added a privacy notice covering local data use, storage, deletion, and contact options, plus privacy and security guidance in Control Panel and the installation documentation.
+- Added private vulnerability and sensitive privacy incident reporting through GitHub Security, with incident-handling guidance and reminders to review logs, profiles, and exports before sharing.
 
 ## v2.1.0.0 - Minor Release
 

@@ -286,6 +286,11 @@
         "ClearTouch": "Effacer le remplacement"
       },
       "ControlPanel": {
+        "Privacy": {
+          "Title": "Confidentialité et sécurité",
+          "Help": "La télémétrie se connecte localement. Vérifiez les journaux, exports et captures avant de les partager. Ne publiez jamais de phrases secrètes ni d'identifiants.",
+          "Contact": "Assistance et questions générales de confidentialité : GitHub Issues. Pour un incident sensible ou de sécurité, choisissez Security → Report a vulnerability pour un signalement privé."
+        },
         "AgentExport": {
           "Title": "Référence de profil",
           "DialogTitle": "Exporter la référence de profil",

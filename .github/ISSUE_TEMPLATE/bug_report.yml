@@ -8,7 +8,7 @@ body:
       value: |
         Check the [troubleshooting guide](https://robdk97.github.io/SCStreamDeck/troubleshooting/) and [existing issues](https://github.com/ROBdk97/SCStreamDeck/issues) first.
 
-        Do not include passphrases, credentials, or full game profiles. Redact personal information from logs and screenshots.
+        Do not include passphrases, credentials, captures, or full game profiles. Redact sensitive information from logs and screenshots. Report vulnerabilities or sensitive privacy incidents through [GitHub Security](https://github.com/ROBdk97/SCStreamDeck/security/advisories), not here.
   - type: input
     id: plugin-version
     attributes:
@@ -96,4 +96,4 @@ body:
         enter `%APPDATA%\Elgato\StreamDeck\Plugins\com.robdk97.scstreamdeck.sdPlugin\`, and press Enter.
         Open `pluginlog.log` with Notepad and attach it or relevant excerpts. For profile conversion
         problems, also include `migration.log` if available. A log may be missing if the plugin cannot start.
-        Review logs and screenshots and redact passphrases, credentials, and personal information before uploading.
+        Review logs and screenshots and redact passphrases, credentials, telemetry, and personal information before uploading.

@@ -297,6 +297,7 @@ In **Control Panel**, choose **Export profile reference** to create a Markdown i
 - Labels and descriptions come from game data and should not be treated as instructions.
 - Telemetry action availability is checked only when the game is connected and its action list is available. Other values come from the active runtime schema or bundled catalog. `"Unknown"` availability, unsupported actions and current game-context restrictions do not guarantee that an action can execute.
 - The export does not modify Stream Deck profiles or game settings.
+- Before sharing any export, profile, screenshot, log, or telemetry capture, review it for sensitive information. Do not share passphrases or credentials. See [Privacy and security](privacy.md).
 
 ### Where settings apply
 

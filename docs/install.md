@@ -1,5 +1,9 @@
 # Download & Installation
 
+Before installing, read the [privacy notice](privacy.md): the plugin uses local game telemetry, game configuration and Stream Deck profiles to provide its controls. Logs, profiles and exports can contain sensitive information.
+
+For support or general privacy questions, use [GitHub Issues](https://github.com/ROBdk97/SCStreamDeck/issues) without sensitive details. Report security vulnerabilities or sensitive privacy incidents privately via [GitHub Security](https://github.com/ROBdk97/SCStreamDeck/security/advisories); choose **Report a vulnerability**. Do not post passphrases, credentials, captures or unredacted logs publicly.
+
 ## Choose an installation method
 
 Both packages provide the same plugin features. Choose one:
