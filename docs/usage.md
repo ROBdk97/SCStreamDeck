@@ -37,6 +37,11 @@ Basic flow:
 3. Expand **Keybindings** and select the Star Citizen function you want.
 4. (Optional) Select a sound file (.wav/.mp3) from your system.
 
+Use the × button to clear this Stream Deck assignment without changing the game's bindings. The
+inspector warns about unavailable or unsupported bindings; direct telemetry may still work.
+The same button clears individual telemetry selections and searchable rule fields or actions;
+it does not delete the rule or other settings.
+
 **Prefer telemetry** is enabled by default in **Control Panel**. Adaptive Keys use telemetry for supported single-press actions and keybindings otherwise; held or timed bindings keep their activation modes.
 **Execution** in each key's Property Inspector shows the selected route. Attempted telemetry requests are never repeated as keybindings. Select a **Direct telemetry action** to require telemetry instead of the configured function.
 
@@ -66,7 +71,7 @@ An optional **Action sequence** replaces the rule's single press action. Add up 
 
 Use `Adaptive Dial` on a **Stream Deck+** device to map Star Citizen functions to the physical dial.
 
-Each dial slot is independent:
+In **Functions** mode, each dial slot is independent:
 
 | Slot | Trigger | Behaviour |
 |---|---|---|
@@ -78,10 +83,36 @@ Basic flow:
 
 1. Drag `Adaptive Dial` onto a dial slot on your Stream Deck+.
 2. Click on it to open the Property Inspector.
-3. Expand **Keybindings** and select a Star Citizen function for each slot you want to use (slots left empty are ignored).
+3. Choose **Dial mode → Functions**, expand **Keybindings**, and select a Star Citizen function for each slot you want to use (slots left empty are ignored).
 4. (Optional) Select a sound file (.wav/.mp3) to play on dial press.
 
-![Adaptive Dial overview and telemetry display options](assets/images/adaptive-dial.png){ style="width:420px; max-width:100%; height:auto;" }
+For mouse-axis bindings, choose **Dial mode → Mouse axis**, then select a game function with a
+mouse-axis or wheel-step binding, optionally combined with keyboard keys. Set sensitivity from 1× to 5× and optionally reverse its direction. Rotation sends
+relative mouse movement for X/Y or mouse-wheel input for Z/wheel; it does not create joystick,
+gamepad, or vJoy axes. Other game functions bound to the same input can also respond. The selected
+binding is checked against the current extracted bindings before each rotation, so a removed or replaced
+binding will not be sent. For a wheel-step binding, rotating in the opposite direction sends the opposite wheel step while holding the same keys; this can trigger a different game function. Inactive defaults and unsupported combinations are shown but cannot be selected.
+Different game functions can share the same binding and remain separate options. Existing left/right assignments remain saved when switching modes.
+
+Push, independent touch areas, sound, and the optional single-value telemetry display work in
+either rotation mode. Full telemetry dial mode takes precedence over both rotation modes.
+
+The following examples use illustrative bindings and telemetry fields:
+
+??? example "Functions: keybindings and one telemetry value"
+    Rotate left or right to execute the selected functions; push executes its own function. The selected speed value is displayed independently. Touch left and right inherit the rotation bindings; touch middle has an optional override.
+
+    ![Functions mode with rotation and push bindings and a speed telemetry display](assets/images/adaptive-dial.png){ style="width:420px; max-width:100%; height:auto;" }
+
+??? example "Mouse axis: wheel step and one telemetry value"
+    Rotation sends the selected speed limiter wheel step with Alt held; push executes the selected function, and speed remains visible. Sensitivity and direction apply to the wheel steps.
+
+    ![Mouse-axis mode with sensitivity, a push binding and a speed telemetry display](assets/images/adaptive-dial-axis.png){ style="width:420px; max-width:100%; height:auto;" }
+
+??? example "Telemetry dial: navigate reading pages"
+    Rotation browses the speed and health pages; push and touch switch views. Mapped game actions are disabled in this example.
+
+    ![Telemetry dial mode with speed and health pages and mapped actions disabled](assets/images/adaptive-dial-telemetry.png){ style="width:420px; max-width:100%; height:auto;" }
 
 **Custom icon example**, using the SC-K3 hostile-target cycling image and the title `Targeting`:
 
@@ -93,9 +124,9 @@ Basic flow:
 
 Alternatively, enable **Telemetry display** to show a live value. This keeps the dial's existing rotation, press, touch and sound assignments. The classic design uses the caption layout; other cockpit designs use the full touch segment.
 
-Enable **Independent touch areas** to assign separate keyboard or mouse functions to the left, middle and right thirds of this dial's touch area. Each tap sends one press and release; an empty area does nothing. When disabled, tapping continues to use the dial's push function.
+Enable **Independent touch areas** to divide the dial's touch area into left, middle and right thirds. In **Functions** mode, these use the rotate-left, push and rotate-right bindings respectively. Select an optional touch override to replace one area's binding; clearing the override restores the corresponding dial binding. If that binding is empty, the area does nothing. In **Mouse axis** mode, empty touch areas remain inactive and only explicit touch assignments run. Each tap sends one keyboard or mouse press and release. When independent areas are disabled, tapping uses the dial's push function.
 
-For the full telemetry readout, enable **Use telemetry dial mode**. Rotation browses configured pages; pressing or tapping switches views, with optional mapped telemetry actions. While enabled, this mode replaces the dial bindings; disabling it restores them.
+For the full telemetry readout, choose **Dial mode → Telemetry dial** below the settings overview. Rotation browses configured pages; pressing or tapping switches views, with optional mapped telemetry actions. This mode replaces the dial bindings; choosing **Functions** or **Mouse axis** restores them.
 
 The **Cockpit display** selects the classic layout, a digital frame, horizontal or vertical bar, gauge arc, or compass strip. It works both with a single telemetry display and in telemetry dial mode; the former keeps the normal dial bindings. Progress is shown only when the reading has a known range. The compass uses the flight heading field; other readings retain their ordinary value or text. In dial mode the design applies to all pages; existing dials retain the classic layout.
 
@@ -139,6 +170,9 @@ Telemetry provides live readings and supported game actions. **Prefer telemetry*
 1. Enable the game's telemetry service using the [telemetry setup guide](https://github.com/ROBdk97/star-citizen-local-telemetry/blob/main/docs/setup.md).
 2. Add **Control Panel**. The plugin follows the running game's channel; your manual selection is used when the game is closed.
 3. Check connection, passphrase, and action status. The passphrase is read from the channel's game profile. To override it, enter a value in the masked field and choose **Save Passphrase**.
+
+**Binding status** shows the channel, the last extraction time and whether a user binding file was
+found during that extraction. Finding the file does not confirm that its overrides were applied.
 
 ![Control Panel telemetry status and passphrase input](assets/images/telemetry-setup.png){ style="width:420px; max-width:100%; height:auto;" }
 
@@ -217,7 +251,7 @@ For example, user-defined low thresholds of 30, 20, and 10 produce these key fac
 
 ### Telemetry dial mode (Stream Deck+)
 
-Add an `Adaptive Dial` and enable **Use telemetry dial mode** under **Telemetry display**. Each touch-display segment shows a reading, label, page indicator, and, for compatible designs, progress when the reading has a known range.
+Add an `Adaptive Dial`, choose **Dial mode → Telemetry dial** below the settings overview, and open **Telemetry display**. Each touch-display segment shows a reading, label, page indicator, and, for compatible designs, progress when the reading has a known range.
 
 1. Select a value and choose `Add selected field`. Repeat for up to 16 pages.
 2. Use `Up`, `Down`, and `Remove` to arrange the pages.
@@ -258,7 +292,8 @@ Use `Control Panel` for global plugin settings:
 In **Control Panel**, choose **Export profile reference** to create a Markdown inventory for automation or profile-review tools.
 
 - Choose a destination in the save dialog. The Control Panel shows the resulting path.
-- It contains the selected channel and export time, grouped game function IDs and descriptions, telemetry value IDs, telemetry toggle IDs and actions, and profile/action identifiers. It is an inventory for understanding possible assignments, not instructions or a profile backup.
+- It contains the selected channel and export time, grouped game function IDs and descriptions, telemetry value IDs, telemetry toggle IDs and actions, and profile/action identifiers. Base action settings are generated from the current models; extension-data settings and mode interactions are documented separately. It is an inventory for understanding possible assignments, not instructions or a profile backup.
+- Personal keyboard and mouse bindings are not exported. For a Dial mouse-axis assignment, select the binding in the inspector rather than constructing its ID from the reference.
 - Labels and descriptions come from game data and should not be treated as instructions.
 - Telemetry action availability is checked only when the game is connected and its action list is available. Other values come from the active runtime schema or bundled catalog. `"Unknown"` availability, unsupported actions and current game-context restrictions do not guarantee that an action can execute.
 - The export does not modify Stream Deck profiles or game settings.

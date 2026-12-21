@@ -24,18 +24,21 @@ Notes:
 
 - Added direct telemetry actions, optional readings, and conditional rules to Adaptive Keys. Rules can override titles, theme-dependent accents, images, press actions, and ordered action sequences; entry sounds and blinking are optional.
 - Added direct telemetry toggles to Toggle Keys, alongside their existing local and telemetry-synchronized keybinding modes.
-- Added three independent touch areas and optional telemetry displays to Adaptive Dials. The new telemetry dial mode brings page browsing and optional mapped actions to Adaptive Dials while preserving normal bindings for when the mode is turned off.
+- Added three independent touch areas and optional telemetry displays to Adaptive Dials. In Functions mode, touch areas inherit the rotate-left, push, and rotate-right bindings unless individually overridden. The new telemetry dial mode brings page browsing and optional mapped actions while preserving normal bindings for when the mode is turned off.
+- Added a mouse-axis rotation mode to Adaptive Dials, with adjustable sensitivity and direction. Choose game functions with a mouse axis or wheel step, optionally combined with keyboard keys. It simulates mouse movement or wheel input while retaining existing dial assignments; joystick and gamepad axes are not supported. The sensitivity slider follows the selected theme.
+- Choose Functions, Mouse axis, or Telemetry dial mode above the Adaptive Dial settings; an optional telemetry value remains available in the first two modes.
 - Added selectable instrument designs to Adaptive and Toggle Keys and cockpit displays to Adaptive Dials, including a heading compass and field-scoped raw-value scales. Styles use the selected theme and show progress only for known or explicitly configured ranges.
 - Added four themes: the light Origin Starlight, Terra Verdant, Banu Amethyst, and Pyro Ember. Theme colors now also apply to supported key and dial instruments.
 - Newly selected rule images are embedded in action settings for profile exports.
-- Expanded searchable dropdown menus and made long selected entries easier to read.
+- Expanded searchable dropdown menus that adapt to available space and make long selected entries easier to read. Large searchable selections, including bindings and telemetry fields and actions, can be cleared individually; binding hints and a Control Panel file status are also available without a profile name.
 - Reorganized Property Inspectors with settings summaries, collapsible keybindings, and consistent searchable pickers. New controls use a neutral placeholder except Control Panel; custom images retain priority.
 - Hid the older separate telemetry actions from the action list while keeping existing profile instances supported. Control Panel can optionally update supported instances to the adaptive controls, with a backup and unsupported settings left unchanged.
+- Legacy profile conversion supports compatible mhwlng dials, with behavior differences and unsupported configurations explained before conversion.
 
 ### Telemetry and tools
 
 - Read the active game channel's telemetry schema when available, falling back to the bundled schema, and expose additional fields with generic formatting.
-- Added a Control Panel export of function, telemetry, and profile identifiers for reference and automation.
+- Added a Control Panel export of function, telemetry, and profile identifiers for reference and automation, including generated base settings and documented telemetry and Dial options without personal keybindings.
 - Improved telemetry state projection and action handling used by the adaptive controls.
 - Updated documentation and example images for adaptive controls, rules, themes, and dial instruments.
 

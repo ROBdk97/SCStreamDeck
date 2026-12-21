@@ -54,7 +54,7 @@ Both packages provide the same features. Advanced is smaller and shares the sepa
 ### Controls
 
 - **Adaptive Key**: Uses keybindings or supported telemetry actions, with optional readings, conditional rules and action sequences.
-- **Adaptive Dial** *(Stream Deck+)*: Maps functions to rotation, push and independent touch areas; optionally displays telemetry or browses telemetry pages.
+- **Adaptive Dial** *(Stream Deck+)*: Maps functions or mouse-axis and wheel-step bindings to rotation, with configurable push and touch areas; optionally displays telemetry or browses telemetry pages.
 - **Toggle Key**: Executes a keybinding or a direct telemetry toggle and displays local or game-reported state.
 - **Control Panel Key**: Manage global settings, telemetry, profile migration and reference export.
 
@@ -87,7 +87,7 @@ SCStreamDeck lets you select game functions using your detected bindings and add
 | --- | --- | --- |
 | **Game controls** | Select game functions and use their detected keyboard or mouse bindings. Adaptive Keys can prefer available telemetry actions for supported single presses; held and timed input uses bindings. A telemetry request that fails is not repeated as a binding. | Select telemetry actions, state switches, and dedicated mode controls. Separately, Gauge, Annunciator, and Game keys can send configured keyboard shortcuts. |
 | **Live displays** | Choose readings for keys, with configurable units, scaling, warning thresholds, progress bars, and themed instruments. Conditional rules can change a key's appearance and select a press action or action sequence. | Gauges with number, bar, ring, graph, and tape views; warning lamps; and dedicated flight, ship, pilot, navigation, and mission displays. |
-| **Stream Deck+ dials** | Assign bindings to rotation, push, and independent touch areas, or browse up to 16 readings in telemetry dial mode with optional game actions. Cockpit display designs include bars, a gauge arc, and a compass. | Specialized dials for flight instruments, ship systems, navigation, missions, and more, with tabbed views selected by rotation or touch. Pushing changes the view style. |
+| **Stream Deck+ dials** | Assign functions or mouse-axis and wheel-step bindings to rotation, configure push and touch areas, or browse up to 16 readings in telemetry dial mode with optional game actions. Cockpit display designs include bars, a gauge arc, and a compass. | Specialized dials for flight instruments, ship systems, navigation, missions, and more, with tabbed views selected by rotation or touch. Pushing changes the view style. |
 | **Layouts** | Build your own combination of keys and dials, choosing functions, readings, and images for each control. Existing profiles can be updated with [Update profile actions](docs/update.md#update-profile-actions). | Build your own layouts from keys and dials, or start with ready-made profiles for multiple deck models. Optional automatic page switching follows flight, on-foot, mining, salvage, and scanning. |
 
 Both use the game's local telemetry service for live readings and direct game actions, and both can read its passphrase from the game profile or accept manual entry. **SCStreamDeck's keybinding controls work without telemetry.**

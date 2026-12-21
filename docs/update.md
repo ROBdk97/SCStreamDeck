@@ -14,7 +14,9 @@ If Stream Deck does not accept a package with the same or an older version, unin
 
 ## Convert legacy profiles
 
-In the `Control Panel` action, select **Convert legacy profiles**. This converts jarex985 actions and supported mhwlng static actions across your profiles. For mhwlng actions, first configure the desired game channel so its game data is available. The converter uses the active channel shown in Control Panel. Unsupported, unconfigured, or unrecognized actions remain unchanged and are reported. This does not change your in-game keybindings.
+In the `Control Panel` action, select **Convert legacy profiles**. This converts jarex985 actions and supported mhwlng static buttons and dials across your profiles. For mhwlng actions, first configure the desired game channel so its game data is available. The converter uses the active channel shown in Control Panel. Unsupported, unconfigured, or unrecognized actions remain unchanged and are reported. This does not change your in-game keybindings.
+
+Supported mhwlng dials map counterclockwise, clockwise, push, and short touch to Adaptive Dial assignments. The touch assignment is copied to all three touch areas. **Behavior changes:** rotation sends one press per tick instead of holding the key until rotation stops; push uses the game's activation mode, touch uses the Adaptive Dial press duration, and a long touch also triggers the short-touch assignment. Dials with a long-touch assignment, a custom touch delay, an empty touch assignment, unknown settings or unresolved functions remain unchanged. Review migrated dials and test them in game.
 
 Before confirming, export each profile as a backup using Stream Deck: **Settings → Profiles → select the device → right-click the profile → Export**. To import an exported profile later, double-click the exported file.
 

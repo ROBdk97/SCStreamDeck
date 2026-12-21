@@ -36,7 +36,7 @@ Optional icon artwork: [SC-K3 by KVT Korp](https://ko-fi.com/s/31ad64a606).
 ## Features
 
 - **Adaptive Key**: Use keybindings or supported direct telemetry actions, live readings, conditional rules, and optional action sequences.
-- **Adaptive Dial** *(Stream Deck+)*: Assign functions to rotation, push and touch areas, show a reading, or browse up to 16 telemetry pages with optional mapped actions.
+- **Adaptive Dial** *(Stream Deck+)*: Assign functions or a mouse axis to rotation, configure push and touch areas, show a reading, or browse up to 16 telemetry pages with optional mapped actions.
 - **Toggle Key**: Toggle using a keybinding or direct telemetry action, with local or game-reported state.
 - **Instrument displays**: Choose themed key styles and dial cockpit designs, including bars, a gauge, and a heading compass.
 - **Control Panel Key**: Manage the telemetry preference, passphrase overrides, connection status, and installation settings.
